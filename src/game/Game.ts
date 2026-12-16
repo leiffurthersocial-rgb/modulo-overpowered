@@ -146,6 +146,7 @@ export class Game {
   private benchDone = false;
   private spawned: Entity[] = [];
   private lastSinceHurt = 0;
+  private wallLean = 0;
   private hdriLoaded = false;
   /** Sandbox toggles. */
   readonly sandbox = { infiniteEnergy: false, noCooldowns: false, slowMo: false, gravityScale: 1 };
@@ -803,7 +804,8 @@ export class Game {
     const params: AnimParams = {
       speed: Math.hypot(v.x, v.z),
       verticalSpeed: v.y,
-      grounded: p.grounded,
+      // Wall-running reads as running (the lean below sells the wall).
+      grounded: p.grounded || p.wall.mode !== 'none',
       flying: p.mode === 'flight',
       dashing: p.override.active && p.hasStatus('afterimage'),
       slamming: p.hasStatus('slamming'),
@@ -826,7 +828,19 @@ export class Game {
     this.overlay.update(overlay, dt);
     this.rig.root.position.copy(_renderPos);
     const yaw = p.prevYaw + (p.yaw - p.prevYaw) * this.clock.alpha;
-    this.rig.root.rotation.set(0, yaw, 0);
+    // Lean away from the wall while running on it, back a little while climbing.
+    const leanTarget = p.wall.mode === 'run' ? p.wall.side * 0.42 : 0;
+    this.wallLean += (leanTarget - this.wallLean) * Math.min(1, dt * 12);
+    this.rig.root.rotation.set(0, yaw, this.wallLean, 'YXZ');
+    if (p.wall.mode === 'run' && Math.random() < dt * 14) {
+      _fbAt.set(_renderPos.x - p.wall.nx * 0.4, _renderPos.y - 0.6, _renderPos.z - p.wall.nz * 0.4);
+      this.vfx.play('dust', _fbAt, '#bfb6a8', 0.35);
+    }
+    if (p.wallJumped) {
+      _fbAt.set(_renderPos.x - p.wall.lastNx * 0.4, _renderPos.y - 0.3, _renderPos.z - p.wall.lastNz * 0.4);
+      this.vfx.play('dust', _fbAt, '#bfb6a8', 0.8);
+      this.sfx.play('swing', 0);
+    }
     const gi = this.grab.gripInfo;
     this.rig.setGrip(this.grab.holding, gi.y - PLAYER_HEIGHT / 2, gi.z, gi.halfWidth);
     this.rig.apply(this.blend.weights, this.blend.time, this.blend.current, this.overlay.current, this.overlay.weight, this.overlay.time, params.speed, this.cam.pitch, dt);

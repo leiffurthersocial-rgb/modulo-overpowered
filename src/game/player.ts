@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { GROUPS, type Physics, type RigidBody, type Collider } from '../physics/physics';
+import { GROUPS, type Physics, type RigidBody, type Collider, type RayHit } from '../physics/physics';
 import type { ActionState } from '../input/actions';
 import type { EffectOf } from '../powers/schema';
 import type { Loadout } from '../powers/loadout';
@@ -24,6 +24,33 @@ export const GROUND_TUNING = {
   turnRate: 14,
 };
 
+/** Wall-run / wall-climb tuning (parkour available to every category). */
+export const WALL_TUNING = {
+  /** Horizontal speed needed to catch a wall. */
+  minSpeed: 5,
+  /** Ray reach beyond the capsule radius. */
+  reach: 0.55,
+  /** Max seconds on one wall. */
+  maxTime: 1.5,
+  /** Gravity multiplier: starts light, ends near normal so runs arc down. */
+  gravityStart: 0.1,
+  gravityEnd: 0.75,
+  /** Speed along the wall (m/s), at least. */
+  runSpeed: 11.5,
+  /** Small hop when catching the wall. */
+  catchLift: 2.5,
+  /** Wall jump: out from the wall and up. */
+  jumpOut: 8.5,
+  jumpUp: 9.5,
+  /** Same wall can't be re-caught for this long after leaving it. */
+  regrab: 0.45,
+  /** Head-on: run up the wall. */
+  climbTime: 0.5,
+  climbSpeed: 7.5,
+  /** Jump grace after dropping off a wall. */
+  coyote: 0.15,
+};
+
 export type MovementMode = 'ground' | 'flight';
 export type FlightParams = EffectOf<'movement_mode'>;
 
@@ -37,6 +64,9 @@ const _fwd = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _target = new THREE.Vector3();
 const _desired = { x: 0, y: 0, z: 0 };
+const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
+const _h = new THREE.Vector3();
+const _t = new THREE.Vector3();
 
 export class Player {
   readonly body: RigidBody;
@@ -78,6 +108,24 @@ export class Player {
   speedMul = 1;
   /** Seconds since the last damage (HUD pulse). */
   sinceHurt = 10;
+  /** Parkour state: read by animation (lean) and camera (tilt). */
+  readonly wall = {
+    mode: 'none' as 'none' | 'run' | 'climb',
+    t: 0,
+    /** Wall normal (horizontal, unit). */
+    nx: 0,
+    nz: 0,
+    /** +1 wall on the right of travel, -1 on the left. */
+    side: 0,
+    lastNx: 0,
+    lastNz: 0,
+    regrab: 0,
+    coyote: 0,
+    /** Climb is spent until the player lands again. */
+    climbUsed: false,
+  };
+  /** Set for one step when a wall jump fires (VFX/SFX hook). */
+  wallJumped = false;
 
   constructor(private readonly physics: Physics) {
     const R = physics.R;
@@ -107,6 +155,164 @@ export class Player {
     return false;
   }
 
+  /** Nearest walkable-wall hit around the capsule (horizontal rays), into `_ray`; false if none. */
+  private findWall(dx: number, dz: number): boolean {
+    const len = Math.hypot(dx, dz) || 1;
+    const dirX = dx / len;
+    const dirZ = dz / len;
+    const reach = PLAYER_RADIUS + WALL_TUNING.reach;
+    let best = Infinity;
+    let found = false;
+    // Perpendiculars and forward diagonals of the travel direction.
+    for (let i = 0; i < 4; i++) {
+      const sx = i < 2 ? (i === 0 ? 1 : -1) : i === 2 ? 0.7 : -0.7;
+      const fw = i < 2 ? 0 : 0.7;
+      const rx = -dirZ * sx + dirX * fw;
+      const rz = dirX * sx + dirZ * fw;
+      if (!this.physics.raycast(this.pos.x, this.pos.y + 0.2, this.pos.z, rx, 0, rz, reach, GROUPS.queryStatic, _ray)) continue;
+      if (Math.abs(_ray.ny) > 0.3 || _ray.distance >= best) continue;
+      best = _ray.distance;
+      found = true;
+      _t.set(_ray.nx, 0, _ray.nz).normalize();
+    }
+    if (!found) return false;
+    _ray.nx = _t.x;
+    _ray.nz = _t.z;
+    return true;
+  }
+
+  /** Straight ahead (head-on wall for climbing). */
+  private wallAhead(dirX: number, dirZ: number): boolean {
+    if (!this.physics.raycast(this.pos.x, this.pos.y + 0.2, this.pos.z, dirX, 0, dirZ, PLAYER_RADIUS + WALL_TUNING.reach, GROUPS.queryStatic, _ray)) return false;
+    if (Math.abs(_ray.ny) > 0.3) return false;
+    _t.set(_ray.nx, 0, _ray.nz).normalize();
+    _ray.nx = _t.x;
+    _ray.nz = _t.z;
+    return true;
+  }
+
+  private leaveWall(): void {
+    const w = this.wall;
+    if (w.mode === 'none') return;
+    w.lastNx = w.nx;
+    w.lastNz = w.nz;
+    w.regrab = WALL_TUNING.regrab;
+    w.coyote = WALL_TUNING.coyote;
+    w.mode = 'none';
+  }
+
+  private wallJump(v: THREE.Vector3, nx: number, nz: number): void {
+    const W = WALL_TUNING;
+    _h.set(v.x, 0, v.z);
+    // Keep the run's momentum along the wall, kick out and up.
+    _h.addScaledVector(_t.set(nx, 0, nz), -_h.dot(_t));
+    v.set(_h.x + nx * W.jumpOut, W.jumpUp, _h.z + nz * W.jumpOut);
+    this.leaveWall();
+    this.wall.coyote = 0;
+    this.jumpBuffer = 0;
+    this.wallJumped = true;
+  }
+
+  /**
+   * Wall-run (glancing contact while airborne and pushing forward) and wall-climb
+   * (head-on). Returns true when it owns this step's velocity.
+   */
+  private updateWall(dt: number, input: ActionState, g: number): boolean {
+    const W = WALL_TUNING;
+    const w = this.wall;
+    const v = this.velocity;
+    w.regrab = Math.max(0, w.regrab - dt);
+    w.coyote = Math.max(0, w.coyote - dt);
+    if (this.grounded) {
+      w.climbUsed = false;
+      this.leaveWall();
+      w.coyote = 0;
+      return false;
+    }
+    const pushing = input.moveY > 0.3;
+    if (input.wasPressed('jump')) this.jumpBuffer = GROUND_TUNING.jumpBuffer;
+    // Jump shortly after dropping off a wall still counts as a wall jump.
+    if (w.mode === 'none' && w.coyote > 0 && this.jumpBuffer > 0) {
+      this.wallJump(v, w.lastNx, w.lastNz);
+      return true;
+    }
+    if (w.mode === 'none') {
+      const hs = Math.hypot(v.x, v.z);
+      if (!pushing || v.y < -9) return false;
+      // Travel direction: velocity if moving, else where we're trying to go.
+      this.moveDirection(input, _h);
+      if (hs > 1) _h.set(v.x / hs, 0, v.z / hs);
+      if (hs >= W.minSpeed && this.findWall(_h.x, _h.z)) {
+        const along = Math.abs(_h.x * _ray.nx + _h.z * _ray.nz);
+        const sameWall = w.regrab > 0 && _ray.nx * w.lastNx + _ray.nz * w.lastNz > 0.9;
+        if (along < 0.82 && !sameWall) {
+          w.mode = 'run';
+          w.t = 0;
+          w.nx = _ray.nx;
+          w.nz = _ray.nz;
+          // Wall on the right when the travel direction turns left into it.
+          w.side = _h.x * _ray.nz - _h.z * _ray.nx > 0 ? -1 : 1;
+          v.y = Math.max(v.y, W.catchLift);
+        }
+      }
+      if (w.mode === 'none' && !w.climbUsed && v.y > -3) {
+        this.moveDirection(input, _h);
+        if (this.wallAhead(_h.x, _h.z) && _h.x * _ray.nx + _h.z * _ray.nz < -0.82) {
+          w.mode = 'climb';
+          w.t = 0;
+          w.nx = _ray.nx;
+          w.nz = _ray.nz;
+          w.climbUsed = true;
+        }
+      }
+      if (w.mode === 'none') return false;
+    }
+    w.t += dt;
+    if (w.mode === 'climb') {
+      if (this.jumpBuffer > 0) {
+        // Kick off backwards from the climb.
+        this.wallJump(v, w.nx, w.nz);
+        return true;
+      }
+      const ahead = this.wallAhead(-w.nx, -w.nz);
+      if (!ahead || w.t > W.climbTime || !pushing) {
+        this.leaveWall();
+        // Mantle over a ledge we just cleared.
+        if (!ahead) v.set(-w.lastNx * 4, Math.max(v.y, 4), -w.lastNz * 4);
+        return false;
+      }
+      v.set(-w.nx * 1.5, W.climbSpeed * (1 - (w.t / W.climbTime) * 0.4), -w.nz * 1.5);
+      return true;
+    }
+    // Wall-run.
+    if (this.jumpBuffer > 0) {
+      this.wallJump(v, w.nx, w.nz);
+      return true;
+    }
+    const still = this.findWall(v.x - w.nx, v.z - w.nz) && _ray.nx * w.nx + _ray.nz * w.nz > 0.7;
+    if (!still || w.t > W.maxTime || !pushing) {
+      this.leaveWall();
+      return false;
+    }
+    w.nx = _ray.nx;
+    w.nz = _ray.nz;
+    // Run along the wall in the direction we were going, toward where the stick points.
+    this.moveDirection(input, _h);
+    _t.set(v.x, 0, v.z).addScaledVector(_h, 2);
+    const into = _t.x * w.nx + _t.z * w.nz;
+    _t.x -= w.nx * into;
+    _t.z -= w.nz * into;
+    if (_t.lengthSq() < 1e-4) _t.set(-w.nz, 0, w.nx);
+    _t.normalize();
+    const speed = Math.max(Math.hypot(v.x, v.z), W.runSpeed * this.speedMul);
+    const k = w.t / W.maxTime;
+    v.x = _t.x * speed - w.nx * 1.2;
+    v.z = _t.z * speed - w.nz * 1.2;
+    v.y -= g * (W.gravityStart + (W.gravityEnd - W.gravityStart) * k * k) * dt;
+    v.y = Math.max(v.y, -6);
+    return true;
+  }
+
   teleport(p: THREE.Vector3, yaw: number): void {
     this.pos.copy(p);
     this.prevPos.copy(p);
@@ -114,6 +320,7 @@ export class Player {
     this.yaw = this.prevYaw = yaw;
     this.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
     this.override.active = false;
+    this.wall.mode = 'none';
   }
 
   setMovementMode(mode: MovementMode, params: FlightParams | null): void {
@@ -192,8 +399,11 @@ export class Player {
     const v = this.velocity;
     const preVy = v.y;
     this.basis();
+    this.wallJumped = false;
 
-    if (this.override.active) {
+    if (!this.override.active && this.mode === 'ground' && this.updateWall(dt, input, g)) {
+      // Wall-run / climb owns this step.
+    } else if (this.override.active) {
       v.copy(this.override.vel);
       if (this.override.gravity) this.override.vel.y -= g * dt;
       this.override.remaining -= dt;

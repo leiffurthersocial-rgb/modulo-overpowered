@@ -24,6 +24,7 @@ function noise(t: number, seed: number): number {
  */
 export class OverShoulderCamera {
   yaw = 0;
+  private wallTilt = 0;
   pitch = -0.12;
   baseFov = 70;
   private distance = 4;
@@ -106,7 +107,10 @@ export class OverShoulderCamera {
     _dir.copy(cam.position).add(_fwd);
     cam.up.set(0, 1, 0);
     cam.lookAt(_dir);
-    cam.rotateZ(noise(this.time, 3) * shake * 0.06);
+    // Dutch tilt away from the wall while wall-running.
+    const tilt = player.wall.mode === 'run' ? -player.wall.side * 0.07 : 0;
+    this.wallTilt += (tilt - this.wallTilt) * Math.min(1, dt * 6);
+    cam.rotateZ(noise(this.time, 3) * shake * 0.06 + this.wallTilt);
 
     // FOV: speed-based widening in flight/dash plus decaying kicks.
     const speedT = Math.min(1, Math.max(0, (speed - 12) / 38));
