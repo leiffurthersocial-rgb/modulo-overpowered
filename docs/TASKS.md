@@ -101,3 +101,24 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 ## Known follow-ups (feel pass)
 - Flight camera framing at top speed still keeps the hero small.
 - Slam dust puffs read a little "balloon"-like; swap for soft sprites in the art pass.
+
+### M2 status (checkpoint, commit 8c575c5)
+Done (typecheck, lint, 35 unit tests and build pass; all 12 powers cast in all 4 categories with no console errors, 58 draw calls at medium):
+- [x] Category/power data model, 12 power files, statuses, interaction table
+- [x] Primitives beam, chain, zone, summon_prop; CombatSystem + ZoneSystem wired into the fixed step
+- [x] Loadout: primary category (slots 1–3) + secondary slot 4, quick-swap Q / mouse wheel / bumpers, 0.3 s swap lock
+- [x] Flight removed from bindings, HUD, touch, menus and start-screen hints (`movement_mode` primitive kept, test enforces no power uses it)
+- [x] GPU particles, beams, decals, budgeted point lights; per-element VFX presets
+- [x] Kenney CC0 sound bank (`src/content/audio.ts`, MP3 via `assets:build`), limiter + voice caps
+- [x] Settings v3 (camera shake, motion blur, HUD scale, colorblind, touch layout, onboarded)
+- [x] HUD rewrite: health/energy, power cluster with cooldown sweep / cost / no-energy state, status markers, interaction callouts, flash
+
+Next (in order):
+- [ ] Unit tests: status math, each interaction rule, combat with a stub world, runtime input types
+- [ ] Power Lab (`?lab`) level + damage/status readout panel
+- [ ] Level: remove flight-only rooftop details in `testBlock.ts`
+- [ ] e2e smoke: 12 powers, screenshots per element mid-cast and on impact
+- [ ] `docs/ADDING_A_POWER.md`, ADR-014 (GPU particles), audio + font ADRs, CREDITS (Kenney packs, Barlow Condensed, Inter)
+- [ ] Part 2 visual pass (PBR/KTX2, HDRI + sun, post pipeline, set dressing)
+- [ ] Part 3: Powers screen, radial wheel, touch arc cluster + layout editor, onboarding, full settings menu, HUD CSS for the new markup
+- [ ] Reviews: code-reviewer + visual-reviewer only (user asked to limit subagent usage)
