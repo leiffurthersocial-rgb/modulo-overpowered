@@ -26,6 +26,43 @@ export interface CharacterView {
   readonly action: ActionState;
   /** Play a named action from the character's `actions` map; unknown names are ignored. */
   playAction(name: string, duration?: number): void;
+  /**
+   * Two-hand grip (carrying a prop overhead). The target is in root-local space:
+   * centre of the object's underside `y` up and `z` forward, hands `halfWidth` apart.
+   */
+  setGrip(active: boolean, y: number, z: number, halfWidth: number): void;
+}
+
+const _S = new THREE.Vector3();
+const _E = new THREE.Vector3();
+const _H = new THREE.Vector3();
+const _T = new THREE.Vector3();
+const _P = new THREE.Vector3();
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _out = new THREE.Vector3();
+const _dq = new THREE.Quaternion();
+const _wq = new THREE.Quaternion();
+const _pq = new THREE.Quaternion();
+const _lq = new THREE.Quaternion();
+
+/** Rotates `bone` so its world-space direction `from` turns into `to` (blended by `w`). */
+function aimBone(bone: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, w: number): void {
+  if (from.lengthSq() < 1e-8 || to.lengthSq() < 1e-8) return;
+  _dq.setFromUnitVectors(from.normalize(), to.normalize());
+  bone.getWorldQuaternion(_wq);
+  _wq.premultiply(_dq);
+  if (bone.parent) bone.parent.getWorldQuaternion(_pq);
+  else _pq.identity();
+  _lq.copy(_pq).invert().multiply(_wq);
+  bone.quaternion.slerp(_lq, w);
+  bone.updateMatrixWorld(true);
+}
+
+interface Arm {
+  upper: THREE.Object3D;
+  lower: THREE.Object3D;
+  hand: THREE.Object3D;
 }
 
 interface ActionSlot {
@@ -56,6 +93,11 @@ export class GltfCharacter implements CharacterView {
   private readonly states = new Map<LocoState, Slot>();
   private readonly overlays = new Map<Overlay, Slot>();
   private readonly hand: THREE.Object3D;
+  private readonly arms: Arm[] = [];
+  private gripW = 0;
+  private gripActive = false;
+  private readonly grip = new THREE.Vector3();
+  private gripHalf = 0.2;
   private prevState: LocoState | null = null;
   private prevOverlay: Overlay = 'none';
   readonly action = new ActionState();
@@ -112,6 +154,62 @@ export class GltfCharacter implements CharacterView {
       this.actions.set(name, { full, upper: upperAction, binding: b, length: b.duration ?? src.duration / (b.rate ?? 1) });
     }
     this.hand = model.getObjectByName(def.handBone) ?? model;
+    for (const side of def.armBones ?? []) {
+      const upper = model.getObjectByName(side[0]);
+      const lower = model.getObjectByName(side[1]);
+      const hand = model.getObjectByName(side[2]);
+      if (upper && lower && hand) this.arms.push({ upper, lower, hand });
+    }
+  }
+
+  setGrip(active: boolean, y: number, z: number, halfWidth: number): void {
+    this.gripActive = active;
+    this.grip.set(0, y, -z);
+    this.gripHalf = halfWidth;
+  }
+
+  /** Analytic two-bone IK: both hands to the underside corners of the carried prop. */
+  private solveGrip(dt: number): void {
+    this.gripW += ((this.gripActive ? 1 : 0) - this.gripW) * Math.min(1, dt * 10);
+    if (this.gripW < 0.01 || this.arms.length !== 2) return;
+    const root = this.root;
+    root.updateMatrixWorld(true);
+    // Outward = from the right shoulder to the left one (per arm sign below).
+    this.arms[0]!.upper.getWorldPosition(_a);
+    this.arms[1]!.upper.getWorldPosition(_b);
+    const outward = _out.copy(_a).sub(_b);
+    outward.y = 0;
+    if (outward.lengthSq() < 1e-6) return;
+    outward.normalize();
+    for (let i = 0; i < 2; i++) {
+      const arm = this.arms[i]!;
+      const sign = i === 0 ? 1 : -1;
+      arm.upper.getWorldPosition(_S);
+      arm.lower.getWorldPosition(_E);
+      arm.hand.getWorldPosition(_H);
+      const la = _E.distanceTo(_S);
+      const lb = _H.distanceTo(_E);
+      _T.copy(this.grip);
+      root.localToWorld(_T);
+      _T.addScaledVector(outward, sign * this.gripHalf);
+      // Reach: clamp the target onto the arm's sphere.
+      _a.copy(_T).sub(_S);
+      const dist = Math.min(Math.max(_a.length(), Math.abs(la - lb) + 1e-3), la + lb - 1e-3);
+      _a.normalize();
+      // Elbow position: law of cosines, bent towards the pole (outward and slightly back).
+      const x = (la * la - lb * lb + dist * dist) / (2 * dist);
+      const h = Math.sqrt(Math.max(0, la * la - x * x));
+      _P.copy(outward).multiplyScalar(sign);
+      root.getWorldDirection(_b); // root +Z (backwards for this rig)
+      _P.addScaledVector(_b, 0.35);
+      _P.addScaledVector(_a, -_P.dot(_a)).normalize();
+      _b.copy(_S).addScaledVector(_a, x).addScaledVector(_P, h); // desired elbow
+      aimBone(arm.upper, _E.sub(_S), _b.sub(_S), this.gripW);
+      arm.lower.getWorldPosition(_E);
+      arm.hand.getWorldPosition(_H);
+      _T.copy(_S).addScaledVector(_a, dist);
+      aimBone(arm.lower, _H.sub(_E), _T.sub(_E), this.gripW);
+    }
   }
 
   playAction(name: string, duration?: number): void {
@@ -219,6 +317,7 @@ export class GltfCharacter implements CharacterView {
     const share = w / (1 - w);
     for (const [ov, slot] of this.overlays) slot.action.setEffectiveWeight(ov === overlay ? share : 0);
     this.mixer.update(dt);
+    this.solveGrip(dt);
   }
 }
 

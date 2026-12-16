@@ -30,6 +30,9 @@ export class GrabSystem {
     private readonly passive: () => { thrownDamage?: number; thrownSpeed?: number } = () => ({}),
   ) {}
 
+  /** Carry pose for the hands: underside height above the feet, forward offset, half width. */
+  readonly gripInfo = { y: 0, z: 0, halfWidth: 0.2 };
+
   get holding(): boolean {
     return this.world.held !== -1;
   }
@@ -79,6 +82,10 @@ export class GrabSystem {
     this.throwSpeed = fx.throwSpeed;
     const size = prop.archetype.collider.size;
     this.extraHeight = (prop.archetype.collider.shape === 'box' ? size[1]! : size[1] ?? size[0]!) / 2;
+    const half = prop.archetype.collider.shape === 'box' ? Math.min(size[0]!, size[2] ?? size[0]!) / 2 : size[0]!;
+    this.gripInfo.y = fx.holdOffset[1];
+    this.gripInfo.z = fx.holdOffset[2];
+    this.gripInfo.halfWidth = Math.min(0.42, Math.max(0.14, half * 0.85));
     this.pickupT = 0;
     inst.contactPoint.copy(this.world.transform.get(best)!.pos);
     const dummy = this.world.dummy.get(best);

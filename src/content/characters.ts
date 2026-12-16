@@ -37,6 +37,8 @@ export interface CharacterDef {
   handBone: string;
   /** Bones (and their children) affected by overlays. */
   upperBodyRoots: string[];
+  /** [upper arm, forearm, hand] per side, left first: used by the carry IK. */
+  armBones?: [string, string, string][];
 }
 
 /** Quaternius Universal Animation Library mannequin. Data only: swap clips here. */
@@ -61,7 +63,7 @@ export const HERO: CharacterDef = {
     hold: { clip: 'Walk_Carry_Loop' },
     throw: { clip: 'OverhandThrow', once: true, rate: 1.8 },
     punch: { clip: 'Spell_Simple_Shoot', once: true, rate: 1.5 },
-    channel: { clip: 'Push_Loop', rate: 1.6 },
+    channel: { clip: 'Pistol_Aim_Neutral' },
     aim: { clip: 'Pistol_Aim_Neutral' },
   },
   actions: {
@@ -90,4 +92,8 @@ export const HERO: CharacterDef = {
   },
   handBone: 'hand_l', // UAL spell clips cast with the left hand
   upperBodyRoots: ['spine_02'],
+  armBones: [
+    ['upperarm_l', 'lowerarm_l', 'hand_l'],
+    ['upperarm_r', 'lowerarm_r', 'hand_r'],
+  ],
 };

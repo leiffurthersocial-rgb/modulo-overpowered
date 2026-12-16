@@ -86,7 +86,8 @@ export class Player {
       R.ColliderDesc.capsule(HALF_SEGMENT, PLAYER_RADIUS).setCollisionGroups(GROUPS.player),
       this.body,
     );
-    this.kcc = physics.world.createCharacterController(0.03);
+    this.kcc = physics.world.createCharacterController(0.04);
+    this.kcc.setNormalNudgeFactor(0.002);
     this.kcc.setUp({ x: 0, y: 1, z: 0 });
     this.kcc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.kcc.setMinSlopeSlideAngle((35 * Math.PI) / 180);
@@ -95,6 +96,15 @@ export class Player {
     this.kcc.setApplyImpulsesToDynamicBodies(true);
     this.kcc.setCharacterMass(90);
     this.kcc.setSlideEnabled(true);
+  }
+
+  /** True when the last controller pass touched a steep (non-walkable) surface. */
+  private hitWall(): boolean {
+    for (let i = this.kcc.numComputedCollisions() - 1; i >= 0; i--) {
+      const n = this.kcc.computedCollision(i)?.normal1;
+      if (n && Math.abs(n.y) <= 0.6) return true;
+    }
+    return false;
   }
 
   teleport(p: THREE.Vector3, yaw: number): void {
@@ -240,12 +250,31 @@ export class Player {
     _desired.y = v.y * dt;
     _desired.z = v.z * dt;
     this.kcc.computeColliderMovement(this.collider, _desired, undefined, GROUPS.player);
-    const m = this.kcc.computedMovement();
+    let m = this.kcc.computedMovement();
+    // Rapier occasionally returns a near-zero step on flat ground when the downward
+    // component starts in contact. Retry that step horizontally (snap-to-ground keeps us down).
+    const want = Math.hypot(_desired.x, _desired.z);
+    if (this.grounded && _desired.y <= 0 && want > 1e-3 && Math.hypot(m.x, m.z) < want * 0.5 && !this.hitWall()) {
+      _desired.y = 0;
+      this.kcc.computeColliderMovement(this.collider, _desired, undefined, GROUPS.player);
+      m = this.kcc.computedMovement();
+    }
     const wasGrounded = this.grounded;
     this.grounded = this.kcc.computedGrounded();
-    // Blocked axes lose velocity (walls, ceilings, floors).
-    if (Math.abs(m.x - _desired.x) > 1e-4) v.x = m.x / dt;
-    if (Math.abs(m.z - _desired.z) > 1e-4) v.z = m.z / dt;
+    // Walls take away only the velocity pushing into them. (Comparing desired vs computed
+    // movement per axis zeroed speed whenever the controller returned one degenerate
+    // zero step on flat ground, which read as random snags while walking.)
+    for (let i = this.kcc.numComputedCollisions() - 1; i >= 0; i--) {
+      const hit = this.kcc.computedCollision(i);
+      if (!hit) continue;
+      const n = hit.normal1;
+      if (n.y > 0.6 || n.y < -0.6) continue; // floors (and ceilings, handled below)
+      const into = v.x * n.x + v.z * n.z;
+      if (into < 0) {
+        v.x -= n.x * into;
+        v.z -= n.z * into;
+      }
+    }
     if (this.grounded && v.y < 0) v.y = 0;
     else if (_desired.y > 0 && m.y < _desired.y * 0.5) v.y = 0; // ceiling bonk
     if (this.override.active && this.override.vel.y < 0 && this.grounded) this.override.active = false;

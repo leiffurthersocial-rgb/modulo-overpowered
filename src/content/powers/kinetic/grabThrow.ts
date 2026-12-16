@@ -13,7 +13,7 @@ export default {
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'grab_throw', range: 4.5, coneDeg: 70, maxMass: 2000, holdOffset: [0, 2.4, 0.4], throwSpeed: 40 }],
+      effects: [{ type: 'grab_throw', range: 4.5, coneDeg: 70, maxMass: 2000, holdOffset: [0, 2.08, 0.12], throwSpeed: 40 }],
     },
     {
       on: 'grab',

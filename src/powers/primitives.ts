@@ -89,8 +89,8 @@ function originOf(origin: EffectOf<'area_effect'>['origin'], inst: PowerInstance
 
 /** Scratch hit description (combat never keeps a reference to it). */
 const _spec: HitSpec = { damage: 0, stun: 0, applies: undefined, element: '', kinetic: false, inst: null };
-function hitSpec(fx: { damage: number; stun: number; applies?: HitSpec['applies'] }, inst: PowerInstance, scale: number): HitSpec {
-  _spec.damage = fx.damage * scale;
+function hitSpec(fx: { damage: number; damageChargeScale?: number; stun: number; applies?: HitSpec['applies'] }, inst: PowerInstance, scale: number): HitSpec {
+  _spec.damage = fx.damage * scale * lerpCharge(inst.charge, fx.damageChargeScale ?? 1);
   _spec.stun = fx.stun;
   _spec.applies = fx.applies;
   _spec.element = inst.element;

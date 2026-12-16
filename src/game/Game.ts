@@ -11,7 +11,7 @@ import { MaterialLibrary, type AssetManifest } from '../render/materials';
 import { TIERS, adjustTierForBenchmark, detectTier, percentile, type TierConfig } from '../render/quality';
 import { GameWorld } from './world';
 import { LevelBuilder } from './level';
-import { Player } from './player';
+import { Player, PLAYER_HEIGHT } from './player';
 import { OverShoulderCamera } from './camera';
 import { TEST_BLOCK } from '../content/levels/testBlock';
 import { CATEGORIES, DEFAULT_LOADOUT, LIBRARY, powerColor, powerElement } from '../content/powers';
@@ -441,7 +441,8 @@ export class Game {
   private feedback(fb: Feedback, inst: PowerInstance, at: THREE.Vector3): void {
     const dist = at.distanceTo(this.player.pos);
     const falloff = Math.max(0, 1 - dist / 60);
-    if (fb.shake) this.cam.addTrauma(fb.shake * (0.35 + 0.65 * falloff) * this.settings.cameraShake);
+    const grow = 1 + inst.charge * fb.chargeGrow;
+    if (fb.shake) this.cam.addTrauma(fb.shake * grow * (0.35 + 0.65 * falloff) * this.settings.cameraShake);
     if (fb.hitStop) this.clock.addHitStop(fb.hitStop);
     if (fb.fovKick) this.cam.kickFov(fb.fovKick);
     if (fb.anim) this.rig.playAction(fb.anim, fb.animDuration);
@@ -450,10 +451,10 @@ export class Game {
       let dir: THREE.Vector3 | undefined;
       if (id === 'dash_burst' || id === 'static_trail') dir = _v.copy(this.player.override.vel).normalize();
       else if (id === 'flame_cone' || id === 'force_wave' || id === 'fire_muzzle' || id === 'ice_muzzle' || id === 'muzzle') dir = _v.copy(this.aimRef.dir);
-      this.vfx.play(id, at, fb.vfx.color ?? inst.color, fb.vfx.scale, dir);
+      this.vfx.play(id, at, fb.vfx.color ?? inst.color, fb.vfx.scale * grow, dir);
     }
-    if (fb.decal) this.vfx.decal(fb.decal.id, this.runtime.atFor(fb.decal.at, inst, _fbAt), fb.decal.radius, fb.decal.life);
-    if (fb.light) this.vfx.light(this.runtime.atFor(fb.light.at, inst, _fbAt), inst.color, fb.light.intensity, fb.light.radius, fb.light.duration);
+    if (fb.decal) this.vfx.decal(fb.decal.id, this.runtime.atFor(fb.decal.at, inst, _fbAt), fb.decal.radius * grow, fb.decal.life);
+    if (fb.light) this.vfx.light(this.runtime.atFor(fb.light.at, inst, _fbAt), inst.color, fb.light.intensity * grow, fb.light.radius * grow, fb.light.duration);
     if (fb.flash) this.events.emit('flash', { strength: fb.flash * (0.4 + 0.6 * falloff), color: inst.color });
     if (fb.blur && this.settings.motionBlur) this.blurAmount = Math.max(this.blurAmount, fb.blur);
     if (fb.rumble) this.gamepad.rumble(fb.rumble.strong, fb.rumble.weak, fb.rumble.duration);
@@ -826,12 +827,19 @@ export class Game {
     this.rig.root.position.copy(_renderPos);
     const yaw = p.prevYaw + (p.yaw - p.prevYaw) * this.clock.alpha;
     this.rig.root.rotation.set(0, yaw, 0);
+    const gi = this.grab.gripInfo;
+    this.rig.setGrip(this.grab.holding, gi.y - PLAYER_HEIGHT / 2, gi.z, gi.halfWidth);
     this.rig.apply(this.blend.weights, this.blend.time, this.blend.current, this.overlay.current, this.overlay.weight, this.overlay.time, params.speed, this.cam.pitch, dt);
     this.rig.root.updateMatrixWorld(true);
 
     // Charge orb on the hand.
     this.rig.handWorld(_v);
-    this.vfx.setCharge(held?.phase === 'charging' ? held.charge : -1, _v, dt, held?.color);
+    const chargeLevel = held !== null && held.phase === 'charging' ? held.charge : -1;
+    const chargingNow = chargeLevel >= 0;
+    this.vfx.setCharge(chargeLevel, _v, _renderPos, dt, held?.color, held?.element);
+    // Idle element aura for the equipped category (quieter while moving fast, off while charging).
+    const auraK = chargingNow || this.paused ? 0 : 1 - Math.min(0.6, params.speed / 20);
+    this.vfx.aura(this.loadout.primary.vfxTheme, _renderPos, _v, dt * this.clock.timeScale, auraK);
 
     // Afterimages while the status is active.
     if (p.hasStatus('afterimage')) {

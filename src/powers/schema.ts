@@ -46,6 +46,8 @@ export type Origin = z.infer<typeof OriginSchema>;
 /** Damage + status payload shared by every primitive that hits things. */
 const hitFields = {
   damage: z.number().nonnegative().default(0),
+  /** Damage is multiplied by lerp(1, damageChargeScale, charge). */
+  damageChargeScale: z.number().positive().default(1),
   /** Stun seconds (dummies stop righting themselves). */
   stun: z.number().nonnegative().default(0),
   applies: StatusApplicationSchema.optional(),
@@ -252,6 +254,8 @@ export const FeedbackSchema = z.object({
   anim: z.string().optional(),
   /** Override how long the action holds full weight (seconds). */
   animDuration: z.number().positive().optional(),
+  /** Charged casts grow the effect: vfx/decal/light/shake scale by 1 + charge * chargeGrow. */
+  chargeGrow: z.number().nonnegative().default(0),
 });
 export type Feedback = z.infer<typeof FeedbackSchema>;
 

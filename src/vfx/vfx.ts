@@ -46,6 +46,9 @@ const GRAV_B = new THREE.Color(0.9, 0.15, 1.4);
 const VOID_A = new THREE.Color(0.035, 0.01, 0.06);
 const VOID_B = new THREE.Color(0.12, 0.04, 0.16);
 const WHITE = new THREE.Color(1, 1, 1);
+/** Flamethrower stream: less hot than FIRE_A so dozens of overlapping tongues stay orange. */
+const STREAM_A = new THREE.Color(1.7, 0.62, 0.12);
+const STREAM_B = new THREE.Color(0.75, 0.1, 0.015);
 
 const DEBRIS_COLORS = {
   wood: new THREE.Color(0.42, 0.28, 0.16),
@@ -679,8 +682,10 @@ export class VfxSystem {
           const r = this.randDir(0);
           _b.copy(d0).addScaledVector(r, 0.22).normalize();
           const sp = rnd(13, 20);
-          // Low alpha: seen down the stream, many flames overlap and would add up to white.
-          this.put(this.glow, at, _b.x * sp, _b.y * sp, _b.z * sp, rnd(0.32, 0.5), rnd(0.18, 0.28), rnd(1.6, 2.8), 2.6, -5, SHAPE.flame, FIRE_A, FIRE_B, 0.34);
+          // Born a little down the stream (not all stacked on the palm) and in a cooler
+          // orange: seen from behind, overlapping tongues would otherwise add up to white.
+          _p.copy(at).addScaledVector(_b, rnd(0.25, 1.1));
+          this.put(this.glow, _p, _b.x * sp, _b.y * sp, _b.z * sp, rnd(0.3, 0.48), rnd(0.2, 0.3), rnd(1.5, 2.6), 2.6, -5, SHAPE.flame, STREAM_A, STREAM_B, 0.42);
         }
         if (Math.random() < 0.7) {
           _p.copy(d0).multiplyScalar(6).add(at);
@@ -1071,22 +1076,175 @@ export class VfxSystem {
   }
 
   /** Charge orb at the hand; `charge` < 0 hides it. */
-  setCharge(charge: number, hand: THREE.Vector3, dt: number, colorHex?: string): void {
+  /** Particles to emit this frame for a continuous rate (stochastic remainder). */
+  private emitCount(rate: number, dt: number): number {
+    const x = rate * dt;
+    return Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0);
+  }
+
+  /**
+   * Charge-up at the hand, in each element's own shape language. Lightning keeps the
+   * crackling orb; fire gathers licking flames and embers; frost pulls in shards and
+   * mist; gravity spirals motes into a dark core; kinetic draws dust and a pressure shell.
+   */
+  setCharge(charge: number, hand: THREE.Vector3, body: THREE.Vector3, dt: number, colorHex?: string, element = 'lightning'): void {
     if (charge < 0) {
       this.chargeOrb.visible = false;
       return;
     }
-    if (colorHex) this.chargeMat.color.set(colorHex);
     this.chargeT += dt;
-    this.chargeOrb.visible = true;
-    this.chargeOrb.position.copy(hand);
-    const s = 0.08 + charge * 0.28 + Math.sin(this.chargeT * 40) * 0.015 * (1 + charge);
-    this.chargeOrb.scale.setScalar(s);
-    if (Math.random() < 0.6 + charge) {
-      const d = this.randDir(0);
-      const r = 0.8 + charge * 0.6;
-      _p.copy(hand).addScaledVector(d, r);
-      this.put(this.glow, _p, -d.x * r * 5, -d.y * r * 5, -d.z * r * 5, 0.2, 0.06 + charge * 0.05, 0.02, 0, 0, SHAPE.soft, this.chargeMat.color, this.chargeMat.color);
+    const orb = element === 'lightning';
+    this.chargeOrb.visible = orb;
+    if (orb) {
+      if (colorHex) this.chargeMat.color.set(colorHex);
+      this.chargeOrb.position.copy(hand);
+      const s = 0.08 + charge * 0.28 + Math.sin(this.chargeT * 40) * 0.015 * (1 + charge);
+      this.chargeOrb.scale.setScalar(s);
+      if (Math.random() < 0.6 + charge) {
+        const d = this.randDir(0);
+        const r = 0.8 + charge * 0.6;
+        _p.copy(hand).addScaledVector(d, r);
+        this.put(this.glow, _p, -d.x * r * 5, -d.y * r * 5, -d.z * r * 5, 0.2, 0.06 + charge * 0.05, 0.02, 0, 0, SHAPE.soft, this.chargeMat.color, this.chargeMat.color);
+      }
+      return;
+    }
+    switch (element) {
+      case 'fire': {
+        // Flame tongues licking up off the palm, growing with charge.
+        for (let i = this.emitCount(28 + 90 * charge, dt); i > 0; i--) {
+          const d = this.randDir(0.2);
+          _p.copy(hand).addScaledVector(d, 0.04 + charge * 0.08);
+          const sz = (0.07 + charge * 0.16) * rnd(0.8, 1.2);
+          this.put(this.glow, _p, d.x * 0.5, rnd(0.8, 1.6) + charge, d.z * 0.5, rnd(0.16, 0.3), sz, sz * 0.25, 2.5, -2, SHAPE.flame, FIRE_A, FIRE_B, 0.75);
+        }
+        // Embers drawn in toward the hand.
+        for (let i = this.emitCount(10 + 30 * charge, dt); i > 0; i--) {
+          const d = this.randDir(0);
+          const r = rnd(0.6, 1.1);
+          _p.copy(hand).addScaledVector(d, r);
+          this.put(this.glow, _p, -d.x * r * 4, -d.y * r * 4 + 0.5, -d.z * r * 4, 0.24, 0.03, 0.012, 0, 0, SHAPE.streak, EMBER_A, EMBER_B);
+        }
+        // Heat ring licking around the feet once the charge is serious.
+        if (charge > 0.35) {
+          for (let i = this.emitCount(40 * charge, dt); i > 0; i--) {
+            const a = Math.random() * Math.PI * 2;
+            const r = 0.7 + charge * 0.5;
+            _p.set(body.x + Math.cos(a) * r, body.y - 0.85, body.z + Math.sin(a) * r);
+            this.put(this.glow, _p, -Math.sin(a) * 1.5, rnd(1, 2), Math.cos(a) * 1.5, rnd(0.2, 0.35), rnd(0.12, 0.2), 0.04, 2, -1, SHAPE.flame, FIRE_A, FIRE_B, 0.6);
+          }
+        }
+        break;
+      }
+      case 'frost': {
+        for (let i = this.emitCount(18 + 50 * charge, dt); i > 0; i--) {
+          const d = this.randDir(0);
+          const r = rnd(0.5, 0.9);
+          _p.copy(hand).addScaledVector(d, r);
+          this.put(this.glow, _p, -d.x * r * 3.5, -d.y * r * 3.5, -d.z * r * 3.5, 0.26, 0.05 + charge * 0.04, 0.015, 0, 0, SHAPE.diamond, ICE_A, ICE_B);
+        }
+        for (let i = this.emitCount(6 + 10 * charge, dt); i > 0; i--) {
+          this.put(this.smoke, hand, rnd(-0.3, 0.3), rnd(-0.6, -0.2), rnd(-0.3, 0.3), rnd(0.6, 1), 0.15, 0.5 + charge * 0.4, 1.5, 0.3, SHAPE.soft, MIST_A, MIST_B, 0.22);
+        }
+        break;
+      }
+      case 'gravity': {
+        // Motes spiral in on a tilted disc; a dark core swells at the centre.
+        for (let i = this.emitCount(24 + 60 * charge, dt); i > 0; i--) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rnd(0.5, 1) * (1 + charge * 0.4);
+          _p.set(hand.x + Math.cos(a) * r, hand.y + Math.sin(a) * r * 0.35, hand.z + Math.sin(a) * r);
+          const sp = 3.2;
+          this.put(this.glow, _p, (-Math.sin(a) * 1.4 - Math.cos(a)) * sp, -Math.sin(a) * 0.35 * sp, (Math.cos(a) * 1.4 - Math.sin(a)) * sp, 0.25, 0.05, 0.01, 0, 0, SHAPE.streak, GRAV_A, GRAV_B);
+        }
+        if (Math.random() < dt * 30) this.put(this.smoke, hand, 0, 0, 0, 0.12, 0.08 + charge * 0.22, 0.04, 0, 0, SHAPE.soft, VOID_A, VOID_B, 0.9);
+        break;
+      }
+      default: {
+        // Kinetic: air and dust pulled into the fist, with a faint pressure shell.
+        for (let i = this.emitCount(16 + 40 * charge, dt); i > 0; i--) {
+          const d = this.randDir(0);
+          const r = rnd(0.6, 1.1);
+          _p.copy(hand).addScaledVector(d, r);
+          this.put(this.glow, _p, -d.x * r * 4, -d.y * r * 4, -d.z * r * 4, 0.24, 0.04, 0.01, 0, 0, SHAPE.streak, FORCE_A, FORCE_B, 0.7);
+        }
+        if (Math.random() < dt * 12) this.put(this.glow, hand, 0, 0, 0, 0.18, 0.05, 0.3 + charge * 0.4, 0, 0, SHAPE.soft, FORCE_B, FORCE_B, 0.25);
+        break;
+      }
+    }
+  }
+
+  /**
+   * Idle element aura on the hero for the equipped category: always subtle and cheap
+   * (a few dozen particles a second), and off while a charge is building.
+   */
+  aura(element: string, body: THREE.Vector3, hand: THREE.Vector3, dt: number, strength: number): void {
+    if (strength <= 0.01) return;
+    const k = strength;
+    switch (element) {
+      case 'fire':
+        for (let i = this.emitCount(16 * k, dt); i > 0; i--) {
+          _p.copy(hand);
+          _p.x += rnd(-0.05, 0.05);
+          _p.z += rnd(-0.05, 0.05);
+          this.put(this.glow, _p, rnd(-0.2, 0.2), rnd(0.7, 1.2), rnd(-0.2, 0.2), rnd(0.22, 0.36), rnd(0.12, 0.19), 0.03, 2, -1, SHAPE.flame, FIRE_A, FIRE_B, 0.7);
+        }
+        for (let i = this.emitCount(5 * k, dt); i > 0; i--) {
+          _p.set(body.x + rnd(-0.3, 0.3), body.y + rnd(-0.5, 0.6), body.z + rnd(-0.3, 0.3));
+          this.put(this.glow, _p, rnd(-0.3, 0.3), rnd(0.8, 1.6), rnd(-0.3, 0.3), rnd(0.6, 1.1), 0.025, 0.01, 0.5, -0.4, SHAPE.streak, EMBER_A, EMBER_B);
+        }
+        break;
+      case 'lightning':
+        // Brief crawling sparks: short, fast, bright.
+        for (let i = this.emitCount(16 * k, dt); i > 0; i--) {
+          const d = this.randDir(0);
+          _p.set(body.x + d.x * 0.3, body.y + rnd(-0.6, 0.7), body.z + d.z * 0.3);
+          this.put(this.glow, _p, d.x * 7, d.y * 7, d.z * 7, rnd(0.05, 0.1), 0.045, 0.02, 0, 0, SHAPE.streak, VOLT_A, VOLT_B);
+        }
+        // Little jagged arcs crawling over the body.
+        if (Math.random() < dt * 9 * k) {
+          const d = this.randDir(0);
+          _a.set(body.x + d.x * 0.28, body.y + rnd(-0.5, 0.6), body.z + d.z * 0.28);
+          _b.copy(_a).addScaledVector(this.randDir(0), rnd(0.3, 0.55));
+          this.beams.add(_a, _b, 'lightning', VOLT_A, 0.05, 0.12);
+        }
+        if (Math.random() < dt * 4 * k) {
+          for (let j = 0; j < 4; j++) {
+            const d = this.randDir(0);
+            this.put(this.glow, hand, d.x * 5, d.y * 5, d.z * 5, 0.06, 0.03, 0.015, 0, 0, SHAPE.streak, VOLT_A, WHITE);
+          }
+        }
+        break;
+      case 'frost':
+        // Cold air rolling down off the body, with the odd glint.
+        for (let i = this.emitCount(6 * k, dt); i > 0; i--) {
+          _p.set(body.x + rnd(-0.3, 0.3), body.y + rnd(-0.2, 0.6), body.z + rnd(-0.3, 0.3));
+          this.put(this.smoke, _p, rnd(-0.15, 0.15), rnd(-0.5, -0.25), rnd(-0.15, 0.15), rnd(0.8, 1.3), 0.12, 0.45, 1, 0.2, SHAPE.soft, MIST_A, MIST_B, 0.18);
+        }
+        for (let i = this.emitCount(4 * k, dt); i > 0; i--) {
+          _p.set(body.x + rnd(-0.4, 0.4), body.y + rnd(-0.6, 0.7), body.z + rnd(-0.4, 0.4));
+          this.put(this.glow, _p, 0, -0.1, 0, rnd(0.3, 0.5), 0.04, 0.01, 0, 0, SHAPE.diamond, ICE_A, ICE_B);
+        }
+        break;
+      case 'gravity':
+        // A few motes in slow orbit around the waist.
+        for (let i = this.emitCount(14 * k, dt); i > 0; i--) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rnd(0.55, 0.8);
+          _p.set(body.x + Math.cos(a) * r, body.y + rnd(-0.3, 0.3), body.z + Math.sin(a) * r);
+          this.put(this.glow, _p, -Math.sin(a) * 1.6, rnd(0.1, 0.3), Math.cos(a) * 1.6, rnd(0.5, 0.8), 0.055, 0.015, 0, -0.2, SHAPE.soft, GRAV_A, GRAV_B, 0.9);
+        }
+        break;
+      default:
+        // Kinetic: dust kicked off the feet, a faint shimmer at the fist.
+        for (let i = this.emitCount(3 * k, dt); i > 0; i--) {
+          _p.set(body.x + rnd(-0.4, 0.4), body.y - 0.85, body.z + rnd(-0.4, 0.4));
+          this.put(this.smoke, _p, rnd(-0.3, 0.3), rnd(0.2, 0.5), rnd(-0.3, 0.3), rnd(0.6, 1), 0.1, 0.35, 1.5, 0, SHAPE.soft, DUST_A, DUST_B, 0.18);
+        }
+        for (let i = this.emitCount(3 * k, dt); i > 0; i--) {
+          const d = this.randDir(0);
+          this.put(this.glow, hand, d.x * 0.6, d.y * 0.6, d.z * 0.6, 0.35, 0.03, 0.01, 0, 0, SHAPE.soft, FORCE_A, FORCE_B, 0.6);
+        }
+        break;
     }
   }
 
