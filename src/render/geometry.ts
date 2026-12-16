@@ -45,6 +45,14 @@ export function partGeometry(part: PartDef): THREE.BufferGeometry {
     case 'sphere':
       g = new THREE.SphereGeometry(a, 16, 12);
       break;
+    case 'cone':
+      // [bottom radius, height, top radius]
+      g = new THREE.CylinderGeometry(c, a, b, 14);
+      break;
+    case 'ico':
+      // [radius, detail, 0]: low-poly foliage blobs.
+      g = new THREE.IcosahedronGeometry(a, Math.round(b));
+      break;
     case 'capsule':
       g = new THREE.CapsuleGeometry(a, Math.max(0.01, b - 2 * a), 6, 14);
       break;

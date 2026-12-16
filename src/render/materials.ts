@@ -18,6 +18,7 @@ import {
 import type { Node } from 'three/webgpu';
 import { MATERIAL_DEFS } from '../content/materials';
 import type { MaterialDef } from '../content/schema';
+import { applySurface } from './surfaces';
 
 export interface AssetManifest {
   version: number;
@@ -78,12 +79,13 @@ export class MaterialLibrary {
     });
     m.name = def.key;
     if (def.grid) m.colorNode = gridColorNode(def);
+    else applySurface(m, def);
     if (def.emissive) {
       m.emissive = new THREE.Color(def.emissive);
       m.emissiveIntensity = def.emissiveIntensity ?? 1;
     }
     // Textured materials start as flat color until the texture set streams in.
-    if (def.textureSet) m.color.multiplyScalar(0.75);
+    if (def.textureSet && !def.style) m.color.multiplyScalar(0.75);
     return m;
   }
 
@@ -130,6 +132,13 @@ export class MaterialLibrary {
       jobs.push(
         Promise.all([load(set.color, true), load(set.normal, false), load(set.orm, false)])
           .then(([map, normal, orm]) => {
+            if (def.style) {
+              // Procedural surface: the scan only adds micro detail through its normal map.
+              mat.normalMap = normal;
+              mat.normalScale.set(0.6, 0.6);
+              mat.needsUpdate = true;
+              return;
+            }
             mat.color.set(def.color);
             mat.map = map;
             mat.normalMap = normal;

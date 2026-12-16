@@ -5,7 +5,7 @@ Fetched with `npm run assets:fetch` (IDs in `tools/assets.manifest.ts`) unless m
 
 | Asset | Used as | Source | License | Date added |
 | --- | --- | --- | --- | --- |
-| Kloofendal 48d Partly Cloudy (Pure Sky), 1K HDR | Daytime sky + image-based lighting | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 | 2026-12-16 |
+| Kloppenheim 06 (Pure Sky), 1K HDR | Golden-hour sky + image-based lighting (Milestone 2) | https://polyhaven.com/a/kloppenheim_06_puresky | CC0 | 2026-12-16 |
 | Concrete034, 1K | `concrete` buildings/walls | https://ambientcg.com/view?id=Concrete034 | CC0 | 2026-12-16 |
 | Asphalt031, 1K | `asphalt` roads | https://ambientcg.com/view?id=Asphalt031 | CC0 | 2026-12-16 |
 | PavingStones138, 1K | `paving` plaza | https://ambientcg.com/view?id=PavingStones138 | CC0 | 2026-12-16 |

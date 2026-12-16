@@ -53,3 +53,11 @@ Barlow Condensed (600/800) as the display face for headings, power names and num
 
 ### ADR-016: Art direction is "premium greybox" (owner, 2026-12-16)
 The owner asked to keep the yellow mannequin and a greybox look, but "insanely quality". So the visual pass does not chase photoreal textures. It makes the prototype language beautiful: a restrained palette of clean, subtly textured materials (concrete, painted metal, asphalt, paving) with real roughness/metalness, beveled-looking edges via AO and lighting, late-afternoon golden HDRI + matched sun, soft shadows, GTAO, bloom tuned for emissive powers, AgX tone mapping and a gentle grade. Readability of powers over the scene beats detail. This supersedes the "stylized-realistic" target in ADR-001 for Milestone 2.
+
+### ADR-017: Lighting, tone mapping and post (Milestone 2)
+* **Sky**: Poly Haven `kloppenheim_06_puresky` (1K), loaded as float, luminance-clamped (removes the sun hotspot from diffuse IBL) and rotated so its glow sits behind the key light. The key light comes from the east at ≈31°, over the low blocks, so the plaza is sunlit with long warm shadows (a NE sun put the plaza in a tower's shadow).
+* **Tone mapping: AgX.** ACES skews saturated emissive colors (fire orange, lightning blue) toward yellow/white; AgX keeps hue and rolls highlights off gracefully. Its muted look is compensated in the grade (+16% saturation, +12% contrast, split-tone).
+* **Post (src/render/post.ts)**: medium = bloom + FXAA + grade/vignette (+ radial motion blur if enabled); high = + GTAO at half res + SMAA; ultra = full-res GTAO. Low renders directly. GTAO uses the single-pass MRT variant (multiplies lit color) rather than a depth pre-pass: half the scene cost, close enough for greybox.
+* **Bloom threshold 1.8** so only emissive VFX, lamp heads and the sun glint bloom, not sunlit concrete.
+* **Contact shadows everywhere**: a generated "skirt" mesh (one draw call) darkens the ground around everything standing on it, and wall shaders darken toward the ground. That's the AO on medium/low, where GTAO is off.
+* **Fog**: exponential, matched to the HDRI horizon color (density 0.0016) for aerial perspective on the towers.

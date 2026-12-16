@@ -53,8 +53,8 @@ const RAW: unknown[] = [
     mass: 700,
     parts: [
       { geometry: 'cylinder', size: [0.8, 1.8, 0], material: 'waterTank' },
-      { geometry: 'cylinder', size: [0.82, 0.1, 0], material: 'metal', offset: [0, 0.6, 0] },
-      { geometry: 'cylinder', size: [0.82, 0.1, 0], material: 'metal', offset: [0, -0.6, 0] },
+      { geometry: 'cylinder', size: [0.82, 0.1, 0], material: 'propMetal', offset: [0, 0.6, 0] },
+      { geometry: 'cylinder', size: [0.82, 0.1, 0], material: 'propMetal', offset: [0, -0.6, 0] },
     ],
     capacity: 24,
     friction: 0.8,

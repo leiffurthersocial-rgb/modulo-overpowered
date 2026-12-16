@@ -37,7 +37,7 @@ const ICONS: Record<string, SVGTemplateResult> = {
   flare_jump: svg`<path d="M10 26 L22 6 M17 6 H22 V11"/><path d="M6 29 c0-3 2-4 2-6 2 1 3 3 2 5 M13 29 c0-2 1-3 1-4 1.5 1 2 2 1.5 4"/>`,
   ice_slide: svg`<path d="M4 25 H28 M8 29 L12 25 M16 29 L20 25 M24 29 L28 25"/><path d="M8 20 L20 8 M14 8 H20 V14"/>`,
   kinetic_vault: svg`<path d="M16 26 V5 M10 11 L16 5 L22 11"/><path d="M5 29 H27 M8 24 C10 26 12 27 16 27 C20 27 22 26 24 24"/>`,
-  ball_lightning: svg`<circle cx="16" cy="16" r="7"/><path d="M17 11 L14 16 H18 L15 21"/><path d="M4 16 H7 M25 16 H28 M16 4 V7 M16 25 V28"/>`,
+  volt_lance: svg`<path d="M4 20 L14 16 L12 13 L28 6 L18 15 L21 17 L6 26"/><path d="M3 9 L7 11 M2 14 L6 15"/>`,
   // ---- statuses (small, read above targets)
   flame: svg`<path d="M16 28c-5 0-8-3.5-8-8 0-5 4-7 5-12 3 2 4 5 4 7 1-2 1-4 0-7 5 3 7 7 7 12 0 4.5-3 8-8 8z"/>`,
   bolt: svg`<path d="M19 3 L8 18 H16 L13 29 L24 13 H16 Z"/>`,

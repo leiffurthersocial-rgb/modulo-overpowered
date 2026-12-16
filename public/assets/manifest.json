@@ -51,7 +51,7 @@
     }
   ],
   "hdris": {
-    "day": "assets/hdri/day.hdr"
+    "golden": "assets/hdri/golden.hdr"
   },
   "characters": {
     "hero": {

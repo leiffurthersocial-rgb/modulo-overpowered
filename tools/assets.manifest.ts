@@ -30,7 +30,7 @@ export const MATERIALS: MaterialSource[] = [
 ];
 
 export const HDRIS: HdriSource[] = [
-  { key: 'day', polyHavenId: 'kloofendal_48d_partly_cloudy_puresky', resolution: '1k' },
+  { key: 'golden', polyHavenId: 'kloppenheim_06_puresky', resolution: '1k' },
 ];
 
 /** Texture maps we keep from an ambientCG archive (suffix → our map name). */

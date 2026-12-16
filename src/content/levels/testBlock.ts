@@ -5,27 +5,85 @@ import { LevelSchema, type LevelDef } from '../schema';
  * blocks into merged static meshes + colliders and props into physics entities.
  * Coordinates: Y up, -Z is "north". Block `pos` is the box center.
  */
-const tall = (x: number, z: number, w: number, h: number, d: number, material = 'concrete') => ({
-  pos: [x, h / 2, z] as [number, number, number],
-  size: [w, h, d] as [number, number, number],
+type V3 = [number, number, number];
+
+const tall = (x: number, z: number, w: number, h: number, d: number, material = 'facade') => ({
+  pos: [x, h / 2, z] as V3,
+  size: [w, h, d] as V3,
   material,
   tag: 'building',
 });
+
+/** Road paint: thin, no collider, no shadow. */
+const paint = (x: number, z: number, w: number, d: number, material = 'paint') => ({
+  pos: [x, 0.023, z] as V3,
+  size: [w, 0.006, d] as V3,
+  material,
+  tag: 'decal',
+  collider: false,
+  castShadow: false,
+});
+
+/** Dashed center line along X (z fixed) or Z (x fixed), skipping intersections. */
+function dashes(axis: 'x' | 'z', fixed: number, from: number, to: number, skip: number[], material = 'paint') {
+  const out = [];
+  for (let t = from; t + 3 <= to; t += 6) {
+    const c = t + 1.5;
+    if (skip.some((k) => Math.abs(c - k) < 9)) continue;
+    out.push(axis === 'x' ? paint(c, fixed, 3, 0.16, material) : paint(fixed, c, 0.16, 3, material));
+  }
+  return out;
+}
+
+/** Continuous edge line split around intersections. */
+function edgeLine(axis: 'x' | 'z', fixed: number, from: number, to: number, skip: number[]) {
+  const cuts = [from, ...skip.flatMap((k) => [k - 7.5, k + 7.5]), to].sort((p, q) => p - q);
+  const out = [];
+  for (let i = 0; i + 1 < cuts.length; i += 2) {
+    const a = Math.max(from, cuts[i]!);
+    const b = Math.min(to, cuts[i + 1]!);
+    if (b - a < 1) continue;
+    out.push(axis === 'x' ? paint((a + b) / 2, fixed, b - a, 0.14) : paint(fixed, (a + b) / 2, 0.14, b - a));
+  }
+  return out;
+}
+
+/** Zebra crossing over an E-W road (bars parallel to traffic). */
+function zebraEW(x: number, roadZ: number) {
+  const out = [];
+  for (let z = roadZ - 5.5; z <= roadZ + 5.5; z += 1.1) out.push(paint(x, z, 4, 0.55));
+  return out;
+}
+
+/** Zebra crossing over a N-S road. */
+function zebraNS(roadX: number, z: number) {
+  const out = [];
+  for (let x = roadX - 5.5; x <= roadX + 5.5; x += 1.1) out.push(paint(x, z, 0.55, 4));
+  return out;
+}
+
+const place = (kind: string, x: number, z: number, yaw = 0, y = 0) => ({ kind, pos: [x, y, z] as V3, yaw });
+const PLAZA_Y = 0.16;
 
 const raw = {
   id: 'test_block',
   name: 'Test City Block',
   size: [300, 300],
   spawn: { pos: [0, 1.2, 18], yaw: 0 },
-  hdri: 'day',
-  sun: { dir: [0.55, 0.52, 0.42], intensity: 4.6, color: '#fff0dc' },
+  // Late-afternoon golden light (ADR-016). The key light comes from the east (+x), over
+  // the low 20–32 m blocks, at ≈31°: long warm shadows that still leave the plaza in sun.
+  // The HDRI is rotated so its sun glow sits behind the key light.
+  hdri: 'golden',
+  hdriRotation: -30,
+  sun: { dir: [0.84, 0.52, 0.16], intensity: 4.8, color: '#ffcf9e' },
+  atmosphere: { fogColor: '#cdb6a0', fogDensity: 0.0016, exposure: 1, envIntensity: 0.45, skyIntensity: 1, skyClamp: 6 },
   blocks: [
     // Ground + perimeter
-    { pos: [0, -0.5, 0], size: [300, 1, 300], material: 'grid', tag: 'ground' },
-    { pos: [0, 4, -151], size: [304, 8, 2], material: 'gridDark' },
-    { pos: [0, 4, 151], size: [304, 8, 2], material: 'gridDark' },
-    { pos: [-151, 4, 0], size: [2, 8, 300], material: 'gridDark' },
-    { pos: [151, 4, 0], size: [2, 8, 300], material: 'gridDark' },
+    { pos: [0, -0.5, 0], size: [300, 1, 300], material: 'ground', tag: 'ground' },
+    { pos: [0, 4, -151], size: [304, 8, 2], material: 'wallPanel' },
+    { pos: [0, 4, 151], size: [304, 8, 2], material: 'wallPanel' },
+    { pos: [-151, 4, 0], size: [2, 8, 300], material: 'wallPanel' },
+    { pos: [151, 4, 0], size: [2, 8, 300], material: 'wallPanel' },
 
     // Ring road (slightly raised strips) and cross streets
     { pos: [0, 0.01, -50], size: [140, 0.02, 14], material: 'asphalt' },
@@ -37,6 +95,11 @@ const raw = {
 
     // Central plaza (paving) with a raised fountain block and planters
     { pos: [0, 0.08, 0], size: [84, 0.16, 84], material: 'paving', tag: 'plaza' },
+    // Plaza border: a slightly darker curb so its edge reads cleanly against the street
+    { pos: [0, 0.09, -42.4], size: [85.6, 0.18, 0.8], material: 'concreteDark' },
+    { pos: [0, 0.09, 42.4], size: [85.6, 0.18, 0.8], material: 'concreteDark' },
+    { pos: [-42.4, 0.09, 0], size: [0.8, 0.18, 84], material: 'concreteDark' },
+    { pos: [42.4, 0.09, 0], size: [0.8, 0.18, 84], material: 'concreteDark' },
     { pos: [0, 0.6, 0], size: [8, 1.2, 8], material: 'concrete' },
     { pos: [0, 1.6, 0], size: [2, 2, 2], material: 'concreteDark' },
     { pos: [-30, 0.5, 30], size: [6, 1, 2], material: 'concreteDark' },
@@ -64,21 +127,45 @@ const raw = {
     // Training area backstop wall
     { pos: [-26, 2, -40], size: [24, 4, 1], material: 'gridDark' },
 
-    // Tall buildings (backdrop; no gameplay on rooftops while Flight is out)
+    // Buildings (backdrop; no gameplay on rooftops while Flight is out)
     tall(-78, -78, 34, 80, 34),
-    tall(78, -82, 26, 120, 26),
-    tall(-84, 76, 36, 52, 30),
-    tall(80, 78, 32, 66, 32, 'concreteDark'),
-    tall(0, -128, 60, 40, 24),
-    tall(-124, 0, 24, 92, 44, 'concreteDark'),
+    tall(78, -82, 26, 120, 26, 'facadeSlate'),
+    tall(-84, 76, 36, 52, 30, 'facadeWarm'),
+    tall(80, 78, 32, 66, 32, 'facadeSlate'),
+    tall(0, -128, 60, 40, 24, 'facadeWarm'),
+    tall(-124, 0, 24, 92, 44, 'facadeSlate'),
     tall(124, -10, 24, 32, 64),
     tall(118, 118, 30, 140, 30),
-    tall(-120, -122, 34, 24, 34),
-    tall(40, 124, 44, 28, 26, 'concreteDark'),
-    tall(-40, 126, 30, 70, 22),
-    // Sidewalk slabs around the ring
-    { pos: [0, 0.1, -42], size: [100, 0.2, 2], material: 'concrete' },
-    { pos: [0, 0.1, 42.5], size: [100, 0.2, 1], material: 'concrete' },
+    tall(-120, -122, 34, 24, 34, 'facadeWarm'),
+    tall(40, 124, 44, 28, 26, 'facadeWarm'),
+    tall(-40, 126, 30, 70, 22, 'facadeSlate'),
+    // Mid-rise infill so the block reads as a district
+    tall(-96, 26, 22, 18, 26, 'facadeWarm'),
+    tall(100, 40, 20, 24, 22),
+    tall(-26, -100, 22, 30, 22, 'facadeSlate'),
+    tall(28, -96, 18, 14, 18, 'facadeWarm'),
+    tall(96, -40, 18, 20, 24),
+    // Sidewalk bands along the ring roads (flush, so movement never snags)
+    { pos: [0, 0.015, -58.5], size: [140, 0.03, 3], material: 'curb', collider: false },
+    { pos: [0, 0.015, 58.5], size: [140, 0.03, 3], material: 'curb', collider: false },
+    { pos: [-64.5, 0.015, 0], size: [3, 0.03, 86], material: 'curb', collider: false },
+    { pos: [64.5, 0.015, 0], size: [3, 0.03, 86], material: 'curb', collider: false },
+    // Road markings
+    ...dashes('x', -50, -70, 70, [-56, 0, 56], 'paintYellow'),
+    ...dashes('x', 50, -70, 70, [-56, 0, 56], 'paintYellow'),
+    ...dashes('z', -56, -43, 43, []),
+    ...dashes('z', 56, -43, 43, []),
+    ...dashes('z', 0, -143, -57, []),
+    ...dashes('z', 0, 57, 143, []),
+    ...edgeLine('x', -56.3, -70, 70, [0, 56, -56]),
+    ...edgeLine('x', -43.7, -70, 70, []),
+    ...edgeLine('x', 43.7, -70, 70, []),
+    ...edgeLine('x', 56.3, -70, 70, [0, 56, -56]),
+    ...zebraEW(0, -50),
+    ...zebraEW(0, 50),
+    ...zebraEW(-30, -50),
+    ...zebraNS(-56, -30),
+    ...zebraNS(56, -30),
   ],
   stairs: [{ pos: [-30, 0, 30], yaw: 180, steps: 20, width: 6, rise: 0.25, run: 0.4, material: 'concreteDark' }],
   props: [
@@ -102,6 +189,41 @@ const raw = {
     { archetype: 'barrel', pos: [26, 5.6, 46], yaw: 0 },
     { archetype: 'crate_big', pos: [-30, 6, 48], yaw: 20 },
     { archetype: 'crate_big', pos: [10, 1.16, -14], yaw: 10 },
+  ],
+  decor: [
+    // Streetlights on the outer sidewalks, arms over the road
+    ...[-63, -45, -27, 27, 45, 63].flatMap((x) => [place('streetlight', x, -58.5, 0), place('streetlight', x, 58.5, 180)]),
+    ...[-36, -18, 0, 18, 36].flatMap((z) => [place('streetlight', -64.5, z, 90), place('streetlight', 64.5, z, -90)]),
+    ...[-70, -98, -126].flatMap((z) => [place('streetlight', 8, z, -90), place('streetlight', -8, z, 90)]),
+    ...[70, 98, 126].flatMap((z) => [place('streetlight', 8, z, -90), place('streetlight', -8, z, 90)]),
+    // Plaza: planted trees along the east/west edges, benches around the fountain
+    ...[-24, -12, 0, 12, 24].flatMap((z) => [place('planter_tree', -38, z, 0, PLAZA_Y), place('planter_tree', 38, z, 0, PLAZA_Y)]),
+    place('planter_tree', 12, -38, 0, PLAZA_Y),
+    place('planter_tree', 24, -38, 0, PLAZA_Y),
+    place('bench', 0, 9, 0, PLAZA_Y),
+    place('bench', 0, -9, 180, PLAZA_Y),
+    place('bench', 9, 0, 90, PLAZA_Y),
+    place('bench', -9, 0, -90, PLAZA_Y),
+    place('bin', 1.8, 9.4, 0, PLAZA_Y),
+    place('bin', -9.4, -1.8, 0, PLAZA_Y),
+    place('kiosk', 32, -14, -90, PLAZA_Y),
+    // Bollards at the plaza's north and south entrances
+    ...[-3, -1, 1, 3].flatMap((x) => [place('bollard', x, -41.2, 0, PLAZA_Y), place('bollard', x, 41.2, 0, PLAZA_Y)]),
+    // Bus stop on the south ring road
+    place('shelter', -45, 59.2, 180),
+    place('bin', -41.8, 58.4),
+    // Training area: jersey barriers framing it
+    ...[-35, -31, -27, -23].map((z) => place('barrier', -40, z, 90)),
+    // Street trees along the north/south avenues
+    ...[-78, -92, -106, -120, -134].flatMap((z) => [place('tree', 10.5, z), place('tree', -10.5, z)]),
+    ...[78, 92, 106, 120, 134].flatMap((z) => [place('tree', 10.5, z), place('tree', -10.5, z)]),
+    // A few trees softening the outer blocks
+    place('tree', -100, 50),
+    place('tree', -106, 44),
+    place('tree', 104, 60),
+    place('tree', 70, -60),
+    place('tree', -70, -60),
+    place('tree', 74, 66),
   ],
   stacks: [
     { archetype: 'crate', pos: [18, 0.16, -18], count: [5, 4, 1], spacing: 1.02, yaw: 0 },

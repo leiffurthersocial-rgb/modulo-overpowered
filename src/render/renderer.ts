@@ -22,7 +22,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, forceWebGL: bool
   await renderer.init();
   const backendObj = renderer.backend as unknown as { isWebGPUBackend?: boolean };
   const backend: Backend = backendObj.isWebGPUBackend ? 'webgpu' : 'webgl2';
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // AgX (ADR-017): keeps saturated emissive VFX from skewing to white/yellow like ACES does,
+  // and rolls off the bright golden-hour sky gracefully.
+  renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;

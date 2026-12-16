@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { MaterialDefSchema, type MaterialDef } from './schema';
 
 /**
@@ -5,15 +6,112 @@ import { MaterialDefSchema, type MaterialDef } from './schema';
  * manifest; until the textures stream in (or if they're missing) the flat
  * color + optional TSL grid is used, so the game is playable immediately.
  */
-const RAW: MaterialDef[] = [
-  { key: 'grid', color: '#8c9096', roughness: 0.85, metalness: 0, grid: { lineColor: '#2b2f36', cell: 1, major: 4 } },
-  { key: 'gridDark', color: '#4a4f57', roughness: 0.8, metalness: 0, grid: { lineColor: '#ff9f1c', cell: 2, major: 5 } },
+const RAW: z.input<typeof MaterialDefSchema>[] = [
+  // ---- World (ADR-016 "premium greybox"): procedural, world-space, warm neutral greys.
+  // Scanned texture sets only add normal-map micro detail to styled materials.
+  {
+    key: 'ground',
+    color: '#a39d95',
+    roughness: 0.94,
+    metalness: 0,
+    textureSet: 'concrete',
+    style: { type: 'slabs', cell: [3, 3], joint: 0.03, jointColor: '#625d57', variation: 0.05, grime: 0.12 },
+  },
+  {
+    key: 'paving',
+    color: '#d2c9bc',
+    roughness: 0.88,
+    metalness: 0,
+    textureSet: 'concrete',
+    style: { type: 'slabs', cell: [1.5, 0.75], joint: 0.012, jointColor: '#7a736a', variation: 0.025, accent: '#bdb5a9', accentChance: 0.1, stagger: true, grime: 0.07 },
+  },
+  {
+    key: 'asphalt',
+    color: '#403e3c',
+    roughness: 0.95,
+    metalness: 0,
+    textureSet: 'asphalt',
+    style: { type: 'slabs', cell: [8, 8], joint: 0, variation: 0.03, grime: 0.18 },
+  },
+  {
+    key: 'curb',
+    color: '#bab4aa',
+    roughness: 0.9,
+    metalness: 0,
+    textureSet: 'concrete',
+    style: { type: 'slabs', cell: [1.5, 1.5], joint: 0.02, jointColor: '#77716a', variation: 0.04, grime: 0.08 },
+  },
+  {
+    key: 'concrete',
+    color: '#c2bcb3',
+    roughness: 0.84,
+    metalness: 0,
+    textureSet: 'concrete',
+    contactAO: 2.2,
+    style: { type: 'slabs', cell: [3, 1.5], joint: 0.016, jointColor: '#8a847c', variation: 0.035, grime: 0.1 },
+  },
+  {
+    key: 'concreteDark',
+    color: '#7f7a74',
+    roughness: 0.82,
+    metalness: 0,
+    textureSet: 'concrete',
+    contactAO: 2.2,
+    style: { type: 'slabs', cell: [3, 1.5], joint: 0.016, jointColor: '#4d4945', variation: 0.04, grime: 0.1 },
+  },
+  {
+    key: 'wallPanel',
+    color: '#5d6066',
+    roughness: 0.78,
+    metalness: 0.05,
+    textureSet: 'concrete',
+    contactAO: 3,
+    style: { type: 'slabs', cell: [4, 2], joint: 0.035, jointColor: '#2c2e32', variation: 0.04, grime: 0.08 },
+  },
+  { key: 'facade', color: '#d8d1c6', roughness: 0.82, metalness: 0, textureSet: 'concrete', contactAO: 4, style: { type: 'facade', floor: 3.6, bay: 2.8, roof: '#a39c92' } },
+  {
+    key: 'facadeWarm',
+    color: '#c79c78',
+    roughness: 0.85,
+    metalness: 0,
+    textureSet: 'concrete',
+    contactAO: 4,
+    style: { type: 'facade', floor: 3.8, bay: 2.2, glass: '#18202a', roof: '#8f7a68', litChance: 0.09 },
+  },
+  {
+    key: 'facadeSlate',
+    color: '#6c727b',
+    roughness: 0.6,
+    metalness: 0.2,
+    textureSet: 'concrete',
+    contactAO: 4,
+    style: { type: 'facade', floor: 4, bay: 3.4, base: 6, glass: '#223142', roof: '#565b62', litChance: 0.06 },
+  },
+  // Training area: the one place that keeps the prototype grid, as a readable "test zone".
+  { key: 'gridDark', color: '#3b3f46', roughness: 0.75, metalness: 0.05, grid: { lineColor: '#d99a1e', cell: 1, major: 4 } },
   { key: 'gridOrange', color: '#e0782a', roughness: 0.6, metalness: 0, grid: { lineColor: '#7a3510', cell: 0.5, major: 4 } },
-  { key: 'concrete', color: '#c9c6c0', roughness: 0.9, metalness: 0, textureSet: 'concrete' },
-  { key: 'concreteDark', color: '#7d7a76', roughness: 0.9, metalness: 0, textureSet: 'concrete' },
-  { key: 'asphalt', color: '#ffffff', roughness: 0.95, metalness: 0, textureSet: 'asphalt' },
-  { key: 'paving', color: '#ffffff', roughness: 0.9, metalness: 0, textureSet: 'paving' },
-  { key: 'metal', color: '#ffffff', roughness: 0.5, metalness: 1, textureSet: 'metal' },
+  {
+    key: 'metal',
+    color: '#59626c',
+    roughness: 0.42,
+    metalness: 0.8,
+    textureSet: 'metal',
+    style: { type: 'slabs', cell: [2, 1], joint: 0.012, jointColor: '#2b3036', variation: 0.04, grime: 0.06 },
+  },
+  // Road paint (no collider, no shadow casting).
+  { key: 'paint', color: '#e9e5dc', roughness: 0.62, metalness: 0 },
+  { key: 'paintYellow', color: '#e7b425', roughness: 0.62, metalness: 0 },
+  // Moving props use UV-mapped (not world-space) materials so patterns stick to them.
+  { key: 'propMetal', color: '#ffffff', roughness: 0.5, metalness: 1, textureSet: 'metal' },
+  // ---- Set dressing (static, merged per material)
+  { key: 'decorMetal', color: '#3b4046', roughness: 0.45, metalness: 0.6 },
+  { key: 'decorLight', color: '#d9d4cb', roughness: 0.5, metalness: 0.1 },
+  { key: 'lampGlow', color: '#ffe2b8', roughness: 0.4, metalness: 0, emissive: '#ffc985', emissiveIntensity: 1.6 },
+  { key: 'foliage', color: '#8b9a6c', roughness: 0.85, metalness: 0, style: { type: 'slabs', cell: [0.6, 0.6], joint: 0, variation: 0.12, grime: 0.25 } },
+  { key: 'foliageDark', color: '#6c7c55', roughness: 0.85, metalness: 0, style: { type: 'slabs', cell: [0.6, 0.6], joint: 0, variation: 0.12, grime: 0.25 } },
+  { key: 'trunk', color: '#5b4a3c', roughness: 0.9, metalness: 0 },
+  { key: 'accentRed', color: '#c4482f', roughness: 0.55, metalness: 0.2 },
+  { key: 'accentBlue', color: '#2f6fb3', roughness: 0.5, metalness: 0.2 },
   { key: 'paintedMetal', color: '#3d7bd9', roughness: 0.5, metalness: 0.6, textureSet: 'paintedMetal' },
   { key: 'barrelRed', color: '#d1452f', roughness: 0.5, metalness: 0.5, textureSet: 'paintedMetal' },
   { key: 'wood', color: '#ffffff', roughness: 0.8, metalness: 0, textureSet: 'wood' },

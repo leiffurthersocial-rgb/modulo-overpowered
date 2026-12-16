@@ -1,6 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { pass } from 'three/tsl';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { PostFX } from '../render/post';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FixedStepClock, FIXED_DT } from '../core/clock';
 import { EventBus } from '../core/events';
@@ -74,7 +73,8 @@ const _fbAt = new THREE.Vector3();
 const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 /** Seconds between status ambience bursts per entity. */
 const STATUS_FX_INTERVAL = 0.07;
-const AFTERIMAGE_COLOR = new THREE.Color('#c56bff');
+/** Afterimage tint: the element color of the power that started the dash. */
+const _ghostColor = new THREE.Color('#c56bff');
 
 /** Frame-time samples kept for the debug graph and perf logs. */
 export class FrameStats {
@@ -129,7 +129,7 @@ export class Game {
   gamepad!: GamepadDevice;
   sun!: THREE.DirectionalLight;
   private hemi!: THREE.HemisphereLight;
-  private pipeline: THREE.RenderPipeline | null = null;
+  post!: PostFX;
   tier: QualityTier = 'medium';
   tierConfig: TierConfig = TIERS.medium;
   autoTier = true;
@@ -184,6 +184,7 @@ export class Game {
     this.scene.background = new THREE.Color('#a9c4dd');
     this.scene.fog = new THREE.Fog('#b8cde0', 160, 520);
     this.setupLights();
+    this.post = new PostFX(this.renderer, this.scene, this.camera);
 
     this.level = new LevelBuilder(this.scene, physics, this.materials, this.world);
     this.level.buildStatic(TEST_BLOCK);
@@ -252,6 +253,9 @@ export class Game {
     this.hemi = new THREE.HemisphereLight('#cfe3ff', '#6b6256', 1.6);
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(s.color, s.intensity);
+    const atm = TEST_BLOCK.atmosphere;
+    this.scene.fog = new THREE.FogExp2(atm.fogColor, atm.fogDensity);
+    this.renderer.toneMappingExposure = atm.exposure;
     _sunOffset.set(...s.dir).normalize().multiplyScalar(120);
     this.sun.castShadow = true;
     const sc = this.sun.shadow.camera;
@@ -283,15 +287,32 @@ export class Game {
 
   private async loadHdri(url: string): Promise<void> {
     try {
-      const tex = await new HDRLoader().loadAsync(url);
+      const loader = new HDRLoader();
+      loader.setDataType(THREE.FloatType);
+      const tex = await loader.loadAsync(url);
       tex.mapping = THREE.EquirectangularReflectionMapping;
+      // Clamp the sun hotspot so the diffuse IBL stays soft: the directional key light
+      // provides the sun (and its shadows); the sky provides fill and reflections.
+      const atm = TEST_BLOCK.atmosphere;
+      const data = tex.image.data as Float32Array;
+      for (let i = 0; i < data.length; i += 4) {
+        const l = 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!;
+        if (l > atm.skyClamp) {
+          const k = atm.skyClamp / l;
+          data[i]! *= k;
+          data[i + 1]! *= k;
+          data[i + 2]! *= k;
+        }
+      }
+      tex.needsUpdate = true;
       this.scene.environment = tex;
       this.scene.background = tex;
-      // The pure-sky HDRI contains the sun disc, so its diffuse IBL is very bright;
-      // keep it low so the directional key light (and its shadows) reads clearly.
-      this.scene.environmentIntensity = 0.3;
-      this.scene.backgroundIntensity = 1.0;
-      this.hemi.intensity = 0.25;
+      const rot = (TEST_BLOCK.hdriRotation * Math.PI) / 180;
+      this.scene.backgroundRotation.set(0, rot, 0);
+      this.scene.environmentRotation.set(0, rot, 0);
+      this.scene.environmentIntensity = atm.envIntensity;
+      this.scene.backgroundIntensity = atm.skyIntensity;
+      this.hemi.intensity = 0.15;
       this.hdriLoaded = true;
     } catch (err) {
       console.warn('HDRI failed to load; keeping hemisphere light', err);
@@ -370,6 +391,7 @@ export class Game {
       {
         onFeedback: (fb, inst, at) => this.feedback(fb, inst, at),
         onActivate: (inst) => {
+          _ghostColor.set(inst.color);
           if (inst.def.presentation.anim === 'throw' && !this.grab.holding) this.throwOverlay = 0.35;
           else if (inst.def.presentation.anim === 'push' || inst.def.presentation.anim === 'cast') this.castOverlay = 0.3;
           this.events.emit('powerActivated', inst);
@@ -473,21 +495,22 @@ export class Game {
     this.vfx.setBudget(c.particlesGlow, c.particlesDust, c.vfxLights, c.vfxDensity);
     this.vfx.windStrength = c.windLines ? 1 : 0;
     this.materials.anisotropy = c.anisotropy;
-    if (c.bloom && !this.pipeline) {
-      const pipeline = new THREE.RenderPipeline(this.renderer);
-      const scenePass = pass(this.scene, this.camera);
-      const color = scenePass.getTextureNode('output');
-      pipeline.outputNode = color.add(bloom(color, 0.55, 0.35, 0.85));
-      this.pipeline = pipeline;
-    } else if (!c.bloom && this.pipeline) {
-      this.pipeline.dispose();
-      this.pipeline = null;
+    this.post.configure(c, { motionBlur: this.settings.motionBlur });
+    const ext = c.shadowExtent;
+    const sc = this.sun.shadow.camera;
+    if (sc.right !== ext) {
+      sc.left = -ext;
+      sc.right = ext;
+      sc.top = ext;
+      sc.bottom = -ext;
+      sc.updateProjectionMatrix();
     }
     this.resize();
     this.events.emit('qualityChanged', tier);
   }
 
   applySettings(): void {
+    this.post.configure(this.tierConfig, { motionBlur: this.settings.motionBlur });
     this.look.sensitivity = 0.0022 * this.settings.sensitivity;
     this.look.invertY = this.settings.invertY;
     this.cam.baseFov = this.settings.fov;
@@ -714,8 +737,8 @@ export class Game {
     this.afterimages.update(simDt);
     this.followShadow(_renderPos);
     const t0 = performance.now();
-    if (this.pipeline) this.pipeline.render();
-    else this.renderer.render(this.scene, this.camera);
+    this.post.blur.value = this.blurAmount;
+    if (!this.post.render()) this.renderer.render(this.scene, this.camera);
     this.lastRenderMs = performance.now() - t0;
     this.lastDrawCalls = this.renderer.info.render.drawCalls;
     this.lastTriangles = this.renderer.info.render.triangles;
@@ -809,7 +832,7 @@ export class Game {
     if (p.hasStatus('afterimage')) {
       this.ghostTimer -= simDt;
       if (this.ghostTimer <= 0) {
-        this.afterimages.spawn(AFTERIMAGE_COLOR);
+        this.afterimages.spawn(_ghostColor);
         this.ghostTimer = 0.035;
       }
     }
@@ -818,7 +841,7 @@ export class Game {
   private followShadow(center: THREE.Vector3): void {
     if (!this.sun.castShadow) return;
     // Snap to shadow texels to avoid shimmering as the player moves.
-    const texel = 90 / this.tierConfig.shadowMapSize;
+    const texel = (2 * this.tierConfig.shadowExtent) / this.tierConfig.shadowMapSize;
     const x = Math.round(center.x / texel) * texel;
     const z = Math.round(center.z / texel) * texel;
     this.sun.target.position.set(x, 0, z);
