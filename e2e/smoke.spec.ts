@@ -71,6 +71,16 @@ test('boots, casts every power, logs FPS', async ({ page }, info) => {
       await page.screenshot({ path: `${dir}/${cat}-${s.id}-impact.png` });
       await page.waitForTimeout(500);
     }
+    // Basic attack combo + the category's movement power.
+    for (let k = 0; k < 3; k++) {
+      await tap(page, 'attack');
+      await page.waitForTimeout(350);
+    }
+    await page.screenshot({ path: `${dir}/${cat}-attack.png` });
+    await tap(page, 'movement');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${dir}/${cat}-movement.png` });
+    await page.waitForTimeout(500);
     await sample();
   }
 
@@ -78,10 +88,10 @@ test('boots, casts every power, logs FPS', async ({ page }, info) => {
   await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.look(0, -0.1));
   await page.evaluate(() => (window as unknown as { __MO__: { game: { spawnInFront(a: string): void } } }).__MO__.game.spawnInFront('crate'));
   await page.waitForTimeout(700);
-  await tap(page, 'power1');
+  await tap(page, 'grab');
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${dir}/kinetic-grab-hold.png` });
-  await tap(page, 'power1');
+  await tap(page, 'grab');
   await page.waitForTimeout(700);
   await sample();
 

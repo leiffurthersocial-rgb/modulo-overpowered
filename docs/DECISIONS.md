@@ -41,3 +41,15 @@ Node 22 (`.nvmrc`). TypeScript 6.0, because typescript-eslint 8 doesn't support 
 
 ### ADR-012: Placeholder audio
 SFX are synthesized with WebAudio (noise bursts and oscillator sweeps keyed by SFX id). This costs no download and no license work. In the feel pass, the same ids get mapped to CC0 samples (Kenney/Freesound CC0) without changing power data.
+
+### ADR-013: Elemental power model (Milestone 2)
+Category → powers. A category carries identity (palette, icon, SFX bank, VFX theme) and a passive (data modifiers read by the engine). Each category has exactly 3 `active` powers (slots 1–3), one `movement` power and one `basic` attack (free combo), enforced by the schema test. Slot 4 takes any active from another category. Statuses (`src/content/statuses.ts`) and elemental interactions (`src/content/interactions.ts`) are data tables with pure resolvers (`src/status/statusMath.ts`, `src/combat/interactions.ts`), so every rule is unit-tested without the engine. New primitives: `beam`, `chain`, `zone`, `summon_prop`, plus `hit` triggers, combo steps, stage delays and lunge assist.
+
+### ADR-014: Sampled audio
+Kenney CC0 packs (Impact, Sci-Fi, Interface) are converted at build time to mono 80 kbps MP3, 3 variants per sound family (~730 KB total), and loaded after the first input. Every sound id maps to sample families plus an optional synth layer (`src/content/audio.ts`). The mix is buses → master → limiter with per-id voice caps and minimum gaps, so overlapping casts don't clip. Missing samples fall back to the WebAudio synth from ADR-012.
+
+### ADR-015: Typography
+Barlow Condensed (600/800) as the display face for headings, power names and numbers; Inter (variable) for body text. Both OFL, self-hosted in `public/fonts` (~140 KB), with system fallbacks.
+
+### ADR-016: Art direction is "premium greybox" (owner, 2026-12-16)
+The owner asked to keep the yellow mannequin and a greybox look, but "insanely quality". So the visual pass does not chase photoreal textures. It makes the prototype language beautiful: a restrained palette of clean, subtly textured materials (concrete, painted metal, asphalt, paving) with real roughness/metalness, beveled-looking edges via AO and lighting, late-afternoon golden HDRI + matched sun, soft shadows, GTAO, bloom tuned for emissive powers, AgX tone mapping and a gentle grade. Readability of powers over the scene beats detail. This supersedes the "stylized-realistic" target in ADR-001 for Milestone 2.

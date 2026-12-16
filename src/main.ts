@@ -1,5 +1,6 @@
 import './ui/styles.css';
 import { html, render, nothing } from 'lit-html';
+import { PowerLabPanel } from './ui/powerLab';
 import { Game } from './game/Game';
 import { Hud } from './ui/hud';
 import { DebugOverlay } from './ui/debugOverlay';
@@ -75,6 +76,13 @@ async function boot(): Promise<void> {
   if (isTouch) enableTouch();
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && enableTouch(), { capture: true });
 
+  const lab = new PowerLabPanel(uiRoot, game);
+  menus.onLab = () => {
+    menus.show('none');
+    lab.open();
+  };
+  if (params.has('lab')) lab.open();
+
   // Three-finger tap toggles the debug overlay on touch devices.
   window.addEventListener(
     'touchstart',
@@ -95,6 +103,7 @@ async function boot(): Promise<void> {
     if (input.takePress('sandbox_menu')) menus.toggle('sandbox');
     if (input.takePress('wheel')) menus.toggle('sandbox');
     hud.update(dt);
+    lab.update(dt);
     debug.update(dt);
     touch.update();
   };

@@ -549,7 +549,34 @@ export class Game {
     }
   }
 
+  /** Entities spawned by the Power Lab, in lane order (readout panel). */
+  labTargets: Entity[] = [];
+
+  /**
+   * Power Lab: resets the level and lines up one target of each kind on the
+   * south cross-street, with the player facing them. Dev/testing scene; the
+   * readout lives in src/ui/powerLab.ts.
+   */
+  openLab(): void {
+    this.resetLevel();
+    const lane = ['dummy', 'dummy_wet', 'dummy_metal', 'dummy', 'crate', 'barrel_explosive', 'water_tank', 'barrel'];
+    this.labTargets = [];
+    const z = 66;
+    lane.forEach((id, i) => {
+      const x = (i - (lane.length - 1) / 2) * 3.4;
+      const e = this.level.spawnProp(id, new THREE.Vector3(x, id.startsWith('dummy') ? 1.11 : 1.2, z), 0, false);
+      if (e === -1) return;
+      this.spawned.push(e);
+      this.labTargets.push(e);
+    });
+    _v.set(0, 1.2, 80);
+    this.player.teleport(_v, 0);
+    this.cam.snapBehind(0);
+    this.events.emit('toast', 'Power Lab');
+  }
+
   resetLevel(): void {
+    this.labTargets = [];
     this.grab.release();
     this.runtime.cancelAll();
     this.projectiles.clear();

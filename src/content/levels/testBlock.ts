@@ -64,7 +64,7 @@ const raw = {
     // Training area backstop wall
     { pos: [-26, 2, -40], size: [24, 4, 1], material: 'gridDark' },
 
-    // Tall buildings (flyable rooftops)
+    // Tall buildings (backdrop; no gameplay on rooftops while Flight is out)
     tall(-78, -78, 34, 80, 34),
     tall(78, -82, 26, 120, 26),
     tall(-84, 76, 36, 52, 30),
@@ -76,9 +76,6 @@ const raw = {
     tall(-120, -122, 34, 24, 34),
     tall(40, 124, 44, 28, 26, 'concreteDark'),
     tall(-40, 126, 30, 70, 22),
-    // Rooftop detail
-    { pos: [78, 121.5, -82], size: [8, 3, 8], material: 'metal' },
-    { pos: [-78, 81.5, -78], size: [12, 3, 6], material: 'metal' },
     // Sidewalk slabs around the ring
     { pos: [0, 0.1, -42], size: [100, 0.2, 2], material: 'concrete' },
     { pos: [0, 0.1, 42.5], size: [100, 0.2, 1], material: 'concrete' },

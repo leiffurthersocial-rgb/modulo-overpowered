@@ -11,6 +11,8 @@ type Tab = 'powers' | 'spawn' | 'world';
 
 /** Sandbox menu (powers, spawn, world toggles) and pause menu (settings). */
 export class Menus {
+  /** Opens the Power Lab (set by main). */
+  onLab?: () => void;
   private readonly root: HTMLElement;
   open: 'none' | 'sandbox' | 'pause' = 'none';
   private tab: Tab = 'powers';
@@ -148,6 +150,7 @@ export class Menus {
       <h3>Level</h3>
       <div class="grid-buttons">
         <button @click=${() => (g.resetLevel(), this.close())}>Reset level</button>
+        <button @click=${() => this.onLab?.()}>Power Lab</button>
       </div>
     `;
   }
