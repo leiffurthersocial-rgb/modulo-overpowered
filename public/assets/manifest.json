@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "materials": [
+    {
+      "key": "concrete",
+      "color": "assets/materials/concrete/color.webp",
+      "normal": "assets/materials/concrete/normal.webp",
+      "orm": "assets/materials/concrete/orm.webp",
+      "tileSize": 4,
+      "hasMetalness": false
+    },
+    {
+      "key": "asphalt",
+      "color": "assets/materials/asphalt/color.webp",
+      "normal": "assets/materials/asphalt/normal.webp",
+      "orm": "assets/materials/asphalt/orm.webp",
+      "tileSize": 6,
+      "hasMetalness": false
+    },
+    {
+      "key": "paving",
+      "color": "assets/materials/paving/color.webp",
+      "normal": "assets/materials/paving/normal.webp",
+      "orm": "assets/materials/paving/orm.webp",
+      "tileSize": 3,
+      "hasMetalness": false
+    },
+    {
+      "key": "metal",
+      "color": "assets/materials/metal/color.webp",
+      "normal": "assets/materials/metal/normal.webp",
+      "orm": "assets/materials/metal/orm.webp",
+      "tileSize": 2,
+      "hasMetalness": true
+    },
+    {
+      "key": "paintedMetal",
+      "color": "assets/materials/paintedMetal/color.webp",
+      "normal": "assets/materials/paintedMetal/normal.webp",
+      "orm": "assets/materials/paintedMetal/orm.webp",
+      "tileSize": 2,
+      "hasMetalness": true
+    },
+    {
+      "key": "wood",
+      "color": "assets/materials/wood/color.webp",
+      "normal": "assets/materials/wood/normal.webp",
+      "orm": "assets/materials/wood/orm.webp",
+      "tileSize": 1.5,
+      "hasMetalness": true
+    }
+  ],
+  "hdris": {
+    "day": "assets/hdri/day.hdr"
+  },
+  "characters": {
+    "hero": {
+      "url": "assets/characters/hero.glb",
+      "clips": [
+        "Hit_Chest",
+        "Idle_Loop",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Roll",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Swim_Fwd_Loop",
+        "Swim_Idle_Loop",
+        "Walk_Loop",
+        "Hit_Knockback",
+        "NinjaJump_Idle_Loop",
+        "NinjaJump_Land",
+        "NinjaJump_Start",
+        "OverhandThrow",
+        "Shield_Dash",
+        "Slide_Loop",
+        "Walk_Carry_Loop"
+      ],
+      "height": 1.8287165346555412
+    }
+  }
+}
