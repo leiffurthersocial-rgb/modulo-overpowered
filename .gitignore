@@ -1,0 +1,9 @@
+node_modules
+dist
+assets-src/
+test-results/
+playwright-report/
+.vercel
+*.log
+.DS_Store
+e2e/artifacts/
