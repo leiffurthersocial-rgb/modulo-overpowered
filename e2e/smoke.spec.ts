@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-/** Scripted 10 s session exercising movement and all five powers. */
+/** Scripted session: movement, all 12 powers across the 4 categories, grab and throw. */
 type Mo = {
   ready: boolean;
   press(a: string, down: boolean): void;
@@ -18,7 +18,9 @@ async function tap(page: Page, action: string, holdMs = 80): Promise<void> {
   await page.evaluate((a) => (window as unknown as { __MO__: Mo }).__MO__.press(a, false), action);
 }
 
-test('boots, plays 10 s of scripted input, logs FPS', async ({ page }, info) => {
+test('boots, casts every power, logs FPS', async ({ page }, info) => {
+  // 24 screenshots in a software renderer (no GPU in CI) are slow, WebKit especially.
+  test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -51,50 +53,36 @@ test('boots, plays 10 s of scripted input, logs FPS', async ({ page }, info) => 
   await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.move(0, 0));
   await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.look(-0.6, 0));
 
-  // Energy blast: charge then release
-  await tap(page, 'power1', 900);
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: `${dir}/02-blast.png` });
-  await sample();
-
-  // Ground slam
-  await tap(page, 'power3');
-  await page.waitForTimeout(1300);
-  await page.screenshot({ path: `${dir}/03-slam.png` });
-  await sample();
-
-  // Speed dash toward the crates
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.look(-0.9, 0));
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.move(0, 1));
-  await tap(page, 'power4');
-  await page.waitForTimeout(150);
-  await page.screenshot({ path: `${dir}/04-dash.png` });
-  await page.waitForTimeout(500);
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.move(0, 0));
-  await sample();
+  // Every category's three powers, each held for its input type. Screenshots mid-cast and on impact.
+  type G = { game: { setCategory(id: string): void; spawnInFront(a: string, n?: number): void; loadout: { slots: ({ id: string; input: string } | null)[] } } };
+  for (const cat of ['fire', 'lightning', 'frost', 'kinetic']) {
+    await page.evaluate((c) => (window as unknown as { __MO__: G }).__MO__.game.setCategory(c), cat);
+    await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.spawnInFront('dummy', 1));
+    await page.waitForTimeout(450);
+    const slots = await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.loadout.slots.slice(0, 3).map((s) => ({ id: s!.id, input: s!.input })));
+    for (const [i, s] of slots.entries()) {
+      const hold = s.input === 'tap' ? 80 : s.input === 'aim_release' ? 500 : 800;
+      const action = `power${i + 1}`;
+      await page.evaluate((a) => (window as unknown as { __MO__: Mo }).__MO__.press(a, true), action);
+      await page.waitForTimeout(hold);
+      await page.screenshot({ path: `${dir}/${cat}-${s.id}-cast.png` });
+      await page.evaluate((a) => (window as unknown as { __MO__: Mo }).__MO__.press(a, false), action);
+      await page.waitForTimeout(s.input === 'aim_release' ? 700 : 300);
+      await page.screenshot({ path: `${dir}/${cat}-${s.id}-impact.png` });
+      await page.waitForTimeout(500);
+    }
+    await sample();
+  }
 
   // Grab + throw (spawn a crate in front so there is always a target)
+  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.look(0, -0.1));
   await page.evaluate(() => (window as unknown as { __MO__: { game: { spawnInFront(a: string): void } } }).__MO__.game.spawnInFront('crate'));
   await page.waitForTimeout(700);
-  await tap(page, 'grab');
+  await tap(page, 'power1');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${dir}/05-grab.png` });
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.look(0, 0.15));
-  await tap(page, 'grab');
+  await page.screenshot({ path: `${dir}/kinetic-grab-hold.png` });
+  await tap(page, 'power1');
   await page.waitForTimeout(700);
-  await sample();
-
-  // Flight with boost
-  await tap(page, 'fly_toggle');
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.look(0, 0.35));
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.move(0, 1));
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.press('sprint', true));
-  await page.waitForTimeout(1600);
-  await page.screenshot({ path: `${dir}/06-flight.png` });
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.press('sprint', false));
-  await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.move(0, 0));
-  await sample();
-  await page.waitForTimeout(800);
   await sample();
 
   const stats = await readStats(page);
