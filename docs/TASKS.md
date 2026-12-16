@@ -42,7 +42,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [x] GitHub Actions CI (typecheck, lint, unit, build + smoke job)
 - [x] Docs: CLAUDE.md, README, DECISIONS, ROADMAP, ASSETS, CREDITS
 - [x] PR with perf numbers
-- [~] Vercel preview deployment: **blocked on the owner** importing the GitHub repo in Vercel (ADR-001, GitHub integration). `vercel.json` is ready.
+- [x] Vercel deployment via GitHub integration: https://modulo-overpowered.vercel.app (switch the repo default branch to `main` so PRs get their own previews)
 - [~] Real-device 60 fps verification (iPad medium, desktop high): **blocked by hardware**. The container has no GPU (ADR-002). Check with the debug overlay on device.
 
 ## Known follow-ups (feel pass)
