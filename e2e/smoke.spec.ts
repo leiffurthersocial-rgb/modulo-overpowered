@@ -58,7 +58,7 @@ test('boots, casts every power, logs FPS', async ({ page }, info) => {
 
   // Every category's three powers, each held for its input type. Screenshots mid-cast and on impact.
   type G = { game: { setCategory(id: string): void; spawnInFront(a: string, n?: number): void; loadout: { slots: ({ id: string; input: string } | null)[] } } };
-  for (const cat of ['fire', 'lightning', 'frost', 'kinetic']) {
+  for (const cat of ['fire', 'lightning', 'frost', 'kinetic', 'gravity']) {
     await page.evaluate((c) => (window as unknown as { __MO__: G }).__MO__.game.setCategory(c), cat);
     await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.spawnInFront('dummy', 1));
     await page.waitForTimeout(450);

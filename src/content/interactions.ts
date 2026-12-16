@@ -36,6 +36,14 @@ const RAW = [
     effects: { removeStatus: ['frozen', 'chilled'], damageMul: 2, bonusDamage: 20, vfx: { id: 'shatter', radius: 2, duration: 0.6 } },
   },
   {
+    id: 'freefall',
+    name: 'Freefall',
+    description: 'A physical hit on a weightless target launches it for 50% bonus damage.',
+    when: { kinetic: true },
+    target: ['weightless'],
+    effects: { damageMul: 1.5 },
+  },
+  {
     id: 'extinguish',
     name: 'Extinguish',
     description: 'Fire can’t take hold on wet targets: it fizzles out and dries them.',

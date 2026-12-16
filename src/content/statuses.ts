@@ -59,6 +59,18 @@ const RAW = [
     knockbackTaken: 0.4,
   },
   {
+    id: 'weightless',
+    tint: '#ffc6e6',
+    name: 'Weightless',
+    description: 'Gravity barely holds it: it floats, drifts and flies much further when hit.',
+    element: 'gravity',
+    icon: 'weightless',
+    color: '#ff8fcb',
+    stun: true,
+    gravityScale: 0.08,
+    knockbackTaken: 1.7,
+  },
+  {
     id: 'staggered',
     tint: '#e6dcff',
     name: 'Staggered',

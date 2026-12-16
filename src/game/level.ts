@@ -253,6 +253,7 @@ export class LevelBuilder {
       set: new Map(),
       tags: new Set(a.tags),
       locked: false,
+      gravity: 1,
       grace: 0,
       prevSpeed: 0,
       fxAcc: Math.random() * 0.1,

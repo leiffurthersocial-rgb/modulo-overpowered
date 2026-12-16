@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STATUS_DEFS } from '../content/statuses';
 import {
   applyStatus,
+  gravityMultiplier,
   isImmobilized,
   isStunned,
   knockbackMultiplier,
@@ -16,6 +17,16 @@ const defs = STATUS_DEFS;
 const fresh = (): { set: StatusSet; out: StatusEvent[] } => ({ set: new Map(), out: [] });
 
 describe('status math', () => {
+  it('weightless lowers gravity and raises knockback until it expires', () => {
+    const { set, out } = fresh();
+    expect(gravityMultiplier(set, defs)).toBe(1);
+    applyStatus(set, defs, 'weightless', 1, 1, out);
+    expect(gravityMultiplier(set, defs)).toBeLessThan(0.2);
+    expect(knockbackMultiplier(set, defs)).toBeGreaterThan(1.5);
+    tickStatuses(set, defs, 1.1, () => 0.5, out);
+    expect(gravityMultiplier(set, defs)).toBe(1);
+  });
+
   it('rejects unknown statuses', () => {
     const { set, out } = fresh();
     expect(applyStatus(set, defs, 'nope', 1, 1, out)).toBe(false);

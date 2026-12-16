@@ -5,9 +5,6 @@ import {
   Fn,
   length,
   mix,
-  mrt,
-  normalView,
-  output,
   pass,
   renderOutput,
   screenUV,
@@ -30,7 +27,7 @@ export interface PostOptions {
 /**
  * The post pipeline (TSL, so it runs on WebGPU and the WebGL2 fallback).
  *
- *   scene (MRT: color + view normals when AO is on)
+ *   scene (color + depth; GTAO reconstructs normals from depth)
  *     → GTAO (high+; multiplies the lit color, cheap single-pass variant)
  *     → bloom (medium+; threshold tuned so only emissive VFX and the sun glint bloom)
  *     → radial motion blur (dash / big impacts, if enabled)
@@ -82,11 +79,12 @@ export class PostFX {
     }
 
     if (c.ao > 0) {
-      // View-space normals stored raw (half-float target); GTAO samples and normalizes them.
-      scenePass.setMRT(mrt({ output, normal: normalView }));
-      const normalTex = scenePass.getTextureNode('normal');
+      // GTAO rebuilds normals from depth. A normals MRT would also catch transparent effect
+      // quads (particles write no depth but would stamp their normals) and GTAO would draw
+      // them as noisy rectangles; depth-only also saves a render target.
       const depthTex = scenePass.getTextureNode('depth');
-      const aoPass = ao(depthTex, normalTex, this.camera);
+      // The typings require a normal node, but GTAONode accepts null (it reconstructs from depth).
+      const aoPass = ao(depthTex, null as unknown as THREE.Node, this.camera);
       aoPass.resolutionScale = c.ao;
       aoPass.samples.value = c.ao >= 1 ? 16 : 10;
       aoPass.radius.value = 0.6;

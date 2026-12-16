@@ -36,6 +36,13 @@ describe('interaction table', () => {
     expect(fired(hit({ element: 'frost' }), 'frozen').fired).toHaveLength(0);
   });
 
+  it('kinetic impact on a weightless target is a freefall for 50% bonus damage', () => {
+    const o = fired(hit({ kinetic: true }), 'weightless');
+    expect(o.fired.map((r) => r.id)).toEqual(['freefall']);
+    expect(finalDamage(20, o)).toBe(30);
+    expect(fired(hit({ element: 'gravity' }), 'weightless').fired).toHaveLength(0);
+  });
+
   it('fire on a wet target is extinguished (status tag or material tag)', () => {
     const o = fired(hit({ element: 'fire', status: 'burning' }), 'wet');
     expect(o.fired.map((r) => r.id)).toEqual(['extinguish']);

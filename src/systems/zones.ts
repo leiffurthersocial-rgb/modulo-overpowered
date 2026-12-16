@@ -118,7 +118,7 @@ export class ZoneSystem {
       _spec.kinetic = inst.element === 'kinetic';
       _spec.inst = inst;
       this.combat.hit(e, _spec);
-      if (fx.force > 0 || fx.upward !== 0) this.combat.push(e, z.center, fx.force, fx.upward, 1, 3);
+      if (fx.force !== 0 || fx.upward !== 0) this.combat.push(e, z.center, fx.force, fx.upward, 1, fx.force < 0 ? 0.6 : 3);
     }
   }
 

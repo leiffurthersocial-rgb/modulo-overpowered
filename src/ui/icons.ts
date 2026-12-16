@@ -12,6 +12,14 @@ const ICONS: Record<string, SVGTemplateResult> = {
   cat_lightning: svg`<path d="M19 3 L8 18 H16 L13 29 L24 13 H16 Z"/>`,
   cat_frost: svg`<path d="M16 3 V29 M4.7 9.5 L27.3 22.5 M4.7 22.5 L27.3 9.5"/><path d="M12.5 5 L16 8.5 L19.5 5 M12.5 27 L16 23.5 L19.5 27"/>`,
   cat_kinetic: svg`<path d="M9 22 C5 17 6 10 11 7"/><path d="M23 22 C27 17 26 10 21 7"/><circle cx="16" cy="15" r="4.5"/><path d="M16 22 V29 M11 26 L8 29 M21 26 L24 29"/>`,
+  cat_gravity: svg`<circle cx="16" cy="16" r="4"/><path d="M5 16 a11 5 0 0 0 22 0 M27 16 a11 5 0 0 0 -22 0" transform="rotate(-25 16 16)"/>`,
+  // ---- gravity powers
+  singularity: svg`<circle cx="16" cy="16" r="3.5"/><path d="M16 4 C24 4 28 10 26 16 M28 16 C28 24 22 28 16 26 M16 28 C8 28 4 22 6 16 M4 16 C4 8 10 4 16 6"/>`,
+  uplift: svg`<path d="M4 27 H28"/><path d="M10 22 V9 M6 13 L10 9 L14 13 M22 22 V9 M18 13 L22 9 L26 13"/><rect x="12.5" y="15" width="7" height="6" rx="1"/>`,
+  crush: svg`<path d="M4 28 H28"/><path d="M16 4 V17 M11 12 L16 17 L21 12"/><path d="M8 24 L11 21 M24 24 L21 21 M16 24 V21"/>`,
+  zero_g: svg`<path d="M6 26 C10 26 12 6 22 6"/><circle cx="22" cy="6" r="2"/><path d="M5 12 h4 M24 15 h4 M8 19 h3"/>`,
+  fist_gravity: svg`<path d="M7 14 h12 a3 3 0 0 1 0 6 H17 a3 3 0 0 1 0 6 H9 a2 2 0 0 1-2-2 Z M11 14 V10 M15 14 V10 M19 14 v-3"/><circle cx="26" cy="9" r="2.5"/><path d="M21 9 a5 2.4 0 0 0 10 0"/>`,
+  weightless: svg`<circle cx="16" cy="12" r="5"/><path d="M9 24 h14 M12 28 h8 M16 17 v3"/>`,
   // ---- fire powers
   fireball: svg`<circle cx="20" cy="13" r="6.5"/><path d="M14.5 17 L5 26 M13 13 L4 17 M17.5 19 L12 28"/>`,
   flame_stream: svg`<path d="M4 16 L28 7 M4 16 L28 25"/><path d="M14 16 c3-3 6-2 8-5 M15 17.5 c3 2 7 1 9 4"/>`,

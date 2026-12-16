@@ -22,6 +22,8 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [ ] Unit tests: cost/cooldown/status math, every interaction rule, schema test over all power files
 - [ ] Review round(s): code-reviewer (+ ux/perf where relevant)
 
+- [x] Fifth category **Gravity** (beyond the brief): Singularity (black hole that pulls, then implodes), Uplift (charged weightless field), Crush (aimed gravity slam), Zero-G Leap (low-gravity leap, not flight), Graviton Strikes combo; passive Event Horizon; `weightless` status (new generic `gravityScale` status field); Freefall interaction (kinetic hit on weightless: +50%); negative `force` = pull for `area_effect` and `zone`
+
 ## Part 2: Visual pass
 - [ ] KTX2 pipeline (toktx), 2K/1K PBR sets per tier: asphalt + markings, paving, concrete, brick/facades, metal, glass, grass/dirt
 - [ ] Triplanar / proper UVs, detail breakup (decals: cracks, puddles, grime)

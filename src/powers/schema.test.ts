@@ -5,15 +5,15 @@ import { PROP_ARCHETYPES } from '../content/props';
 import { HERO } from '../content/characters';
 
 describe('power library', () => {
-  it('loads 4 categories, each with 3 slotted powers, a movement power and a basic attack', () => {
-    expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['fire', 'frost', 'kinetic', 'lightning']);
+  it('loads 5 categories, each with 3 slotted powers, a movement power and a basic attack', () => {
+    expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['fire', 'frost', 'gravity', 'kinetic', 'lightning']);
     for (const c of CATEGORY_LIST) {
       const ps = powersOf(c.id);
       expect(ps.filter((p) => p.role === 'active'), c.id).toHaveLength(3);
       expect(ps.filter((p) => p.role === 'movement'), c.id).toHaveLength(1);
       expect(ps.filter((p) => p.role === 'basic'), c.id).toHaveLength(1);
     }
-    expect(POWERS.size).toBe(20);
+    expect(POWERS.size).toBe(CATEGORY_LIST.length * 5);
   });
 
   it('basic attacks are free and every icon exists', async () => {

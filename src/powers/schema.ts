@@ -97,8 +97,8 @@ export const AreaEffectSchema = z.object({
   coneDeg: z.number().positive().max(180).default(60),
   radius: z.number().positive(),
   radiusChargeScale: z.number().positive().default(1),
-  /** Outward velocity change at the center (m/s), falls off with distance. */
-  force: z.number().nonnegative(),
+  /** Outward velocity change at the center (m/s), falls off with distance. Negative pulls inward. */
+  force: z.number(),
   chargeScale,
   /** Extra upward velocity change at the center (m/s). */
   upward: z.number().default(0),
@@ -146,7 +146,8 @@ export const ZoneSchema = z.object({
   tickInterval: z.number().positive().default(0.5),
   /** Each entity is hit at most once per zone. */
   hitOnce: z.boolean().default(false),
-  force: z.number().nonnegative().default(0),
+  /** Per tick, outward velocity change; negative pulls toward the center (gravity well). */
+  force: z.number().default(0),
   upward: z.number().default(0),
   style: z.enum(ZONE_STYLES).default('none'),
   ...hitFields,
@@ -364,7 +365,7 @@ export const CategoryDefSchema = z.object({
   icon: z.string(),
   /** SFX id prefix (src/audio/sfx.ts), e.g. 'fire' → fire_cast, fire_impact. */
   sfxBank: z.string(),
-  vfxTheme: z.enum(['fire', 'lightning', 'frost', 'kinetic']),
+  vfxTheme: z.enum(['fire', 'lightning', 'frost', 'kinetic', 'gravity']),
   passive: PassiveSchema,
   /** Order of the category in menus, the wheel and quick-swap. */
   order: z.number().int().nonnegative(),

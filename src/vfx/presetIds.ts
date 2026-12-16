@@ -32,6 +32,10 @@ export const VFX_IDS = [
   // kinetic
   'force_wave',
   'impact_ripple',
+  // gravity
+  'gravity_pulse',
+  'implosion',
+  'gravity_crush',
 ] as const;
 export type VfxId = (typeof VFX_IDS)[number];
 
@@ -44,5 +48,5 @@ export const BEAM_STYLES = ['lightning', 'flame', 'frost', 'force'] as const;
 /** Projectile visual shapes. */
 export const PROJECTILE_SHAPES = ['orb', 'fireball', 'shard'] as const;
 /** Lingering zone visuals. */
-export const ZONE_STYLES = ['fire_ground', 'fire_ring', 'frost_field', 'static_field', 'none'] as const;
+export const ZONE_STYLES = ['fire_ground', 'fire_ring', 'frost_field', 'static_field', 'gravity_well', 'none'] as const;
 export type BeamStyle = (typeof BEAM_STYLES)[number];

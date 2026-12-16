@@ -58,6 +58,8 @@ export interface StatusComp {
   tags: ReadonlySet<string>;
   /** Physics currently locked by `immobilize` (frozen). */
   locked: boolean;
+  /** Gravity scale currently applied to the body by statuses (weightless). */
+  gravity: number;
   /** Seconds during which velocity spikes don't count as a shattering impact. */
   grace: number;
   prevSpeed: number;

@@ -41,6 +41,10 @@ const DUST_B = new THREE.Color(0.7, 0.68, 0.64);
 const FORCE_A = new THREE.Color(2.6, 2.2, 3.6);
 const FORCE_B = new THREE.Color(0.7, 0.45, 1.6);
 const WATER = new THREE.Color(0.3, 0.6, 1.0);
+const GRAV_A = new THREE.Color(3.2, 1.1, 2.6);
+const GRAV_B = new THREE.Color(0.9, 0.15, 1.4);
+const VOID_A = new THREE.Color(0.035, 0.01, 0.06);
+const VOID_B = new THREE.Color(0.12, 0.04, 0.16);
 const WHITE = new THREE.Color(1, 1, 1);
 
 const DEBRIS_COLORS = {
@@ -826,6 +830,15 @@ export class VfxSystem {
         this.burst(this.smoke, _p, 8, 4, 0.9, 0.5, 1.6, 3, -0.2, SHAPE.soft, DUST_A, DUST_B, 0.5, 0.3);
         break;
       }
+      case 'gravity_pulse':
+        this.gravityPulse(at, s);
+        break;
+      case 'implosion':
+        this.implosion(at, s);
+        break;
+      case 'gravity_crush':
+        this.gravityCrush(at, s);
+        break;
       case 'impact_ripple': {
         this.ring(at, 3.5 * s, _c.copy(FORCE_A).multiplyScalar(0.8), 0.4);
         this.ring(at, 2 * s, _c.copy(WHITE).multiplyScalar(1.5), 0.25);
@@ -834,6 +847,60 @@ export class VfxSystem {
         break;
       }
     }
+  }
+
+  // --- gravity: inward spirals, a dark core, things lifting or slamming down
+  private gravityPulse(at: THREE.Vector3, s: number): void {
+    const r = 6 * s;
+    this.ring(at, r, _c.copy(GRAV_A).multiplyScalar(0.6), 0.6);
+    this.ring(at, r * 0.55, _c.copy(GRAV_B), 0.45);
+    const n = Math.round(44 * s * this.density + 8);
+    for (let i = 0; i < n; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const rr = Math.sqrt(Math.random()) * r;
+      _p.set(at.x + Math.cos(th) * rr, at.y + rnd(0, 0.6), at.z + Math.sin(th) * rr);
+      this.put(this.glow, _p, 0, rnd(6, 13), 0, rnd(0.4, 0.8), 0.07, 0.02, 1.6, 0, SHAPE.streak, GRAV_A, GRAV_B, 0.8);
+    }
+    this.burst(this.smoke, at, 10 * s, 2, 1.2, 0.6, 2, 2, -0.6, SHAPE.soft, DUST_A, DUST_B, 0.4, 0.6);
+    this.put(this.glow, at, 0, 0.5, 0, 0.3, 2.5 * s, 4 * s, 0, 0, SHAPE.soft, GRAV_B, GRAV_B, 0.5);
+  }
+
+  private implosion(at: THREE.Vector3, s: number): void {
+    // Everything rushes into the core, then the core bursts outward.
+    for (let i = 0; i < 40 * s; i++) {
+      const d = this.randDir(0);
+      _p.copy(at).addScaledVector(d, 4.5 * s);
+      this.put(this.glow, _p, -d.x * 22 * s, -d.y * 22 * s, -d.z * 22 * s, 0.2, 0.08, 0.03, 0, 0, SHAPE.streak, GRAV_A, GRAV_B);
+    }
+    for (let i = 0; i < 50 * s; i++) {
+      const d = this.randDir(0.2);
+      const sp = rnd(10, 26) * s;
+      this.put(this.glow, at, d.x * sp, d.y * sp, d.z * sp, rnd(0.25, 0.55), 0.09, 0.02, 2.4, 6, SHAPE.streak, GRAV_A, GRAV_B);
+    }
+    this.put(this.glow, at, 0, 0, 0, 0.18, 1, 6 * s, 0, 0, SHAPE.soft, GRAV_A, GRAV_B, 0.8);
+    this.put(this.smoke, at, 0, 0, 0, 0.35, 2.2 * s, 0.4, 0, 0, SHAPE.soft, VOID_A, VOID_B, 0.9);
+    this.burst(this.smoke, at, 12 * s, 6, 1.2, 0.8, 3, 2.4, -0.4, SHAPE.soft, DUST_A, DUST_B, 0.45, 0.3);
+    this.ring(at, 7 * s, _c.copy(GRAV_A).multiplyScalar(0.8), 0.45);
+    this.ring(at, 4 * s, _c.copy(WHITE).multiplyScalar(1.4), 0.3);
+    this.debris.emit(at, 12, 9, 0.22, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
+  }
+
+  private gravityCrush(at: THREE.Vector3, s: number): void {
+    const r = 4.5 * s;
+    for (let i = 0; i < 46 * s; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const rr = Math.sqrt(Math.random()) * r;
+      _p.set(at.x + Math.cos(th) * rr, at.y + rnd(5, 10), at.z + Math.sin(th) * rr);
+      this.put(this.glow, _p, 0, -rnd(28, 40), 0, rnd(0.18, 0.3), 0.09, 0.03, 0, 0, SHAPE.streak, GRAV_A, GRAV_B);
+    }
+    this.ring(at, r * 1.3, _c.copy(GRAV_A).multiplyScalar(0.7), 0.4);
+    const n = Math.round(30 * this.density + 8);
+    for (let i = 0; i < n; i++) {
+      const th = (i / n) * Math.PI * 2;
+      _p.set(at.x + Math.cos(th) * r * 0.5, at.y + 0.2, at.z + Math.sin(th) * r * 0.5);
+      this.put(this.smoke, _p, Math.cos(th) * 9, rnd(0.2, 1.2), Math.sin(th) * 9, rnd(0.8, 1.3), 0.6, 2.2, 2.6, -0.2, SHAPE.soft, DUST_A, DUST_B, 0.55);
+    }
+    this.debris.emit(at, 16, 8, 0.24, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
   }
 
   private fireBurst(at: THREE.Vector3, s: number): void {
@@ -947,6 +1014,27 @@ export class VfxSystem {
           _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.2, z.center.z + Math.sin(th) * r);
           this.put(this.glow, _p, Math.cos(th) * 3, rnd(3, 5.5), Math.sin(th) * 3, rnd(0.3, 0.5), rnd(0.35, 0.55), rnd(0.8, 1.2), 2, -4, SHAPE.flame, FIRE_A, FIRE_B, 0.7);
         }
+        break;
+      }
+      case 'gravity_well': {
+        // Streaks spiralling into a dark core that hovers above the ground.
+        const n = Math.round(z.radius * dt * 42 * this.density) + 1;
+        for (let i = 0; i < n; i++) {
+          const th = Math.random() * Math.PI * 2;
+          const rr = z.radius * rnd(0.55, 1);
+          const h = rnd(0.2, 2.8);
+          _p.set(z.center.x + Math.cos(th) * rr, z.center.y + h, z.center.z + Math.sin(th) * rr);
+          const sp = rr * 2.6;
+          // Inward plus tangential (swirl), aimed at the core height.
+          _a.set(-Math.cos(th) * 0.8 - Math.sin(th) * 0.6, (1.5 - h) / rr, -Math.sin(th) * 0.8 + Math.cos(th) * 0.6).normalize();
+          this.put(this.glow, _p, _a.x * sp, _a.y * sp, _a.z * sp, rr / sp, 0.1, 0.03, 0, 0, SHAPE.streak, GRAV_A, GRAV_B, 1);
+        }
+        _p.set(z.center.x, z.center.y + 1.5, z.center.z);
+        const pulse = 1 + Math.sin(z.elapsed * 18) * 0.08;
+        this.put(this.smoke, _p, 0, 0, 0, 0.12, 2 * pulse, 2 * pulse, 0, 0, SHAPE.soft, VOID_A, VOID_A, 0.97);
+        // Glowing accretion rim around the dark core.
+        if (Math.random() < dt * 40) this.put(this.glow, _p, 0, 0, 0, 0.15, 3.4 * pulse, 2.6, 0, 0, SHAPE.soft, GRAV_A, GRAV_B, 0.45);
+        if (Math.random() < dt * 2.5) this.ring(_a.set(z.center.x, z.center.y, z.center.z), z.radius, _c.copy(GRAV_B).multiplyScalar(0.8), 0.5);
         break;
       }
       case 'frost_field':

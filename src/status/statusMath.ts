@@ -114,6 +114,13 @@ export function knockbackMultiplier(set: StatusSet, defs: StatusDefs): number {
   return m;
 }
 
+/** Gravity multiplier from statuses: the lowest active `gravityScale` (1 = normal). */
+export function gravityMultiplier(set: StatusSet, defs: StatusDefs): number {
+  let g = 1;
+  for (const inst of set.values()) g = Math.min(g, defs.get(inst.id)?.gravityScale ?? 1);
+  return g;
+}
+
 export function isStunned(set: StatusSet, defs: StatusDefs): boolean {
   for (const inst of set.values()) if (defs.get(inst.id)?.stun) return true;
   return false;

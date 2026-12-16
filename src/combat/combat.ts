@@ -7,7 +7,7 @@ import type { PowerInstance } from '../powers/runtime';
 import type { PassiveSchema } from '../powers/schema';
 import type { z } from 'zod';
 import type { InteractionRule, StatusApplication, StatusDef } from '../status/schema';
-import { applyStatus, removeStatus, tickStatuses, isImmobilized, isStunned, knockbackMultiplier, type StatusEvent } from '../status/statusMath';
+import { applyStatus, gravityMultiplier, removeStatus, tickStatuses, isImmobilized, isStunned, knockbackMultiplier, type StatusEvent } from '../status/statusMath';
 import { emptyOutcome, finalDamage, resolveInteractions, type InteractionOutcome, type TargetView } from './interactions';
 import { damageDummy } from '../systems/bodies';
 
@@ -247,7 +247,7 @@ export class CombatSystem {
   push(e: Entity, origin: THREE.Vector3, force: number, upward: number, fall: number, spin: number): void {
     const b = this.world.body.get(e);
     const t = this.world.transform.get(e);
-    if (!b || !t || force + Math.abs(upward) <= 0) return;
+    if (!b || !t || Math.abs(force) + Math.abs(upward) <= 0) return;
     const sc = this.world.status.get(e);
     const kb = sc ? knockbackMultiplier(sc.set, this.defs) : 1;
     _v.copy(t.pos).sub(origin);
@@ -312,7 +312,7 @@ export class CombatSystem {
     for (let i = 0; i < ss.size; i++) {
       const e = ss.entities[i]!;
       const sc = ss.data[i]!;
-      if (sc.set.size === 0 && !sc.locked && !sc.detonation) continue;
+      if (sc.set.size === 0 && !sc.locked && !sc.detonation && sc.gravity === 1) continue;
       if (sc.set.size > 0) {
         tickStatuses(sc.set, this.defs, dt, this.rng, _tickEvents);
         for (const ev of _tickEvents) {
@@ -324,6 +324,13 @@ export class CombatSystem {
       }
       const b = this.world.body.get(e);
       if (b && this.world.prop.get(e)?.archetype.body !== 'fixed') {
+        const grav = gravityMultiplier(sc.set, this.defs);
+        if (grav !== sc.gravity) {
+          sc.gravity = grav;
+          b.body.setGravityScale(grav, true);
+          // Weightless bodies drift instead of skidding to a stop.
+          b.body.setLinearDamping(grav < 1 ? 0.6 : 0.05);
+        }
         const lock = isImmobilized(sc.set, this.defs);
         if (lock !== sc.locked) {
           sc.locked = lock;

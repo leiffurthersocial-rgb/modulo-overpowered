@@ -3,7 +3,7 @@
 Milestone 1 (greybox foundation) and Milestone 2 (elemental powers, visual pass, console-style UI) are in `docs/TASKS.md`. Everything below is planned, **not built**.
 
 ## Next (after Milestone 2)
-* **More categories**: Earth, Water, Shadow, Gravity, Time. Each is one category file plus 5 power files (3 actives, a movement power, a basic attack); new statuses/interactions only where the element needs them (e.g. Water makes targets `wet` at scale, Earth adds `rooted`).
+* **More categories**: Earth, Water, Shadow, Time (Gravity shipped in Milestone 2 as the fifth category). Each is one category file plus 5 power files (3 actives, a movement power, a basic attack); new statuses/interactions only where the element needs them (e.g. Water makes targets `wet` at scale, Earth adds `rooted`).
 * **Ultimates**: a 4th, high-cost power per category on its own button, charged by dealing damage rather than energy.
 * **Cross-category combos**: interaction rows that need two elements in sequence (Frost Nova → Kinetic shatter already works; add e.g. Lightning on burning → overload).
 * **Elemental resistances/weaknesses** on enemies and props (data on the archetype, multiplier in combat).

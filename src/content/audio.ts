@@ -76,6 +76,13 @@ const RAW: Record<string, unknown> = {
   dive: { layers: [syn('sawtooth', 500, 120, 0.4, 0.06), syn('noise', 2000, 400, 0.4, 0.15)] },
   slam: { layers: [s('impactPlate_heavy', 0.8, [0.6, 0.7]), s('lowFrequency_explosion', 0.9, [0.9, 1.0]), syn('sine', 70, 25, 0.7, 0.5)], maxVoices: 2 },
   impact_heavy: { layers: [s('impactPunch_heavy', 0.8), syn('sine', 90, 35, 0.35, 0.35)] },
+  // ---------------------------------------------------------------- gravity: deep hum, suck, boom
+  gravity_windup: { layers: [syn('sine', 60, 140, 0.3, 0.25), s('forceField', 0.3, [0.45, 0.5])] },
+  singularity: { layers: [s('forceField', 0.6, [0.35, 0.4]), syn('sine', 45, 30, 2, 0.35), syn('noise', 300, 1200, 1.8, 0.12)], maxVoices: 2 },
+  implosion: { layers: [s('lowFrequency_explosion', 1.0, [0.7, 0.8]), s('impactPlate_heavy', 0.6, [0.5, 0.6], 0.04), syn('sine', 90, 28, 0.8, 0.5)], maxVoices: 2 },
+  uplift: { layers: [s('forceField', 0.5, [0.6, 0.7]), syn('sine', 70, 220, 0.6, 0.3), syn('noise', 200, 1400, 0.5, 0.12)] },
+  crush: { layers: [s('impactPlate_heavy', 0.9, [0.55, 0.65]), s('lowFrequency_explosion', 0.8, [1.0, 1.1]), syn('sine', 60, 22, 0.6, 0.5)], maxVoices: 2 },
+  zero_g: { layers: [syn('sine', 120, 420, 0.5, 0.2), s('forceField', 0.35, [1.1, 1.2])] },
   // ---------------------------------------------------------------- melee + movement
   swing: { layers: [syn('noise', 700, 2600, 0.14, 0.16)], maxVoices: 2, minGap: 0.05 },
   flare_jump: { layers: [s('thrusterFire', 0.7, [0.9, 1.0]), s('lowFrequency_explosion', 0.6, [1.2, 1.4])] },

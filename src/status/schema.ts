@@ -45,6 +45,8 @@ export const StatusDefSchema = z.object({
   slowPerMagnitude: z.number().min(0).max(1).default(0),
   /** Multiplies knockback taken while active. */
   knockbackTaken: z.number().positive().default(1),
+  /** Multiplies gravity on the body (and the player) while active; the lowest active value wins (weightless). */
+  gravityScale: z.number().min(0).max(4).default(1),
   /** At this magnitude the status turns into another (chilled → frozen). */
   becomes: z.object({ at: z.number().positive(), status: z.string(), duration: z.number().positive() }).optional(),
   /** Periodically tries to spread to nearby bodies with one of these tags (fire → flammable). */

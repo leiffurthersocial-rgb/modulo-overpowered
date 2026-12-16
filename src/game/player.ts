@@ -4,6 +4,7 @@ import { GROUPS, type Physics, type RigidBody, type Collider } from '../physics/
 import type { ActionState } from '../input/actions';
 import type { EffectOf } from '../powers/schema';
 import type { Loadout } from '../powers/loadout';
+import { STATUS_DEFS } from '../content/statuses';
 
 export const PLAYER_RADIUS = 0.4;
 export const PLAYER_HEIGHT = 1.8;
@@ -167,12 +168,17 @@ export class Player {
     this.sinceHurt += dt;
     if (this.regenWait > 0) this.regenWait -= dt;
     else if (this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + 12 * dt);
+    // Status gravity (weightless): the lowest active gravityScale wins.
+    let statusGravity = 1;
     for (const [k, t] of this.statuses) {
       if (t - dt <= 0) this.statuses.delete(k);
-      else this.statuses.set(k, t - dt);
+      else {
+        this.statuses.set(k, t - dt);
+        statusGravity = Math.min(statusGravity, STATUS_DEFS.get(k)?.gravityScale ?? 1);
+      }
     }
     const T = GROUND_TUNING;
-    const g = T.gravity * this.gravityScale;
+    const g = T.gravity * this.gravityScale * statusGravity;
     const v = this.velocity;
     const preVy = v.y;
     this.basis();
