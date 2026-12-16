@@ -1,0 +1,233 @@
+import * as THREE from 'three/webgpu';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import { GROUPS, type Physics, type RigidBody, type Collider } from '../physics/physics';
+import type { ActionState } from '../input/actions';
+import type { EffectOf } from '../powers/schema';
+import type { Loadout } from '../powers/loadout';
+
+export const PLAYER_RADIUS = 0.4;
+export const PLAYER_HEIGHT = 1.8;
+const HALF_SEGMENT = PLAYER_HEIGHT / 2 - PLAYER_RADIUS;
+
+/** Ground-movement tuning (data, kept in one place for the feel pass). */
+export const GROUND_TUNING = {
+  walkSpeed: 7,
+  sprintSpeed: 12,
+  groundAccel: 70,
+  airAccel: 22,
+  jumpSpeed: 10,
+  gravity: 26,
+  maxFall: 55,
+  coyoteTime: 0.12,
+  jumpBuffer: 0.12,
+  turnRate: 14,
+};
+
+export type MovementMode = 'ground' | 'flight';
+export type FlightParams = EffectOf<'movement_mode'>;
+
+export interface PlayerEvents {
+  landed: number; // impact speed, 0 if none this step
+  apex: boolean;
+}
+
+const _wish = new THREE.Vector3();
+const _fwd = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _target = new THREE.Vector3();
+const _desired = { x: 0, y: 0, z: 0 };
+
+export class Player {
+  readonly body: RigidBody;
+  readonly collider: Collider;
+  private readonly kcc: RAPIER.KinematicCharacterController;
+  /** Capsule center. */
+  readonly pos = new THREE.Vector3();
+  readonly prevPos = new THREE.Vector3();
+  readonly velocity = new THREE.Vector3();
+  /** Facing yaw (radians, 0 = -Z). */
+  yaw = 0;
+  prevYaw = 0;
+  grounded = false;
+  mode: MovementMode = 'ground';
+  flight: FlightParams | null = null;
+  boosting = false;
+  gravityScale = 1;
+  /** Seconds of input facing the aim direction (after firing). */
+  aimFacing = 0;
+  private coyote = 0;
+  private jumpBuffer = 0;
+  private wasRising = false;
+  /** Velocity override from sustained impulses (dash). */
+  override = { active: false, remaining: 0, gravity: true, vel: new THREE.Vector3() };
+  readonly statuses = new Map<string, number>();
+  readonly events: PlayerEvents = { landed: 0, apex: false };
+  /** Camera yaw/pitch (set by camera each frame; used for camera-relative input). */
+  viewYaw = 0;
+  viewPitch = 0;
+  spawn = new THREE.Vector3();
+  spawnYaw = 0;
+  /** Seconds since the player last touched ground (for animation). */
+  airTime = 0;
+
+  constructor(private readonly physics: Physics) {
+    const R = physics.R;
+    this.body = physics.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased());
+    this.collider = physics.world.createCollider(
+      R.ColliderDesc.capsule(HALF_SEGMENT, PLAYER_RADIUS).setCollisionGroups(GROUPS.player),
+      this.body,
+    );
+    this.kcc = physics.world.createCharacterController(0.03);
+    this.kcc.setUp({ x: 0, y: 1, z: 0 });
+    this.kcc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+    this.kcc.setMinSlopeSlideAngle((35 * Math.PI) / 180);
+    this.kcc.enableAutostep(0.4, 0.25, false);
+    this.kcc.enableSnapToGround(0.35);
+    this.kcc.setApplyImpulsesToDynamicBodies(true);
+    this.kcc.setCharacterMass(90);
+    this.kcc.setSlideEnabled(true);
+  }
+
+  teleport(p: THREE.Vector3, yaw: number): void {
+    this.pos.copy(p);
+    this.prevPos.copy(p);
+    this.velocity.set(0, 0, 0);
+    this.yaw = this.prevYaw = yaw;
+    this.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
+    this.override.active = false;
+  }
+
+  setMovementMode(mode: MovementMode, params: FlightParams | null): void {
+    this.mode = mode;
+    this.flight = mode === 'flight' ? params : null;
+    if (mode === 'flight') this.kcc.disableSnapToGround();
+    else this.kcc.enableSnapToGround(0.35);
+  }
+
+  hasStatus(s: string): boolean {
+    return (this.statuses.get(s) ?? 0) > 0;
+  }
+
+  addStatus(s: string, duration: number): void {
+    this.statuses.set(s, Math.max(this.statuses.get(s) ?? 0, duration));
+  }
+
+  /** Camera-relative basis on the ground plane. */
+  private basis(): void {
+    _fwd.set(-Math.sin(this.viewYaw), 0, -Math.cos(this.viewYaw));
+    _right.set(-_fwd.z, 0, _fwd.x);
+  }
+
+  /** Move direction from input (world space, unit or zero); falls back to forward. */
+  moveDirection(input: ActionState, out: THREE.Vector3, fallbackForward = true): THREE.Vector3 {
+    this.basis();
+    out.copy(_fwd).multiplyScalar(input.moveY).addScaledVector(_right, input.moveX);
+    if (out.lengthSq() < 0.01) {
+      if (!fallbackForward) return out.set(0, 0, 0);
+      out.copy(_fwd);
+    }
+    return out.normalize();
+  }
+
+  fixedUpdate(dt: number, input: ActionState, loadout: Loadout): void {
+    this.prevPos.copy(this.pos);
+    this.prevYaw = this.yaw;
+    this.events.landed = 0;
+    this.events.apex = false;
+    for (const [k, t] of this.statuses) {
+      if (t - dt <= 0) this.statuses.delete(k);
+      else this.statuses.set(k, t - dt);
+    }
+    const T = GROUND_TUNING;
+    const g = T.gravity * this.gravityScale;
+    const v = this.velocity;
+    const preVy = v.y;
+    this.basis();
+
+    if (this.override.active) {
+      v.copy(this.override.vel);
+      if (this.override.gravity) this.override.vel.y -= g * dt;
+      this.override.remaining -= dt;
+      if (this.override.remaining <= 0) {
+        this.override.active = false;
+        // Exit with some carry-over momentum instead of a dead stop.
+        v.multiplyScalar(0.35);
+      }
+    } else if (this.mode === 'flight' && this.flight) {
+      const f = this.flight;
+      this.boosting = input.isDown('sprint') && loadout.drain(f.boostDrain * dt);
+      const speed = this.boosting ? f.boostSpeed : f.speed;
+      // Fly along the full camera direction (pitch included) for forward input.
+      const cp = Math.cos(this.viewPitch);
+      _target
+        .set(-Math.sin(this.viewYaw) * cp, Math.sin(this.viewPitch), -Math.cos(this.viewYaw) * cp)
+        .multiplyScalar(input.moveY * speed)
+        .addScaledVector(_right, input.moveX * speed);
+      const vertical = (input.isDown('jump') ? 1 : 0) - (input.isDown('descend') ? 1 : 0);
+      _target.y += vertical * f.verticalSpeed;
+      const k = 1 - Math.exp(-f.accel * dt * (this.boosting ? 1.6 : 1));
+      v.lerp(_target, k);
+    } else {
+      this.boosting = false;
+      // Ground / air movement.
+      const slamming = this.hasStatus('slamming');
+      const maxSpeed = input.isDown('sprint') ? T.sprintSpeed : T.walkSpeed;
+      _wish.copy(_fwd).multiplyScalar(input.moveY).addScaledVector(_right, input.moveX);
+      _wish.multiplyScalar(maxSpeed * (slamming ? 0.3 : 1));
+      const accel = (this.grounded ? T.groundAccel : T.airAccel) * dt;
+      const dx = _wish.x - v.x;
+      const dz = _wish.z - v.z;
+      const dl = Math.hypot(dx, dz);
+      if (dl > 0) {
+        const s = Math.min(1, accel / dl);
+        v.x += dx * s;
+        v.z += dz * s;
+      }
+      // Jump with coyote time + input buffer.
+      if (input.wasPressed('jump')) this.jumpBuffer = T.jumpBuffer;
+      else this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+      this.coyote = this.grounded ? T.coyoteTime : Math.max(0, this.coyote - dt);
+      if (this.jumpBuffer > 0 && this.coyote > 0) {
+        v.y = T.jumpSpeed;
+        this.jumpBuffer = 0;
+        this.coyote = 0;
+        this.grounded = false;
+      }
+      v.y = Math.max(-T.maxFall, v.y - g * dt);
+    }
+
+    // Collide-and-slide through Rapier's character controller.
+    _desired.x = v.x * dt;
+    _desired.y = v.y * dt;
+    _desired.z = v.z * dt;
+    this.kcc.computeColliderMovement(this.collider, _desired, undefined, GROUPS.player);
+    const m = this.kcc.computedMovement();
+    const wasGrounded = this.grounded;
+    this.grounded = this.kcc.computedGrounded();
+    // Blocked axes lose velocity (walls, ceilings, floors).
+    if (Math.abs(m.x - _desired.x) > 1e-4) v.x = m.x / dt;
+    if (Math.abs(m.z - _desired.z) > 1e-4) v.z = m.z / dt;
+    if (this.grounded && v.y < 0) v.y = 0;
+    else if (_desired.y > 0 && m.y < _desired.y * 0.5) v.y = 0; // ceiling bonk
+    if (this.override.active && this.override.vel.y < 0 && this.grounded) this.override.active = false;
+
+    this.pos.set(this.pos.x + m.x, this.pos.y + m.y, this.pos.z + m.z);
+    this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y, z: this.pos.z });
+
+    if (!wasGrounded && this.grounded) this.events.landed = Math.max(0.01, -Math.min(preVy, v.y, -0.01));
+    const rising = v.y > 0.5 && !this.grounded;
+    if (this.wasRising && !rising && !this.grounded) this.events.apex = true;
+    if (!this.grounded && preVy <= 0 && this.hasStatus('slamming') && !this.override.active) this.events.apex = true;
+    this.wasRising = rising;
+    this.airTime = this.grounded ? 0 : this.airTime + dt;
+
+    // Facing: aim direction while using powers / flying, otherwise movement direction.
+    this.aimFacing = Math.max(0, this.aimFacing - dt);
+    let targetYaw = this.yaw;
+    if (this.aimFacing > 0 || this.mode === 'flight') targetYaw = this.viewYaw;
+    else if (Math.hypot(v.x, v.z) > 0.5) targetYaw = Math.atan2(-v.x, -v.z);
+    let d = targetYaw - this.yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.yaw += d * Math.min(1, T.turnRate * dt);
+  }
+}
