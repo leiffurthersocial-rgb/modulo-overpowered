@@ -29,6 +29,8 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [ ] Post: tone mapping (chosen), bloom, GTAO, AA, grading, vignette, dash/impact motion blur — per tier
 - [ ] Set dressing: Poly Haven street props (instanced)
 - [ ] Element VFX language (fire / lightning / frost / kinetic), GPU-animated particles, decals, budgeted point lights
+  - Next (found in high-tier contact sheets, `docs/media/m2` before shots): burning ground fills the screen with big soft blobs when the camera is inside it (add a camera-near fade to `src/vfx/particles.ts`, smaller and sparser `fire_ground` flames); fire reads beige because hot additive colors desaturate under AgX (lower FIRE_A/EMBER_A, teardrop flame mask with a hot core); the frost decal is a full-screen white starburst (thin, shorter, paler crystal lines); lightning bolts vanish before they read (longer afterglow).
+- [x] Full-body action layer: powers trigger character clips via `feedback.anim` (jab → cross → hook, leap, slide, lunge, stomp, throw, hurt/knockback); casts play upper-body only while running; animation slows with slow-mo and nearly freezes in hit-stop
 - [ ] Game feel: anticipation/impact/recovery, hit-stop, shake setting, impact flashes
 - [ ] Audio: CC0 SFX per element (cast/travel/impact), mixed with a limiter
 - [ ] Review rounds: visual-reviewer, perf-reviewer
