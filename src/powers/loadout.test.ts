@@ -5,7 +5,10 @@ import { LIBRARY, powersOf } from '../content/powers';
 describe('Loadout (category model)', () => {
   it('fills slots 1–3 from the primary category and slot 4 from another', () => {
     const l = new Loadout(LIBRARY, { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' });
-    expect(l.slots.slice(0, 3).map((p) => p?.id)).toEqual(powersOf('fire').map((p) => p.id));
+    expect(l.slots.slice(0, 3).map((p) => p?.id)).toEqual(powersOf('fire').filter((p) => p.role === 'active').map((p) => p.id));
+    expect(l.movement?.role).toBe('movement');
+    expect(l.basic?.role).toBe('basic');
+    expect(l.movement?.category).toBe('fire');
     expect(l.secondary?.id).toBe('grab_throw');
   });
 

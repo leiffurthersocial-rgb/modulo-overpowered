@@ -1,8 +1,12 @@
 import type { CategoryDef, PowerDef } from './schema';
 
 /** Slots 1–3 hold the primary category's powers, slot 4 one power from a secondary category. */
-export const SLOT_COUNT = 4;
+/** Slots: 0–2 category powers, 3 secondary, 4 movement power, 5 basic attack. */
+export const SLOT_COUNT = 6;
 export const PRIMARY_SLOTS = 3;
+export const SECONDARY_SLOT = 3;
+export const MOVEMENT_SLOT = 4;
+export const BASIC_SLOT = 5;
 /** Seconds after a category swap during which no power can start. */
 export const SWAP_TIME = 0.3;
 
@@ -65,7 +69,20 @@ export class Loadout {
   }
 
   get secondary(): PowerDef | null {
-    return this.slots[PRIMARY_SLOTS] ?? null;
+    return this.slots[SECONDARY_SLOT] ?? null;
+  }
+
+  get movement(): PowerDef | null {
+    return this.slots[MOVEMENT_SLOT] ?? null;
+  }
+
+  get basic(): PowerDef | null {
+    return this.slots[BASIC_SLOT] ?? null;
+  }
+
+  /** Slotted (active-role) powers of a category, in order. */
+  private actives(categoryId: string): PowerDef[] {
+    return this.library.powersOf(categoryId).filter((p) => p.role === 'active');
   }
 
   /** Passive modifiers of the primary category. */
@@ -79,11 +96,14 @@ export class Loadout {
     if (!cat) return false;
     const prev = this.primary;
     this.primary = cat;
-    const powers = this.library.powersOf(cat.id);
+    const all = this.library.powersOf(cat.id);
+    const powers = this.actives(cat.id);
     for (let i = 0; i < PRIMARY_SLOTS; i++) this.slots[i] = powers[i] ?? null;
+    this.slots[MOVEMENT_SLOT] = all.find((p) => p.role === 'movement') ?? null;
+    this.slots[BASIC_SLOT] = all.find((p) => p.role === 'basic') ?? null;
     // Slot 4 must come from another category: if it now duplicates the primary,
     // hand it the category we just left (keeps both elements one swap away).
-    const sec = this.slots[PRIMARY_SLOTS];
+    const sec = this.slots[SECONDARY_SLOT];
     if (!sec || sec.category === cat.id) this.ensureSecondary(prev.id !== cat.id ? prev.id : undefined);
     if (animate && prev.id !== cat.id) this.swapLock = SWAP_TIME;
     this.version++;
@@ -93,8 +113,8 @@ export class Loadout {
   /** Equips any power from a non-primary category in slot 4. */
   setSecondary(powerId: string): boolean {
     const p = this.library.power(powerId);
-    if (!p || p.category === this.primary.id) return false;
-    this.slots[PRIMARY_SLOTS] = p;
+    if (!p || p.category === this.primary.id || p.role !== 'active') return false;
+    this.slots[SECONDARY_SLOT] = p;
     this.version++;
     return true;
   }
@@ -104,7 +124,7 @@ export class Loadout {
     const pick =
       (preferCategory && preferCategory !== this.primary.id ? cats.find((c) => c.id === preferCategory) : undefined) ??
       cats.find((c) => c.id !== this.primary.id);
-    this.slots[PRIMARY_SLOTS] = pick ? (this.library.powersOf(pick.id)[0] ?? null) : null;
+    this.slots[SECONDARY_SLOT] = pick ? (this.actives(pick.id)[0] ?? null) : null;
   }
 
   /** Next/previous category in library order (quick-swap). */

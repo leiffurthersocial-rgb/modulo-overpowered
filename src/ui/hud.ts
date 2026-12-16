@@ -6,6 +6,7 @@ import { BUTTON_HINTS } from '../input/bindings';
 import { SLOT_ACTIONS } from '../powers/runtime';
 import { STATUS_DEFS } from '../content/statuses';
 import { categoryColor, powerUiColor } from './theme';
+import { CATEGORY_LIST } from '../content/powers';
 import type { PowerDef } from '../powers/schema';
 
 const MAX_MARKERS = 16;
@@ -69,7 +70,7 @@ export class Hud {
     parent.appendChild(this.root);
     game.events.on('powerActivated', (inst) => this.showName(inst.def.name, powerUiColor(inst.def)));
     game.events.on('powerDenied', ({ def, reason }) => {
-      const el = this.slotEls[game.loadout.slotOf(def)];
+      const el = this.slotEls.find((x) => x.dataset.slot === String(game.loadout.slotOf(def)));
       if (el) {
         el.classList.remove('denied');
         void el.offsetWidth;
@@ -97,7 +98,8 @@ export class Hud {
     const hints = BUTTON_HINTS.desktop;
     const key = hints[SLOT_ACTIONS[i]!] ?? String(i + 1);
     const color = powerUiColor(def);
-    return html`<div class="slot ${i === 3 ? 'secondary' : ''}" style="--c:${color}" data-slot=${i}>
+    const kind = i === 3 ? 'secondary' : i === 4 ? 'movement' : '';
+    return html`<div class="slot ${kind}" style="--c:${color}" data-slot=${i}>
       <div class="cd"></div>
       ${def ? icon(def.presentation.icon, color) : ''}
       <span class="key">${key}</span>
@@ -132,15 +134,27 @@ export class Hud {
         ${this.touchMode
           ? ''
           : html`<div class="cluster" style="--c:${color}">
-              <div class="cat-badge">
-                ${icon(cat.icon, color, 2.4)}
-                <div class="cat-text">
-                  <span class="cat-name">${cat.name}</span>
-                  <span class="cat-passive">${cat.passive.name}</span>
+              <div class="cat-row">
+                <div class="cat-badge">
+                  ${icon(cat.icon, color, 2.4)}
+                  <div class="cat-text">
+                    <span class="cat-name">${cat.name}</span>
+                    <span class="cat-passive">${cat.passive.name}</span>
+                  </div>
                 </div>
-                <span class="key swap-key">${hints.swap_next ?? 'Q'}</span>
+                <div class="cat-pips">
+                  ${CATEGORY_LIST.map(
+                    (c) => html`<span class="pip ${c.id === cat.id ? 'on' : ''}" style="--pc:${categoryColor(c)}">${icon(c.icon, c.id === cat.id ? categoryColor(c) : '#8d96a3', 2.8)}</span>`,
+                  )}
+                  <span class="key">${hints.swap_next ?? 'Q'}</span>
+                </div>
               </div>
-              <div class="slots">${l.slots.map((d, i) => this.slot(d, i))}</div>
+              <div class="slots">
+                ${l.slots.slice(0, 3).map((d, i) => this.slot(d, i))}
+                <div class="slot-sep"></div>
+                ${this.slot(l.slots[3] ?? null, 3)} ${this.slot(l.movement, 4)}
+              </div>
+              <div class="attack-hint"><span class="key">${hints.attack ?? 'LMB'}</span>${l.basic?.name ?? 'Attack'}</div>
             </div>`}
       `,
       this.root,
@@ -230,13 +244,15 @@ export class Hud {
 
     // ---- power slots: cooldown sweep, cost/energy state, held state
     const held = g.runtime.held;
-    for (let i = 0; i < this.slotEls.length; i++) {
+    for (let k = 0; k < this.slotEls.length; k++) {
+      const el = this.slotEls[k]!;
+      const i = Number(el.dataset.slot);
       const def = l.slots[i];
-      const el = this.slotEls[i]!;
       const cd = def ? l.cooldownFraction(def) : 0;
-      if (Math.abs(cd - (this.lastCd[i] ?? -1)) > 0.01) {
+      if (Math.abs(cd - (this.lastCd[k] ?? -1)) > 0.01) {
         el.style.setProperty('--cd', cd.toFixed(3));
-        this.lastCd[i] = cd;
+        el.dataset.cdText = cd > 0 && def ? (l.cooldownRemaining(def.id)).toFixed(1) : '';
+        this.lastCd[k] = cd;
       }
       let state = '';
       if (def) {
@@ -246,9 +262,9 @@ export class Hud {
         else if (cd > 0) state = 'cooldown';
         else state = 'ready';
       }
-      if (state !== this.lastState[i]) {
+      if (state !== this.lastState[k]) {
         el.dataset.state = state;
-        this.lastState[i] = state;
+        this.lastState[k] = state;
       }
       if (held && held.slot === i && held.phase === 'charging') el.style.setProperty('--charge', held.charge.toFixed(3));
     }

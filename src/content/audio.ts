@@ -76,6 +76,11 @@ const RAW: Record<string, unknown> = {
   dive: { layers: [syn('sawtooth', 500, 120, 0.4, 0.06), syn('noise', 2000, 400, 0.4, 0.15)] },
   slam: { layers: [s('impactPlate_heavy', 0.8, [0.6, 0.7]), s('lowFrequency_explosion', 0.9, [0.9, 1.0]), syn('sine', 70, 25, 0.7, 0.5)], maxVoices: 2 },
   impact_heavy: { layers: [s('impactPunch_heavy', 0.8), syn('sine', 90, 35, 0.35, 0.35)] },
+  // ---------------------------------------------------------------- melee + movement
+  swing: { layers: [syn('noise', 700, 2600, 0.14, 0.16)], maxVoices: 2, minGap: 0.05 },
+  flare_jump: { layers: [s('thrusterFire', 0.7, [0.9, 1.0]), s('lowFrequency_explosion', 0.6, [1.2, 1.4])] },
+  ice_slide: { layers: [s('impactGlass_light', 0.4, [0.7, 0.8]), syn('noise', 4500, 1800, 0.45, 0.12)] },
+  ball_lightning: { layers: [s('forceField', 0.5, [0.9, 1.0]), s('laserRetro', 0.35, [0.5, 0.6])] },
   // ---------------------------------------------------------------- world
   hit: { layers: [s('impactPunch_medium', 0.5)], maxVoices: 4, minGap: 0.03 },
   explosion: { layers: [s('explosionCrunch', 0.9, [0.8, 0.95]), s('lowFrequency_explosion', 1.0, [0.8, 0.9])], maxVoices: 3 },

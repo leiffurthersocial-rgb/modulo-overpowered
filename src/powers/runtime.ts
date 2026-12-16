@@ -53,6 +53,10 @@ export interface PowerInstance {
   scheduled: { stage: number; at: number }[];
   /** Channel tick accumulator. */
   tickAcc: number;
+  /** Combo step this activation plays (0 for non-combo powers). */
+  comboStep: number;
+  /** 'hit' already fired for this activation. */
+  hitFired: boolean;
   /** Damage multiplier (Kinetic passive on thrown objects). */
   damageMul: number;
 }
@@ -63,7 +67,8 @@ export interface PowerEvents {
   onFeedback(fb: Feedback, inst: PowerInstance, at: THREE.Vector3): void;
 }
 
-export const SLOT_ACTIONS: readonly ButtonAction[] = ['power1', 'power2', 'power3', 'power4'];
+/** Button per loadout slot: 3 category powers, the secondary, the movement power, the basic attack. */
+export const SLOT_ACTIONS: readonly ButtonAction[] = ['power1', 'power2', 'power3', 'power4', 'movement', 'attack'];
 /** Seconds a press made while busy (recovery, swap) is remembered. */
 const BUFFER_TIME = 0.25;
 const _tmp: Entity[] = [];
@@ -77,6 +82,9 @@ export class PowerRuntime {
   lock = 0;
   private buffered = -1;
   private bufferT = 0;
+  /** Simulation time (s), for combo windows. */
+  private time = 0;
+  private readonly combos = new Map<string, { step: number; at: number }>();
 
   constructor(
     private readonly loadout: Loadout,
@@ -112,18 +120,29 @@ export class PowerRuntime {
       scheduled: [],
       tickAcc: 0,
       damageMul: 1,
+      comboStep: this.nextComboStep(def),
+      hitFired: false,
     };
     this.instances.push(inst);
     return inst;
   }
 
+  private nextComboStep(def: PowerDef): number {
+    if (!def.combo) return 0;
+    const c = this.combos.get(def.id);
+    const step = c && this.time - c.at <= def.combo.window ? (c.step + 1) % def.combo.steps : 0;
+    this.combos.set(def.id, { step, at: this.time });
+    return step;
+  }
+
   /** Runs every stage listening to `trigger` (or schedules it if delayed), then ends the instance if listed in endOn. */
   trigger(inst: PowerInstance, trigger: Trigger): void {
-    if (inst.ended && trigger !== 'impact' && trigger !== 'end') return;
+    if (inst.ended && trigger !== 'impact' && trigger !== 'hit' && trigger !== 'end') return;
     const stages = inst.def.stages;
     for (let i = 0; i < stages.length; i++) {
       const st = stages[i]!;
       if (st.on !== trigger) continue;
+      if (st.step !== undefined && st.step !== inst.comboStep) continue;
       if (st.once && inst.fired[i]) continue;
       inst.fired[i] = true;
       if (st.delay > 0) inst.scheduled.push({ stage: i, at: inst.elapsed + st.delay });
@@ -289,6 +308,7 @@ export class PowerRuntime {
 
   fixedUpdate(dt: number, input: ActionState): void {
     const player = this.svc.player;
+    this.time += dt;
     this.lock = Math.max(0, this.lock - dt);
 
     // --- presses (buffered while busy)

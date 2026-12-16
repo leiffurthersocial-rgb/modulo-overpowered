@@ -28,6 +28,16 @@ const ICONS: Record<string, SVGTemplateResult> = {
   grab: svg`<path d="M9 17 V8 a2 2 0 0 1 4 0 V15 M13 7 a2 2 0 0 1 4 0 V15 M17 8 a2 2 0 0 1 4 0 V16 M21 11 a2 2 0 0 1 4 0 V19 c0 6-4 9-8 9 -4 0-6-2-8-5 l-3-5 a2 2 0 0 1 3.5-2 L9 17"/>`,
   slam: svg`<path d="M16 3 V17 M10 11 L16 17 L22 11"/><path d="M4 26 H28"/><path d="M6 21 L9 24 M26 21 L23 24"/>`,
   force_push: svg`<path d="M5 9 V23"/><path d="M11 8 C15 12 15 20 11 24 M17 6 C22 11 22 21 17 26 M23 4 C29 10 29 22 23 28"/>`,
+  // ---- basic attacks (fist + element mark)
+  fist_fire: svg`<path d="M7 14 h12 a3 3 0 0 1 0 6 H17 a3 3 0 0 1 0 6 H9 a2 2 0 0 1-2-2 Z M11 14 V10 M15 14 V10 M19 14 v-3"/><path d="M25 12 c2-2 1-4 0-6 3 1 4 4 3 6 -0.5 1.5-2 2-3 0z"/>`,
+  fist_lightning: svg`<path d="M7 14 h12 a3 3 0 0 1 0 6 H17 a3 3 0 0 1 0 6 H9 a2 2 0 0 1-2-2 Z M11 14 V10 M15 14 V10 M19 14 v-3"/><path d="M27 4 L23 10 H27 L24 16"/>`,
+  fist_frost: svg`<path d="M7 14 h12 a3 3 0 0 1 0 6 H17 a3 3 0 0 1 0 6 H9 a2 2 0 0 1-2-2 Z M11 14 V10 M15 14 V10 M19 14 v-3"/><path d="M25.5 4 V14 M21.2 6.5 L29.8 11.5 M21.2 11.5 L29.8 6.5"/>`,
+  fist_kinetic: svg`<path d="M7 14 h12 a3 3 0 0 1 0 6 H17 a3 3 0 0 1 0 6 H9 a2 2 0 0 1-2-2 Z M11 14 V10 M15 14 V10 M19 14 v-3"/><path d="M24 7 C28 10 28 18 24 21 M27 4 C32 9 32 19 27 24"/>`,
+  // ---- movement powers
+  flare_jump: svg`<path d="M10 26 L22 6 M17 6 H22 V11"/><path d="M6 29 c0-3 2-4 2-6 2 1 3 3 2 5 M13 29 c0-2 1-3 1-4 1.5 1 2 2 1.5 4"/>`,
+  ice_slide: svg`<path d="M4 25 H28 M8 29 L12 25 M16 29 L20 25 M24 29 L28 25"/><path d="M8 20 L20 8 M14 8 H20 V14"/>`,
+  kinetic_vault: svg`<path d="M16 26 V5 M10 11 L16 5 L22 11"/><path d="M5 29 H27 M8 24 C10 26 12 27 16 27 C20 27 22 26 24 24"/>`,
+  ball_lightning: svg`<circle cx="16" cy="16" r="7"/><path d="M17 11 L14 16 H18 L15 21"/><path d="M4 16 H7 M25 16 H28 M16 4 V7 M16 25 V28"/>`,
   // ---- statuses (small, read above targets)
   flame: svg`<path d="M16 28c-5 0-8-3.5-8-8 0-5 4-7 5-12 3 2 4 5 4 7 1-2 1-4 0-7 5 3 7 7 7 12 0 4.5-3 8-8 8z"/>`,
   bolt: svg`<path d="M19 3 L8 18 H16 L13 29 L24 13 H16 Z"/>`,
@@ -43,6 +53,8 @@ const ICONS: Record<string, SVGTemplateResult> = {
   close: svg`<path d="M8 8 L24 24 M24 8 L8 24"/>`,
   generic: svg`<circle cx="16" cy="16" r="9"/>`,
 };
+
+export const ICON_IDS: ReadonlySet<string> = new Set(Object.keys(ICONS));
 
 export function icon(id: string, color = 'currentColor', width = 2.6): SVGTemplateResult {
   return svg`<svg viewBox="0 0 32 32" fill="none" stroke=${color} stroke-width=${width} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] ?? ICONS.generic}</svg>`;

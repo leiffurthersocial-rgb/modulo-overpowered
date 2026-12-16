@@ -28,6 +28,7 @@ export const TRIGGERS = [
   'land', // player touched ground
   'contact', // sustained self-impulse touched a body (dash)
   'impact', // projectile / beam / thrown object hit something
+  'hit', // an area_effect of this activation hit at least one target (once per activation; hit-confirm feedback)
   'grab', // grab_throw picked something up
   'throw', // grab_throw threw what it held
   'end', // activation ended
@@ -252,6 +253,8 @@ export const StageSchema = z.object({
   once: z.boolean().default(false),
   /** Run this stage this many seconds after its trigger (thunder strike). */
   delay: z.number().nonnegative().default(0),
+  /** Combo powers only: run this stage only on this combo step (0-based). */
+  step: z.number().int().nonnegative().optional(),
 });
 export type Stage = z.infer<typeof StageSchema>;
 
@@ -259,6 +262,9 @@ export const INPUT_TYPES = ['tap', 'hold_charge', 'hold_channel', 'aim_release']
 export type InputType = (typeof INPUT_TYPES)[number];
 
 /** Upper-body animation overlay used while casting. */
+export const POWER_ROLES = ['active', 'movement', 'basic'] as const;
+export type PowerRole = (typeof POWER_ROLES)[number];
+
 export const CAST_ANIMS = ['cast', 'charge', 'channel', 'throw', 'push', 'none'] as const;
 
 export const PowerDefSchema = z
@@ -268,8 +274,16 @@ export const PowerDefSchema = z
     /** One line for cards and tooltips. */
     description: z.string(),
     category: z.string(),
-    /** Slot order inside its category (1–3; higher numbers are extra powers for later). */
+    /**
+     * active: one of the category's 3 slotted powers (or slot 4 for another category).
+     * movement: the category's movement power (dedicated button).
+     * basic: the category's basic attack (always available, free).
+     */
+    role: z.enum(POWER_ROLES).default('active'),
+    /** Slot order inside its category and role. */
     order: z.number().int().positive(),
+    /** Successive presses within `window` seconds advance the combo step (stages can filter on `step`). */
+    combo: z.object({ steps: z.number().int().min(2), window: z.number().positive() }).optional(),
     input: z.enum(INPUT_TYPES),
     energyCost: z.number().nonnegative(),
     /** Extra cost at full charge (hold_charge). */

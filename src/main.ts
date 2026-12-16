@@ -166,7 +166,9 @@ async function boot(): Promise<void> {
         : html`<div class="controls-hint">
             <b>WASD / Mouse</b><span>Move / look</span>
             <b>Space / Shift</b><span>Jump / sprint</span>
-            <b>LMB / RMB / E / R</b><span>Powers 1–4</span>
+            <b>LMB</b><span>Attack (3-hit combo)</span>
+            <b>RMB / E / R / F</b><span>Powers 1–4</span>
+            <b>C</b><span>Movement power</span>
             <b>Q / mouse wheel</b><span>Swap element category</span>
             <b>G</b><span>Grab / throw (when equipped)</span>
             <b>B / Esc / \`</b><span>Sandbox / pause / debug</span>

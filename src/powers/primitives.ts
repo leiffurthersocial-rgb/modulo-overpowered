@@ -133,7 +133,7 @@ const projectile: Executor<'projectile'> = (fx, inst, svc) => {
   }
 };
 
-const areaEffect: Executor<'area_effect'> = (fx, inst, svc) => {
+const areaEffect: Executor<'area_effect'> = (fx, inst, svc, rt) => {
   originOf(fx.origin, inst, svc, _o);
   const radius = fx.radius * lerpCharge(inst.charge, fx.radiusChargeScale);
   const force = fx.force * lerpCharge(inst.charge, fx.chargeScale);
@@ -163,6 +163,13 @@ const areaEffect: Executor<'area_effect'> = (fx, inst, svc) => {
     svc.combat.push(e, _o, force, fx.upward, fall, fx.spin);
   }
   hits.length = w;
+  // Hit-confirm: once per activation, at the first target (melee feedback, finishers).
+  if (w > 0 && !inst.hitFired) {
+    inst.hitFired = true;
+    const t = svc.world.transform.get(hits[0]!);
+    if (t) inst.impactPoint.copy(t.pos);
+    rt.trigger(inst, 'hit');
+  }
   if (fx.affectsPlayer) {
     const pd = svc.player.pos.distanceTo(_o);
     if (pd < radius) {

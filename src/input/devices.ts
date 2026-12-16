@@ -80,6 +80,8 @@ export class KeyboardMouseDevice {
   };
 
   private readonly onMouse = (e: MouseEvent): void => {
+    // Thumb buttons would otherwise navigate the browser back/forward.
+    if (e.button >= 3) e.preventDefault();
     const action = MOUSE_BINDINGS[e.button];
     if (!action) return;
     const down = e.type === 'mousedown';

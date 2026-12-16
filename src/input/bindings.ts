@@ -9,8 +9,11 @@ export const KEY_BINDINGS: Record<string, ButtonAction> = {
   Digit2: 'power2',
   Digit3: 'power3',
   Digit4: 'power4',
-  KeyE: 'power3',
-  KeyR: 'power4',
+  Digit5: 'movement',
+  KeyE: 'power2',
+  KeyR: 'power3',
+  KeyF: 'power4',
+  KeyC: 'movement',
   KeyQ: 'swap_next',
   KeyG: 'grab',
   Escape: 'pause',
@@ -29,33 +32,40 @@ export const MOVE_KEYS = {
 
 /** MouseEvent.button → action. */
 export const MOUSE_BINDINGS: Record<number, ButtonAction> = {
-  0: 'power1',
-  2: 'power2',
+  0: 'attack',
+  2: 'power1',
+  3: 'movement', // back thumb button
+  4: 'power4', // forward thumb button
 };
 
 /** Standard Gamepad mapping (https://w3c.github.io/gamepad/#remapping). */
 export const GAMEPAD_BINDINGS: Record<number, ButtonAction> = {
   0: 'jump', // A / Cross
-  1: 'grab', // B / Circle
-  2: 'power3', // X / Square
-  3: 'power4', // Y / Triangle
+  1: 'movement', // B / Circle
+  2: 'attack', // X / Square
+  3: 'power3', // Y / Triangle
   4: 'swap_prev', // LB
   5: 'swap_next', // RB
   6: 'power2', // LT
   7: 'power1', // RT
-  8: 'wheel', // Back / Share: tap = Powers screen, hold = wheel
+  8: 'wheel', // View / Share: tap = Powers screen, hold = wheel
   9: 'pause', // Start / Options
   10: 'sprint', // L3
-  12: 'sandbox_menu', // D-pad up
+  11: 'power4', // R3
+  12: 'power4', // D-pad up
+  13: 'grab', // D-pad down
+  14: 'sandbox_menu', // D-pad left
 };
 
 /** Human-readable hints for the HUD, per device family. */
 export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAction, string>>> = {
   desktop: {
-    power1: 'LMB',
-    power2: 'RMB',
-    power3: 'E',
-    power4: 'R',
+    attack: 'LMB',
+    power1: 'RMB',
+    power2: 'E',
+    power3: 'R',
+    power4: 'F',
+    movement: 'C',
     swap_next: 'Q',
     wheel: 'Tab',
     grab: 'G',
@@ -63,14 +73,16 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     sprint: 'Shift',
   },
   gamepad: {
+    attack: 'X',
     power1: 'RT',
     power2: 'LT',
-    power3: 'X',
-    power4: 'Y',
+    power3: 'Y',
+    power4: 'R3',
+    movement: 'B',
     swap_next: 'RB',
     swap_prev: 'LB',
     wheel: 'View',
-    grab: 'B',
+    grab: 'D-pad down',
     jump: 'A',
   },
 };

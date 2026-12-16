@@ -12,6 +12,10 @@ export const BUTTON_ACTIONS = [
   'power2',
   'power3',
   'power4',
+  /** The category's movement power. */
+  'movement',
+  /** Basic attack (always available). */
+  'attack',
   /** Kept for the movement_mode primitive (flight returns in a later milestone); unbound for now. */
   'fly_toggle',
   'grab',

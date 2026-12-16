@@ -4,10 +4,24 @@ import { STATUS_DEFS } from '../content/statuses';
 import { PROP_ARCHETYPES } from '../content/props';
 
 describe('power library', () => {
-  it('loads 4 categories with 3 powers each', () => {
+  it('loads 4 categories, each with 3 slotted powers, a movement power and a basic attack', () => {
     expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['fire', 'frost', 'kinetic', 'lightning']);
-    for (const c of CATEGORY_LIST) expect(powersOf(c.id)).toHaveLength(3);
-    expect(POWERS.size).toBe(12);
+    for (const c of CATEGORY_LIST) {
+      const ps = powersOf(c.id);
+      expect(ps.filter((p) => p.role === 'active'), c.id).toHaveLength(3);
+      expect(ps.filter((p) => p.role === 'movement'), c.id).toHaveLength(1);
+      expect(ps.filter((p) => p.role === 'basic'), c.id).toHaveLength(1);
+    }
+    expect(POWERS.size).toBe(20);
+  });
+
+  it('basic attacks are free and every icon exists', async () => {
+    const { ICON_IDS } = await import('../ui/icons');
+    for (const p of POWERS.values()) {
+      if (p.role === 'basic') expect(p.energyCost).toBe(0);
+      expect(ICON_IDS.has(p.presentation.icon), p.presentation.icon).toBe(true);
+    }
+    for (const c of CATEGORY_LIST) expect(ICON_IDS.has(c.icon), c.icon).toBe(true);
   });
 
   it('uses no movement_mode effect (flight is out this milestone)', () => {
