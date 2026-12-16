@@ -1,0 +1,43 @@
+# Architecture decision log
+
+Short ADRs. Newest at the bottom. Change a default only by adding an entry here.
+
+### ADR-001: Product choices (2026-12-16, asked the owner)
+* **Camera:** third-person over-the-shoulder (right shoulder, collision-aware boom). Aim comes from a camera-center raycast, so blasts and grabs go where the crosshair points.
+* **Art target:** stylized-realistic. PBR + HDRI, slightly exaggerated shapes and colors. Fits iPad budgets better than full photoreal.
+* **Deploy:** Vercel via **GitHub integration** (the owner imports the repo once; every PR gets a preview URL). No Vercel token lives in the cloud session.
+
+### ADR-002: WebGPU first, WebGL2 fallback, and GPU-less CI
+`three/webgpu` `WebGPURenderer` picks WebGPU when available and falls back to WebGL2 automatically. All custom shading is TSL, so it compiles to both. `?webgl` forces the fallback.
+The cloud container and CI runners have **no GPU**. SwiftShader WebGPU fails there (buffer allocation errors), so the Playwright smoke tests run the **WebGL2 software path**. They prove boot, gameplay, draw-call and triangle budgets, and that no errors are logged. Their FPS (~10, clamped by the 100 ms max frame) is **not** a performance measurement. Real 60 fps budgets must be checked on hardware (iPad + desktop) with the debug overlay.
+
+### ADR-003: No framework in the loop; lit-html for UI
+The game loop, systems and rendering are plain TS. HUD and menus use lit-html (≈ 7 KB) because templates re-render only on state version changes. Per-frame values (energy, cooldowns) are written imperatively to cached elements.
+
+### ADR-004: `@dimforge/rapier3d-compat`
+The compat build inlines its WASM as base64: no separate `.wasm` fetch, no bundler plugin, and nothing needs `SharedArrayBuffer`. Cost: ≈ 1.7 MB gzipped JS. If download size becomes the bottleneck, switch to `@dimforge/rapier3d` + `vite-plugin-wasm` (streaming compile, smaller).
+
+### ADR-005: No COOP/COEP headers
+Nothing uses `SharedArrayBuffer` or threads (Rapier compat is single-threaded). Cross-origin isolation would block third-party embeds for no gain. Add it only together with a feature that needs it (e.g. multithreaded physics), and record that here.
+
+### ADR-006: Powers are data
+A power is a Zod-validated definition (`src/content/powers/*.ts`) made of **stages** (`on` a trigger: activate, charge_start, release, apex, land, contact, impact, grab, throw, end). Each stage lists effects drawn from seven primitives: `impulse`, `projectile`, `area_effect`, `movement_mode`, `grab_throw`, `time_scale`, `status_effect`, plus feedback (shake, hit-stop, FOV kick, VFX, SFX). The runtime (`src/powers/runtime.ts`) has no per-power branches. A new power should need only a new data file, plus at most one new primitive.
+
+### ADR-007: WebP + packed ORM instead of KTX2 (for now)
+`toktx`/KTX-Software isn't available in the environment, and 1K WebP decodes natively everywhere including iPad Safari. The total texture payload is ≈ 2.6 MB. AO/roughness/metalness are packed into one ORM texture (glTF convention), so moving to KTX2/Basis later only changes the build tool, not the runtime. Planned for the art pass (ROADMAP phase 2).
+
+### ADR-008: Optimized assets committed directly, raw assets git-ignored
+`public/assets` is ≈ 5.5 MB, and the largest file is 1.5 MB. That's small enough for plain git, and it avoids Vercel's opt-in LFS support. `assets-src/` is git-ignored: Poly Haven/ambientCG files can be fetched again by ID, and Quaternius packs are re-downloaded by hand (docs/ASSETS.md). Revisit Git LFS when `public/assets` grows past ~50 MB.
+
+### ADR-009: Character pipeline
+The Quaternius UAL1 mannequin is the base mesh. The build merges the clips we use from UAL1 + UAL2 (same skeleton, matched by bone name). It strips scale tracks and the translation tracks of every bone except root and pelvis, and Meshopt-compresses the result: 23 clips, 1.5 MB. Clip↔state mapping is data (`src/content/characters.ts`). The hero keeps the mannequin's own yellow/purple colors as its placeholder look; training dummies are cool grey so the two never read alike. The procedural rig is the fallback (and `?procedural`).
+Animation: a locomotion crossfade state machine plus an upper-body masked overlay (charge/hold/throw/cast) from `spine_02` up.
+
+### ADR-010: Simulation timing
+Fixed 60 Hz steps (max 5 per frame, frame dt clamped to 100 ms), with render interpolation. A time-scale stack (minimum of active requests, eased in/out) drives slow-mo. Hit-stop freezes the simulation for ≤ 200 ms. Everything gameplay-related runs inside the fixed step; rendering only interpolates.
+
+### ADR-011: Toolchain pins
+Node 22 (`.nvmrc`). TypeScript 6.0, because typescript-eslint 8 doesn't support TS 7 yet. `@playwright/test` is pinned to the version whose Chromium is preinstalled in the cloud image (1.63).
+
+### ADR-012: Placeholder audio
+SFX are synthesized with WebAudio (noise bursts and oscillator sweeps keyed by SFX id). This costs no download and no license work. In the feel pass, the same ids get mapped to CC0 samples (Kenney/Freesound CC0) without changing power data.
