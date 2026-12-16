@@ -19,14 +19,17 @@ async function tap(page: Page, action: string, holdMs = 80): Promise<void> {
 }
 
 test('boots, casts every power, logs FPS', async ({ page }, info) => {
-  // 24 screenshots in a software renderer (no GPU in CI) are slow, WebKit especially.
-  test.setTimeout(600_000);
+  // ~40 screenshots in a software renderer (no GPU in CI) are slow.
+  test.setTimeout(840_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const dir = `e2e/artifacts/${info.project.name}`;
   mkdirSync(dir, { recursive: true });
-  const quality = process.env.QUALITY ?? 'medium';
+  // GPU-less CI renders every frame on the CPU. Since the post-processing pass the desktop
+  // Chromium run at medium no longer fits the budget, so in CI it covers the WebGL2 fallback
+  // and gameplay at low; the iPad WebKit run still covers medium with post-processing.
+  const quality = process.env.QUALITY ?? (process.env.CI && info.project.name === 'desktop-chromium' ? 'low' : 'medium');
   await page.goto(`/?autostart&debug&quality=${quality}`);
   await page.waitForFunction(() => (window as unknown as { __MO__?: Mo }).__MO__?.ready === true, null, { timeout: 90_000 });
   // Textures, HDRI and the glTF hero stream in after the game is playable.
