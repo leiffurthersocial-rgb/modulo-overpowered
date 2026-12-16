@@ -17,7 +17,7 @@ export default {
         { type: 'impulse', direction: [0, 1, 0.3], strength: 15, mode: 'set' },
         { type: 'status_effect', target: 'self', status: 'slamming', duration: 4 },
       ],
-      feedback: { shake: 0.15, vfx: { id: 'dust', at: 'self' }, sfx: 'leap' },
+      feedback: { anim: 'leap', shake: 0.15, vfx: { id: 'dust', at: 'self' }, sfx: 'leap' },
     },
     {
       on: 'apex',
@@ -32,6 +32,7 @@ export default {
         { type: 'area_effect', origin: 'self', radius: 13, force: 18, upward: 9, damage: 40, spin: 6, applies: { status: 'staggered', duration: 1.5 } },
       ],
       feedback: {
+        anim: 'land_heavy',
         shake: 0.85,
         hitStop: 0.09,
         fovKick: -6,

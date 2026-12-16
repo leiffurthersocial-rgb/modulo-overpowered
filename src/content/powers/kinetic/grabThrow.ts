@@ -19,7 +19,7 @@ export default {
       on: 'grab',
       feedback: { shake: 0.2, hitStop: 0.03, vfx: { id: 'dust', at: 'contact', scale: 0.8 }, sfx: 'grab', rumble: { strong: 0.3, weak: 0.2, duration: 0.1 } },
     },
-    { on: 'throw', feedback: { shake: 0.25, fovKick: 4, sfx: 'throw' } },
+    { on: 'throw', feedback: { anim: 'throw', shake: 0.25, fovKick: 4, sfx: 'throw' } },
     {
       on: 'impact',
       once: true,

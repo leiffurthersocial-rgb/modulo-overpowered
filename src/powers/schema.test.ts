@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_LIST, POWERS, powersOf } from '../content/powers';
 import { STATUS_DEFS } from '../content/statuses';
 import { PROP_ARCHETYPES } from '../content/props';
+import { HERO } from '../content/characters';
 
 describe('power library', () => {
   it('loads 4 categories, each with 3 slotted powers, a movement power and a basic attack', () => {
@@ -22,6 +23,13 @@ describe('power library', () => {
       expect(ICON_IDS.has(p.presentation.icon), p.presentation.icon).toBe(true);
     }
     for (const c of CATEGORY_LIST) expect(ICON_IDS.has(c.icon), c.icon).toBe(true);
+  });
+
+  it('animates only with actions the hero has', () => {
+    const used: string[] = [];
+    for (const p of POWERS.values()) for (const st of p.stages) if (st.feedback?.anim) used.push(st.feedback.anim);
+    expect(used.length).toBeGreaterThan(8);
+    for (const a of used) expect(Object.keys(HERO.actions)).toContain(a);
   });
 
   it('uses no movement_mode effect (flight is out this milestone)', () => {

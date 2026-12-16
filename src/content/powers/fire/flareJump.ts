@@ -21,6 +21,7 @@ export default {
         { type: 'zone', origin: 'self', radius: 2.4, duration: 3, tickInterval: 0.5, damage: 3, style: 'fire_ground', applies: { status: 'burning', magnitude: 0.4, duration: 2 } },
       ],
       feedback: {
+        anim: 'leap',
         shake: 0.22,
         fovKick: 6,
         blur: 0.3,

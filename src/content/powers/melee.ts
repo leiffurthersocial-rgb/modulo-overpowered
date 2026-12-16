@@ -34,11 +34,12 @@ export interface MeleeOptions {
 
 export function meleeCombo(o: MeleeOptions): PowerInput {
   // The lunge closes the gap first; the hit lands when the lunge ends (delay = sustain).
+  const COMBO_ANIMS = ['jab', 'cross', 'hook'] as const;
   const lunge = (step: number, strength: number, sustain: number) => ({
     on: 'activate' as const,
     step,
     effects: [{ type: 'impulse' as const, direction: 'forward' as const, strength, mode: 'set' as const, sustain, assist: { range: 7, coneDeg: 80, stop: 1.4 } }],
-    feedback: { sfx: 'swing' },
+    feedback: { sfx: 'swing', anim: COMBO_ANIMS[step] },
   });
   const jab = (step: number, damage: number) => ({
     on: 'activate' as const,
@@ -124,6 +125,6 @@ export function meleeCombo(o: MeleeOptions): PowerInput {
       },
     ],
     maxDuration: 1,
-    presentation: { icon: o.icon, anim: 'cast', stats: { damage: '9 · 10 · ' + String(o.finisherDamage ?? 16) } },
+    presentation: { icon: o.icon, anim: 'none', stats: { damage: '9 · 10 · ' + String(o.finisherDamage ?? 16) } },
   };
 }

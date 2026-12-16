@@ -22,7 +22,7 @@ export default {
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.55 },
         { type: 'zone', origin: 'self', radius: 2.4, duration: 4, tickInterval: 0.4, style: 'frost_field', applies: { status: 'chilled', magnitude: 0.35, duration: 2 } },
       ],
-      feedback: { shake: 0.14, fovKick: 10, blur: 0.45, vfx: { id: 'ice_burst', at: 'self', scale: 0.9 }, decal: { id: 'frost', at: 'self', radius: 2.2, life: 6 }, sfx: 'ice_slide', rumble: { strong: 0.2, weak: 0.4, duration: 0.2 } },
+      feedback: { anim: 'slide', animDuration: 0.6, shake: 0.14, fovKick: 10, blur: 0.45, vfx: { id: 'ice_burst', at: 'self', scale: 0.9 }, decal: { id: 'frost', at: 'self', radius: 2.2, life: 6 }, sfx: 'ice_slide', rumble: { strong: 0.2, weak: 0.4, duration: 0.2 } },
     },
     {
       on: 'contact',

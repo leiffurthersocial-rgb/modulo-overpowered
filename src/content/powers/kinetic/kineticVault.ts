@@ -21,6 +21,7 @@ export default {
         { type: 'area_effect', origin: 'self', radius: 4.2, force: 12, upward: 6, damage: 6, spin: 5 },
       ],
       feedback: {
+        anim: 'leap',
         shake: 0.28,
         fovKick: 5,
         vfx: { id: 'impact_ripple', at: 'self', scale: 0.9 },

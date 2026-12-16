@@ -145,7 +145,7 @@ export class Game {
   private benchSamples: number[] = [];
   private benchDone = false;
   private spawned: Entity[] = [];
-  private throwOverlay = 0;
+  private lastSinceHurt = 0;
   private hdriLoaded = false;
   /** Sandbox toggles. */
   readonly sandbox = { infiniteEnergy: false, noCooldowns: false, slowMo: false, gravityScale: 1 };
@@ -392,8 +392,12 @@ export class Game {
         onFeedback: (fb, inst, at) => this.feedback(fb, inst, at),
         onActivate: (inst) => {
           _ghostColor.set(inst.color);
-          if (inst.def.presentation.anim === 'throw' && !this.grab.holding) this.throwOverlay = 0.35;
-          else if (inst.def.presentation.anim === 'push' || inst.def.presentation.anim === 'cast') this.castOverlay = 0.3;
+          // Default body language per cast style; a stage's feedback.anim (same step) overrides it.
+          const a = inst.def.presentation.anim;
+          if (a === 'throw' && !this.grab.holding) this.rig.playAction('throw');
+          else if (a === 'push') this.rig.playAction('shove');
+          else if (a === 'cast') this.rig.playAction('cast');
+          else if (a === 'charge') this.rig.playAction('cast');
           this.events.emit('powerActivated', inst);
         },
         onDenied: (def, reason) => {
@@ -412,7 +416,6 @@ export class Game {
   }
 
   private aimRef!: { dir: THREE.Vector3; point: THREE.Vector3 };
-  private castOverlay = 0;
 
   /**
    * Ground point under the crosshair for aim-and-release powers: the aim ray's
@@ -441,6 +444,7 @@ export class Game {
     if (fb.shake) this.cam.addTrauma(fb.shake * (0.35 + 0.65 * falloff) * this.settings.cameraShake);
     if (fb.hitStop) this.clock.addHitStop(fb.hitStop);
     if (fb.fovKick) this.cam.kickFov(fb.fovKick);
+    if (fb.anim) this.rig.playAction(fb.anim, fb.animDuration);
     if (fb.vfx) {
       const id = fb.vfx.id;
       let dir: THREE.Vector3 | undefined;
@@ -718,7 +722,8 @@ export class Game {
     // 3. animation
     const alpha = this.clock.alpha;
     _renderPos.lerpVectors(this.player.prevPos, this.player.pos, alpha);
-    this.animate(realDt * (this.paused ? 0 : this.clock.timeScale), simDt);
+    // Animation follows slow-mo and nearly freezes during hit-stop so impacts read.
+    this.animate(realDt * (this.paused ? 0 : this.clock.timeScale) * (this.clock.hitStop > 0 ? 0.1 : 1), simDt);
 
     // 4. camera
     this.cam.update(realDt, this.player, _renderPos);
@@ -810,13 +815,13 @@ export class Game {
     let overlay: Overlay = 'none';
     const held = this.runtime.held;
     const charging = held !== null && (held.phase === 'charging' || held.phase === 'aiming' || held.phase === 'channeling');
-    this.throwOverlay = Math.max(0, this.throwOverlay - dt);
-    this.castOverlay = Math.max(0, this.castOverlay - dt);
-    if (charging) overlay = held.phase === 'channeling' ? 'punch' : 'charge';
+    if (held?.phase === 'channeling') overlay = 'channel';
+    else if (held?.phase === 'aiming') overlay = 'aim';
+    else if (charging) overlay = 'charge';
     else if (this.grab.holding) overlay = 'hold';
-    else if (this.throwOverlay > 0) overlay = 'throw';
-    else if (this.castOverlay > 0) overlay = 'punch';
-    else if (p.aimFacing > 0.3) overlay = 'punch';
+    else if (p.aimFacing > 0.3 && this.rig.action.weight < 0.5) overlay = 'punch';
+    if (p.sinceHurt < this.lastSinceHurt) this.rig.playAction(p.hp < p.maxHp * 0.5 ? 'knockback' : 'hurt');
+    this.lastSinceHurt = p.sinceHurt;
     this.overlay.update(overlay, dt);
     this.rig.root.position.copy(_renderPos);
     const yaw = p.prevYaw + (p.yaw - p.prevYaw) * this.clock.alpha;

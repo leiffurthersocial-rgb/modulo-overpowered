@@ -247,6 +247,10 @@ export const FeedbackSchema = z.object({
   rumble: z.object({ strong: z.number().min(0).max(1), weak: z.number().min(0).max(1), duration: z.number().positive() }).optional(),
   /** Sound hook id (src/audio/sfx.ts). */
   sfx: z.string().optional(),
+  /** Full-body character action (key of the character's `actions`, e.g. jab, leap, slide). */
+  anim: z.string().optional(),
+  /** Override how long the action holds full weight (seconds). */
+  animDuration: z.number().positive().optional(),
 });
 export type Feedback = z.infer<typeof FeedbackSchema>;
 

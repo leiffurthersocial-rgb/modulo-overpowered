@@ -47,6 +47,7 @@ export default {
         },
       ],
       feedback: {
+        anim: 'stomp',
         shake: 0.5,
         hitStop: 0.05,
         fovKick: -4,

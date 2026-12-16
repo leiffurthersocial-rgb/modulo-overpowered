@@ -30,6 +30,7 @@ export default {
         },
       ],
       feedback: {
+        anim: 'stomp',
         shake: 0.35,
         hitStop: 0.05,
         vfx: { id: 'frost_nova', at: 'self', scale: 7 },

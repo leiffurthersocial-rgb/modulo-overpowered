@@ -26,7 +26,7 @@ export default {
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.32 },
         { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 0.35 },
       ],
-      feedback: { shake: 0.2, fovKick: 14, blur: 0.7, vfx: { id: 'dash_burst', at: 'self', scale: 1.2 }, sfx: 'lightning_dash', rumble: { strong: 0.3, weak: 0.5, duration: 0.15 } },
+      feedback: { anim: 'lunge', shake: 0.2, fovKick: 14, blur: 0.7, vfx: { id: 'dash_burst', at: 'self', scale: 1.2 }, sfx: 'lightning_dash', rumble: { strong: 0.3, weak: 0.5, duration: 0.15 } },
     },
     {
       on: 'contact',

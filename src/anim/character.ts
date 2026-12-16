@@ -2,8 +2,8 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { LOCO_STATES, type LocoState, type Overlay } from './stateMachine';
-import type { CharacterDef, ClipBinding } from '../content/characters';
+import { ActionState, LOCO_STATES, type LocoState, type Overlay } from './stateMachine';
+import type { ActionBinding, CharacterDef, ClipBinding } from '../content/characters';
 import type { MaterialLibrary } from '../render/materials';
 import type { ProceduralRig } from './proceduralRig';
 
@@ -22,7 +22,22 @@ export interface CharacterView {
     dt: number,
   ): void;
   handWorld(out: THREE.Vector3): THREE.Vector3;
+  /** Full-body action layer (punches, leaps, slides, hit reactions). */
+  readonly action: ActionState;
+  /** Play a named action from the character's `actions` map; unknown names are ignored. */
+  playAction(name: string, duration?: number): void;
 }
+
+interface ActionSlot {
+  full: THREE.AnimationAction;
+  upper: THREE.AnimationAction | null;
+  binding: ActionBinding;
+  /** Seconds of full weight by default (clip length / rate). */
+  length: number;
+}
+
+/** Below this ground speed actions play full-body even when they allow upper-only. */
+const MOVING_SPEED = 2;
 
 interface Slot {
   action: THREE.AnimationAction;
@@ -43,6 +58,10 @@ export class GltfCharacter implements CharacterView {
   private readonly hand: THREE.Object3D;
   private prevState: LocoState | null = null;
   private prevOverlay: Overlay = 'none';
+  readonly action = new ActionState();
+  private readonly actions = new Map<string, ActionSlot>();
+  private actionSerial = 0;
+  private activeAction: ActionSlot | null = null;
 
   private constructor(model: THREE.Object3D, clips: THREE.AnimationClip[], def: CharacterDef) {
     this.model = model;
@@ -76,7 +95,32 @@ export class GltfCharacter implements CharacterView {
       );
       this.overlays.set(ov, { action: this.prepare(clip, b), binding: b });
     }
+    for (const [name, b] of Object.entries(def.actions)) {
+      const src = byName.get(b.clip);
+      if (!src) {
+        console.warn(`character: missing clip ${b.clip} for action ${name}`);
+        continue;
+      }
+      const once = !b.loop;
+      const full = this.prepare(src.clone(), { ...b, once });
+      const upperAction = b.upperWhenMoving
+        ? this.prepare(
+            new THREE.AnimationClip(`${src.name}__act_upper`, src.duration, src.tracks.filter((t) => upper.has(t.name.split('.')[0]!))),
+            { ...b, once },
+          )
+        : null;
+      this.actions.set(name, { full, upper: upperAction, binding: b, length: b.duration ?? src.duration / (b.rate ?? 1) });
+    }
     this.hand = model.getObjectByName(def.handBone) ?? model;
+  }
+
+  playAction(name: string, duration?: number): void {
+    const slot = this.actions.get(name);
+    if (!slot) return;
+    const b = slot.binding;
+    // Fade out a little before the clip ends so the clamped last pose never holds.
+    const len = duration ?? slot.length - (b.loop ? 0 : (b.fadeOut ?? 0.15) * 0.5);
+    this.action.play(name, Math.max(0.05, len), b.fadeIn, b.fadeOut);
   }
 
   private prepare(clip: THREE.AnimationClip, b: ClipBinding): THREE.AnimationAction {
@@ -143,7 +187,35 @@ export class GltfCharacter implements CharacterView {
     this.prevOverlay = overlay;
     // Mixer averages weights per property: an overlay weight of w/(1-w) gives it a w share
     // of the upper body on top of locomotion weights that sum to 1.
-    const w = Math.min(0.97, overlayWeight);
+    // Action layer: a fresh play() restarts its clips; weight follows ActionState.
+    const act = this.action;
+    act.update(dt);
+    if (act.serial !== this.actionSerial) {
+      this.actionSerial = act.serial;
+      if (this.activeAction) {
+        this.activeAction.full.setEffectiveWeight(0);
+        this.activeAction.upper?.setEffectiveWeight(0);
+      }
+      this.activeAction = act.current ? (this.actions.get(act.current) ?? null) : null;
+      if (this.activeAction) {
+        this.activeAction.full.reset().play();
+        this.activeAction.upper?.reset().play();
+      }
+    }
+    let actW = 0;
+    if (this.activeAction && act.current) {
+      actW = Math.min(0.97, act.weight);
+      const actShare = actW / (1 - actW);
+      const upperOnly = this.activeAction.upper !== null && speed > MOVING_SPEED;
+      this.activeAction.full.setEffectiveWeight(upperOnly ? 0 : actShare);
+      this.activeAction.upper?.setEffectiveWeight(upperOnly ? actShare : 0);
+    } else if (this.activeAction) {
+      this.activeAction.full.setEffectiveWeight(0);
+      this.activeAction.upper?.setEffectiveWeight(0);
+      this.activeAction = null;
+    }
+    // Overlays yield to a playing action.
+    const w = Math.min(0.97, overlayWeight * (1 - actW));
     const share = w / (1 - w);
     for (const [ov, slot] of this.overlays) slot.action.setEffectiveWeight(ov === overlay ? share : 0);
     this.mixer.update(dt);

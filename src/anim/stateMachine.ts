@@ -16,7 +16,7 @@ export const LOCO_STATES = [
 ] as const;
 export type LocoState = (typeof LOCO_STATES)[number];
 
-export const OVERLAYS = ['none', 'charge', 'hold', 'throw', 'punch'] as const;
+export const OVERLAYS = ['none', 'charge', 'hold', 'throw', 'punch', 'channel', 'aim'] as const;
 export type Overlay = (typeof OVERLAYS)[number];
 
 export interface AnimParams {
@@ -119,6 +119,52 @@ export class OverlayState {
     if (this.weight < 0.01 && target === 'none') {
       this.weight = 0;
       this.current = 'none';
+    }
+  }
+}
+
+/**
+ * Full-body action layer (punches, slides, leaps, hit reactions) on top of
+ * locomotion. One action at a time; a new one replaces the old with a short
+ * crossfade. Pure state: the character view turns it into mixer weights.
+ */
+export class ActionState {
+  current: string | null = null;
+  /** Seconds since the current action started. */
+  time = 0;
+  /** Seconds the action holds full weight before fading out. */
+  duration = 0;
+  fadeIn = 0.06;
+  fadeOut = 0.15;
+  weight = 0;
+  /** Incremented on every play() so the view can restart the clip. */
+  serial = 0;
+
+  play(name: string, duration: number, fadeIn = 0.06, fadeOut = 0.15): void {
+    this.current = name;
+    this.time = 0;
+    this.duration = duration;
+    this.fadeIn = fadeIn;
+    this.fadeOut = fadeOut;
+    this.serial++;
+  }
+
+  stop(): void {
+    if (this.current) this.duration = Math.min(this.duration, this.time);
+  }
+
+  update(dt: number): void {
+    if (!this.current) {
+      this.weight = 0;
+      return;
+    }
+    this.time += dt;
+    const fin = Math.min(1, this.time / Math.max(1e-3, this.fadeIn));
+    const out = this.time <= this.duration ? 1 : Math.max(0, 1 - (this.time - this.duration) / Math.max(1e-3, this.fadeOut));
+    this.weight = Math.min(fin, out);
+    if (this.time > this.duration + this.fadeOut) {
+      this.current = null;
+      this.weight = 0;
     }
   }
 }

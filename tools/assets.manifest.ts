@@ -76,5 +76,15 @@ export const CHARACTER = {
     'Hit_Knockback',
     'Slide_Loop',
     'Shield_Dash',
+    // Milestone 2 action layer
+    'Melee_Hook',
+    'Slide_Start',
+    'Slide_Exit',
+    'Sword_Dash',
+    'Shield_OneShot',
+    'Push_Loop',
+    'Pistol_Aim_Neutral',
+    'Spell_Simple_Enter',
+    'Crouch_Idle_Loop',
   ],
 };

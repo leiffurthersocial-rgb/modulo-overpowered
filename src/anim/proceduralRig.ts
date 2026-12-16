@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { LOCO_STATES, type LocoState, type Overlay } from './stateMachine';
+import { ActionState, LOCO_STATES, type LocoState, type Overlay } from './stateMachine';
 import type { MaterialLibrary } from '../render/materials';
 import type { CharacterView } from './character';
 
@@ -214,6 +214,8 @@ const UPPER = [J.spine, J.shoulderL, J.elbowL, J.shoulderR, J.elbowR];
 
 export class ProceduralRig implements CharacterView {
   readonly root = new THREE.Group();
+  /** Procedural rig has no action clips; the state still advances so callers can read it. */
+  readonly action = new ActionState();
   /** Pitches/rolls the whole body (flight pose) around the capsule center. */
   private readonly body = new THREE.Group();
   readonly joints: THREE.Object3D[] = [];
@@ -277,6 +279,10 @@ export class ProceduralRig implements CharacterView {
     add(kneeR, box(0.12, 0.08, 0.24), accent, 0, -0.42, -0.05);
   }
 
+  playAction(name: string, duration = 0.4): void {
+    this.action.play(name, duration);
+  }
+
   handWorld(out: THREE.Vector3): THREE.Vector3 {
     return this.hand.getWorldPosition(out);
   }
@@ -286,6 +292,7 @@ export class ProceduralRig implements CharacterView {
    * `speed` advances the stride phase so feet roughly match ground speed.
    */
   apply(weights: Float32Array, stateTime: number, current: LocoState, overlay: Overlay, overlayWeight: number, overlayTime: number, speed: number, aimPitch: number, dt: number): void {
+    this.action.update(dt);
     this.phase += dt * (speed < 9 ? 1.6 + speed * 0.75 : 2.2 + speed * 0.55);
     accum.fill(0);
     for (let i = 0; i < LOCO_STATES.length; i++) {
