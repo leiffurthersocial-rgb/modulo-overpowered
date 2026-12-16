@@ -1,0 +1,80 @@
+import { StatusDefSchema, type StatusDef } from '../status/schema';
+
+/**
+ * Status effects on world entities (dummies, props). Tuned in the Power Lab (?lab).
+ * Player-only self statuses (afterimage, invulnerable, slamming) live on Player.
+ */
+const RAW = [
+  {
+    id: 'burning',
+    name: 'Burning',
+    description: 'Takes fire damage over time and spreads to flammable objects nearby.',
+    element: 'fire',
+    icon: 'flame',
+    color: '#ff6a1f',
+    maxMagnitude: 2,
+    stacking: 'add',
+    dot: { interval: 0.5, damagePerSecond: 8 },
+    spread: { interval: 0.75, radius: 2.6, chance: 0.35, toTags: ['flammable'], magnitude: 0.6, duration: 4 },
+  },
+  {
+    id: 'shocked',
+    name: 'Shocked',
+    description: 'Stunned. Arcs to nearby metal and wet objects.',
+    element: 'lightning',
+    icon: 'bolt',
+    color: '#7fd4ff',
+    stun: true,
+    knockbackTaken: 1.2,
+    arc: { radius: 4.5, toTags: ['metal', 'wet'], jumps: 2, damage: 8, duration: 0.8 },
+  },
+  {
+    id: 'chilled',
+    name: 'Chilled',
+    description: 'Slowed. Builds up; at full chill the target freezes solid.',
+    element: 'frost',
+    icon: 'snow',
+    color: '#8fe8ff',
+    maxMagnitude: 1,
+    stacking: 'add',
+    decayPerSecond: 0.12,
+    slowPerMagnitude: 0.6,
+    becomes: { at: 1, status: 'frozen', duration: 3.5 },
+  },
+  {
+    id: 'frozen',
+    name: 'Frozen',
+    description: 'Frozen solid in place. A hard physical hit shatters it for bonus damage.',
+    element: 'frost',
+    icon: 'crystal',
+    color: '#bff4ff',
+    stun: true,
+    immobilize: true,
+    knockbackTaken: 0.4,
+  },
+  {
+    id: 'staggered',
+    name: 'Staggered',
+    description: 'Knocked off balance: briefly stunned and easier to knock back.',
+    element: 'kinetic',
+    icon: 'impact',
+    color: '#d6c2ff',
+    stun: true,
+    knockbackTaken: 1.4,
+  },
+  {
+    id: 'wet',
+    name: 'Wet',
+    description: 'Soaked. Conducts lightning further and puts out fire.',
+    element: 'water',
+    icon: 'drop',
+    color: '#4aa3ff',
+  },
+];
+
+export const STATUS_DEFS: ReadonlyMap<string, StatusDef> = new Map(
+  RAW.map((raw) => {
+    const s = StatusDefSchema.parse(raw);
+    return [s.id, s] as const;
+  }),
+);

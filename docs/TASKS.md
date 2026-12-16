@@ -1,4 +1,57 @@
-# Milestone 1: Greybox foundation
+# Milestone 2: Elemental powers, visual pass, console-grade UI
+
+Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
+
+## Part 0: Constraints
+- [ ] Remove Flight from loadout, menus, bindings, HUD, touch, tutorial text (keep `movement_mode` primitive + player flight code)
+- [ ] Level: nothing important reachable only by flying
+- [ ] Reviewer subagents in `.claude/agents/` (code, visual, ux, perf; model: sonnet)
+
+## Part 1: Power system
+- [ ] Data model: Category → Powers (input type, cost, cooldown, cast time, recovery, primitives, status, presentation), Zod-validated
+- [ ] New primitives: `beam`, `chain`, `zone`, `summon_prop`; cone `area_effect`; multi-shot `projectile`; stage `delay`
+- [ ] Input types: tap, hold-to-charge, hold-to-channel, aim-and-release (+ ground preview)
+- [ ] Status system (data): burning, shocked, chilled → frozen, staggered, wet
+- [ ] Interaction table `src/content/interactions.ts` (thaw+steam, wet conducts, shatter, extinguish)
+- [ ] Prop material tags: flammable, metal, wet, breakable (+ explosive)
+- [ ] 12 powers: Fire ×3, Lightning ×3, Frost ×3, Kinetic ×3 + 4 passives
+- [ ] Loadout: primary category (slots 1–3) + secondary power (slot 4); quick-swap (Q / wheel / swipe / bumpers) with 0.3 s transition
+- [ ] Sandbox toggles: infinite energy, no cooldowns, slow-mo
+- [ ] Power Lab (`?lab`): dummies, metal/wet/flammable props, damage + status readout
+- [ ] `docs/ADDING_A_POWER.md` with a worked example
+- [ ] Unit tests: cost/cooldown/status math, every interaction rule, schema test over all power files
+- [ ] Review round(s): code-reviewer (+ ux/perf where relevant)
+
+## Part 2: Visual pass
+- [ ] KTX2 pipeline (toktx), 2K/1K PBR sets per tier: asphalt + markings, paving, concrete, brick/facades, metal, glass, grass/dirt
+- [ ] Triplanar / proper UVs, detail breakup (decals: cracks, puddles, grime)
+- [ ] Golden-hour HDRI + matched sun, cascaded soft shadows per tier, env reflections
+- [ ] Post: tone mapping (chosen), bloom, GTAO, AA, grading, vignette, dash/impact motion blur — per tier
+- [ ] Set dressing: Poly Haven street props (instanced)
+- [ ] Element VFX language (fire / lightning / frost / kinetic), GPU-animated particles, decals, budgeted point lights
+- [ ] Game feel: anticipation/impact/recovery, hit-stop, shake setting, impact flashes
+- [ ] Audio: CC0 SFX per element (cast/travel/impact), mixed with a limiter
+- [ ] Review rounds: visual-reviewer, perf-reviewer
+
+## Part 3: UI/UX
+- [ ] HUD: health + energy, power cluster with radial cooldowns, costs, insufficient-energy state, category accent, target status icons, dynamic crosshair
+- [ ] Powers screen: category tabs, cards with animated icons, stats, equip flow, interactions; touch/mouse/gamepad
+- [ ] Quick-swap radial wheel (hold Tab / long-press / hold Back) with slow-mo
+- [ ] Touch: arc cluster, drag-to-aim with preview, layout editor, safe areas, ≥ 44 pt
+- [ ] Onboarding hints (30 s, dismissible) + context hints
+- [ ] Settings: quality, shake, motion blur, HUD scale, colorblind palette, invert Y, sensitivity, touch layout reset
+- [ ] Typography + motion (150–250 ms, reduced-motion)
+- [ ] Review rounds: ux-reviewer, code-reviewer
+
+## Delivery
+- [ ] Final review: all four reviewers on the whole milestone diff
+- [ ] Unit + Playwright (desktop Chromium, iPad WebKit) green; perf table per tier
+- [ ] Docs: CLAUDE.md, ADDING_A_POWER.md, ROADMAP.md, CREDITS.md, DECISIONS.md
+- [ ] PR with preview URL, before/after screenshots, perf table, reviewer findings (fixed / deferred)
+
+---
+
+# Milestone 1: Greybox foundation (done)
 
 Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 
