@@ -137,11 +137,18 @@ export class GpuParticles {
       // Flames flicker: a fast per-particle wobble breaks up the round silhouette.
       const seed = P0.x.add(P0.z).mul(13.1);
       const wob = sin(c.x.mul(9).add(this.uTime.mul(23)).add(seed)).mul(0.18).add(sin(c.y.mul(7).sub(this.uTime.mul(17)).add(seed)).mul(0.12));
-      const flame = pow(smoothstep(float(1), float(0.05), r.add(wob)), float(1.2));
+      // Flame: a teardrop (wide base, licking tip) with flicker; hot core, cooler rim.
+      const fy = c.y.add(0.12);
+      const tear = length(vec2(c.x.mul(float(1).add(fy.mul(1.6)).max(0.35)), fy.mul(0.78))).mul(2);
+      const flame = pow(smoothstep(float(1), float(0.08), tear.add(wob)), float(1.35));
       const mask = select(shape.lessThan(0.5), soft, select(shape.lessThan(1.5), diamond, select(shape.lessThan(2.5), streak, flame)));
       const fade = smoothstep(float(0), float(0.08), t).mul(float(1).sub(t));
-      const col = mix(CA.xyz, CB.xyz, t);
-      return vec4(col, mask.mul(fade).mul(CB.w));
+      // Fade particles that sit right in front of the lens instead of letting them fill the screen.
+      const camFade = smoothstep(float(0.6), float(2.6), length(pos.sub(this.uCam)));
+      const isFlame = shape.greaterThan(2.5);
+      const heat = select(isFlame, mask.mul(mask).mul(float(1).sub(t.mul(0.7))), float(1).sub(t));
+      const col = select(isFlame, mix(CB.xyz, CA.xyz, heat), mix(CA.xyz, CB.xyz, t));
+      return vec4(col, mask.mul(fade).mul(CB.w).mul(camFade));
     })();
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;

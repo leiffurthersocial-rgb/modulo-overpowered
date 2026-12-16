@@ -40,7 +40,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [ ] Powers screen: category tabs, cards with animated icons, stats, equip flow, interactions; touch/mouse/gamepad
 - [ ] Quick-swap radial wheel (hold Tab / long-press / hold Back) with slow-mo
 - [ ] Touch: arc cluster, drag-to-aim with preview, layout editor, safe areas, ≥ 44 pt
-- [ ] Onboarding hints (30 s, dismissible) + context hints
+- [x] ~~Onboarding hints~~ dropped at the owner's request (not needed)
 - [ ] Settings: quality, shake, motion blur, HUD scale, colorblind palette, invert Y, sensitivity, touch layout reset
 - [ ] Typography + motion (150–250 ms, reduced-motion)
 - [ ] Review rounds: ux-reviewer, code-reviewer
@@ -122,5 +122,5 @@ Next (in order):
 - [ ] e2e smoke: 12 powers, screenshots per element mid-cast and on impact
 - [ ] `docs/ADDING_A_POWER.md`, ADR-014 (GPU particles), audio + font ADRs, CREDITS (Kenney packs, Barlow Condensed, Inter)
 - [ ] Part 2 visual pass (PBR/KTX2, HDRI + sun, post pipeline, set dressing)
-- [ ] Part 3: Powers screen, radial wheel, touch arc cluster + layout editor, onboarding, full settings menu, HUD CSS for the new markup
+- [ ] Part 3: Powers screen, radial wheel, touch arc cluster + layout editor, full settings menu (onboarding dropped), HUD CSS for the new markup
 - [ ] Reviews: code-reviewer + visual-reviewer only (user asked to limit subagent usage)

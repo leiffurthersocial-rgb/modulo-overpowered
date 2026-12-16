@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform, uv, float, vec3, vec4, smoothstep, length, atan, sin, abs, pow, max, select, mix, Fn, fract } from 'three/tsl';
+import { attribute, uniform, uv, float, vec3, vec4, smoothstep, length, atan, sin, abs, pow, max, select, mix, Fn, fract, floor } from 'three/tsl';
 import { GpuParticles, SHAPE, type EmitParams } from './particles';
 import type { DecalId, VfxId, BeamStyle } from './presetIds';
 import type { Zone } from '../systems/zones';
@@ -22,9 +22,10 @@ const E: EmitParams = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size0: 1
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Element palettes for the particle language (linear HDR). */
-const FIRE_A = new THREE.Color(4.2, 2.6, 1.1);
-const FIRE_B = new THREE.Color(1.3, 0.22, 0.04);
-const EMBER_A = new THREE.Color(6, 3.2, 1.0);
+// Fire stays saturated: hot additive values desaturate toward white under AgX.
+const FIRE_A = new THREE.Color(2.6, 1.25, 0.32);
+const FIRE_B = new THREE.Color(0.95, 0.16, 0.02);
+const EMBER_A = new THREE.Color(4, 1.7, 0.35);
 const EMBER_B = new THREE.Color(2.2, 0.5, 0.08);
 const SMOKE_A = new THREE.Color(0.1, 0.09, 0.085);
 const SMOKE_B = new THREE.Color(0.32, 0.31, 0.3);
@@ -324,17 +325,21 @@ class DecalRenderer {
       const blob = smoothstep(edge, edge.mul(0.45), r);
       const spikes = pow(abs(sin(ang.mul(6).add(seed))), float(14)).add(pow(abs(sin(ang.mul(9).add(seed.mul(1.7)))), float(22)));
       const cracks = smoothstep(float(0.55), float(0.95), spikes).mul(smoothstep(float(1), float(0.15), r));
-      const crystal = smoothstep(float(0.4), float(0.9), spikes).mul(smoothstep(float(1), float(0.1), r));
+      // Frost: thin hairline crystals of varied length, not a starburst.
+      const sector = floor(ang.mul(14 / 6.2832).add(seed));
+      const rayLen = fract(sin(sector.mul(12.9898)).mul(43758.5)).mul(0.5).add(0.35);
+      const thin = pow(abs(sin(ang.mul(14).add(seed))), float(60));
+      const crystal = smoothstep(float(0.5), float(0.95), thin).mul(smoothstep(rayLen, rayLen.mul(0.4), r)).mul(0.7);
       const grain = fract(sin(c.x.mul(91.7).add(c.y.mul(47.3))).mul(43758.5));
       const scorchA = blob.mul(0.85).mul(float(0.85).add(grain.mul(0.15)));
-      const frostA = max(blob.mul(0.45), crystal.mul(0.9));
+      const frostA = max(blob.mul(0.3), crystal.mul(0.55));
       const charA = max(blob.mul(0.6), cracks.mul(0.9));
       const crackA = max(blob.mul(0.25), cracks);
       const alpha = select(type.lessThan(0.5), scorchA, select(type.lessThan(1.5), frostA, select(type.lessThan(2.5), charA, crackA)));
       const col = select(
         type.lessThan(0.5),
         vec3(0.03, 0.025, 0.02),
-        select(type.lessThan(1.5), mix(vec3(0.75, 0.92, 1.0), vec3(1.6, 1.9, 2.0), crystal), select(type.lessThan(2.5), vec3(0.04, 0.04, 0.05), vec3(0.08, 0.075, 0.07))),
+        select(type.lessThan(1.5), mix(vec3(0.7, 0.86, 0.95), vec3(0.95, 1.0, 1.05), crystal), select(type.lessThan(2.5), vec3(0.04, 0.04, 0.05), vec3(0.08, 0.075, 0.07))),
       );
       return vec4(col, alpha.mul(I.y));
     })();
@@ -598,9 +603,9 @@ export class VfxSystem {
     _c.set(colorHex);
     if (style === 'lightning') {
       _c.lerp(WHITE, 0.45).multiplyScalar(4);
-      this.beams.add(from, to, style, _c, Math.max(0.1, width), 0.22);
+      this.beams.add(from, to, style, _c, Math.max(0.1, width), 0.34);
       // A thinner, brighter core plus a branch for the jagged read.
-      this.beams.add(from, to, style, _c, Math.max(0.05, width * 0.45), 0.16);
+      this.beams.add(from, to, style, _c, Math.max(0.05, width * 0.45), 0.24);
       _a.copy(from).lerp(to, rnd(0.35, 0.65));
       _b.copy(_a).add(this.randDir(0).multiplyScalar(from.distanceTo(to) * 0.25));
       this.beams.add(_a, _b, style, _c, width * 0.4, 0.12);
@@ -665,12 +670,13 @@ export class VfxSystem {
       case 'flame_cone': {
         // One channel tick of the flamethrower: flame puffs streaming along the aim.
         const d0 = _a.copy(dir ?? _b.set(0, 0, -1));
-        const n = Math.round(14 * this.density);
+        const n = Math.round(22 * this.density);
         for (let i = 0; i < n; i++) {
           const r = this.randDir(0);
           _b.copy(d0).addScaledVector(r, 0.22).normalize();
           const sp = rnd(13, 20);
-          this.put(this.glow, at, _b.x * sp, _b.y * sp, _b.z * sp, rnd(0.32, 0.5), rnd(0.18, 0.3), rnd(1.1, 1.8), 2.6, -5, SHAPE.flame, FIRE_A, FIRE_B);
+          // Low alpha: seen down the stream, many flames overlap and would add up to white.
+          this.put(this.glow, at, _b.x * sp, _b.y * sp, _b.z * sp, rnd(0.32, 0.5), rnd(0.18, 0.28), rnd(1.6, 2.8), 2.6, -5, SHAPE.flame, FIRE_A, FIRE_B, 0.34);
         }
         if (Math.random() < 0.7) {
           _p.copy(d0).multiplyScalar(6).add(at);
@@ -834,7 +840,7 @@ export class VfxSystem {
     for (let i = 0; i < 30 * s; i++) {
       const d = this.randDir(0.25);
       const sp = rnd(3, 9) * s;
-      this.put(this.glow, at, d.x * sp, d.y * sp + 1, d.z * sp, rnd(0.45, 0.8), rnd(0.5, 0.9) * s, rnd(1.3, 2.1) * s, 3.2, -6, SHAPE.flame, FIRE_A, FIRE_B);
+      this.put(this.glow, at, d.x * sp, d.y * sp + 1, d.z * sp, rnd(0.45, 0.8), rnd(0.5, 0.9) * s, rnd(1.3, 2.1) * s, 3.2, -6, SHAPE.flame, FIRE_A, FIRE_B, 0.6);
     }
     this.embers(at, 22 * s, 12 * s);
     this.burst(this.smoke, at, 9 * s, 2.2, 2.2, 0.9 * s, 3.2 * s, 1.6, -1.6, SHAPE.soft, SMOKE_A, SMOKE_B, 0.55, 0.5);
@@ -920,24 +926,26 @@ export class VfxSystem {
     const life = 1 - z.elapsed / fx.duration;
     switch (fx.style) {
       case 'fire_ground': {
-        const n = Math.round(z.radius * z.radius * dt * 12 * this.density * Math.min(1, life * 3));
+        // Many small licking flames rather than a carpet of large blobs.
+        const n = Math.round(z.radius * z.radius * dt * 6 * this.density * Math.min(1, life * 3));
         for (let i = 0; i < n; i++) {
           const th = Math.random() * Math.PI * 2;
           const r = Math.sqrt(Math.random()) * z.radius;
           _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.1, z.center.z + Math.sin(th) * r);
-          this.put(this.glow, _p, rnd(-0.3, 0.3), rnd(0.8, 2), rnd(-0.3, 0.3), rnd(0.4, 0.7), rnd(0.3, 0.5), rnd(0.8, 1.3), 1.5, -3, SHAPE.flame, FIRE_A, FIRE_B, 0.85);
+          this.put(this.glow, _p, rnd(-0.2, 0.2), rnd(1.2, 2.4), rnd(-0.2, 0.2), rnd(0.35, 0.6), rnd(0.22, 0.36), rnd(0.45, 0.7), 1.5, -3, SHAPE.flame, FIRE_A, FIRE_B, 0.8);
+          if (Math.random() < 0.06 * this.density) this.put(this.smoke, _p, 0, rnd(1, 2), 0, rnd(1.2, 1.8), 0.4, 1.6, 1, -1, SHAPE.soft, SMOKE_A, SMOKE_B, 0.25);
           if (Math.random() < 0.12) this.put(this.glow, _p, rnd(-1, 1), rnd(2, 5), rnd(-1, 1), rnd(0.7, 1.3), 0.04, 0.02, 1, 3, SHAPE.streak, EMBER_A, EMBER_B);
         }
         break;
       }
       case 'fire_ring': {
         const circ = Math.PI * 2 * z.current;
-        const n = Math.round(circ * dt * 21 * this.density) + 2;
+        const n = Math.round(circ * dt * 14 * this.density) + 2;
         for (let i = 0; i < n; i++) {
           const th = Math.random() * Math.PI * 2;
           const r = z.current - Math.random() * (fx.ringWidth ?? 1);
           _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.2, z.center.z + Math.sin(th) * r);
-          this.put(this.glow, _p, Math.cos(th) * 3, rnd(2.5, 5), Math.sin(th) * 3, rnd(0.3, 0.5), rnd(0.5, 0.8), rnd(1.4, 2.2), 2, -4, SHAPE.flame, FIRE_A, FIRE_B);
+          this.put(this.glow, _p, Math.cos(th) * 3, rnd(3, 5.5), Math.sin(th) * 3, rnd(0.3, 0.5), rnd(0.35, 0.55), rnd(0.8, 1.2), 2, -4, SHAPE.flame, FIRE_A, FIRE_B, 0.7);
         }
         break;
       }
