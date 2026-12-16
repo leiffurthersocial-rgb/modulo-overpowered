@@ -3,49 +3,56 @@
 Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 
 ## Part 0: Constraints
-- [ ] Remove Flight from loadout, menus, bindings, HUD, touch, tutorial text (keep `movement_mode` primitive + player flight code)
-- [ ] Level: nothing important reachable only by flying
-- [ ] Reviewer subagents in `.claude/agents/` (code, visual, ux, perf; model: sonnet)
+- [x] Flight removed from loadout, menus, bindings, HUD, touch and hints (`movement_mode` primitive + player flight code kept; a test enforces that no power uses it)
+- [x] Level: nothing important reachable only by flying
+- [x] Reviewer subagents in `.claude/agents/` (code, visual, ux, perf; model: sonnet)
 
 ## Part 1: Power system
-- [ ] Data model: Category → Powers (input type, cost, cooldown, cast time, recovery, primitives, status, presentation), Zod-validated
-- [ ] New primitives: `beam`, `chain`, `zone`, `summon_prop`; cone `area_effect`; multi-shot `projectile`; stage `delay`
-- [ ] Input types: tap, hold-to-charge, hold-to-channel, aim-and-release (+ ground preview)
-- [ ] Status system (data): burning, shocked, chilled → frozen, staggered, wet
-- [ ] Interaction table `src/content/interactions.ts` (thaw+steam, wet conducts, shatter, extinguish)
-- [ ] Prop material tags: flammable, metal, wet, breakable (+ explosive)
-- [ ] 12 powers: Fire ×3, Lightning ×3, Frost ×3, Kinetic ×3 + 4 passives
-- [ ] Loadout: primary category (slots 1–3) + secondary power (slot 4); quick-swap (Q / wheel / swipe / bumpers) with 0.3 s transition
-- [ ] Sandbox toggles: infinite energy, no cooldowns, slow-mo
-- [ ] Power Lab (`?lab`): dummies, metal/wet/flammable props, damage + status readout
-- [ ] `docs/ADDING_A_POWER.md` with a worked example
-- [ ] Unit tests: cost/cooldown/status math, every interaction rule, schema test over all power files
-- [ ] Review round(s): code-reviewer (+ ux/perf where relevant)
-
-- [x] Fifth category **Gravity** (beyond the brief): Singularity (black hole that pulls, then implodes), Uplift (charged weightless field), Crush (aimed gravity slam), Zero-G Leap (low-gravity leap, not flight), Graviton Strikes combo; passive Event Horizon; `weightless` status (new generic `gravityScale` status field); Freefall interaction (kinetic hit on weightless: +50%); negative `force` = pull for `area_effect` and `zone`
+- [x] Data model: Category → Powers (input type, cost, cooldown, cast time, recovery, primitives, status, presentation), Zod-validated
+- [x] New primitives: `beam`, `chain`, `zone`, `summon_prop`; cone `area_effect`; multi-shot `projectile`; stage `delay`
+- [x] Input types: tap, hold-to-charge, hold-to-channel, aim-and-release (+ ground preview)
+- [x] Status system (data): burning, shocked, chilled → frozen, staggered, wet, weightless
+- [x] Interaction table `src/content/interactions.ts` (thaw+steam, wet conducts, shatter, extinguish, freefall)
+- [x] Prop material tags: flammable, metal, wet, breakable (+ explosive)
+- [x] Powers: 5 categories × (3 actives + movement power + basic-attack combo) = 25 power files
+- [x] Loadout: primary category (slots 1–3) + secondary power (slot 4); quick-swap (Q / wheel / swipe / bumpers) with 0.3 s transition
+- [x] Sandbox toggles: infinite energy, no cooldowns, slow-mo
+- [x] Power Lab (`?lab`): dummies, metal/wet/flammable props, damage + status readout
+- [x] `docs/ADDING_A_POWER.md` with a worked example
+- [x] Unit tests: cost/cooldown/status math, every interaction rule, schema test over all power files
+- [x] Fifth category **Gravity** (beyond the brief): Singularity, Uplift, Crush, Zero-G Leap, Graviton Strikes; `weightless` status (generic `gravityScale`); Freefall interaction; negative `force` pulls
+- [x] Playtest feedback (owner): Fireball chargeable (tap = quick shot, hold = bigger blast via `damageChargeScale` + feedback `chargeGrow`); passives kept as mechanics but no longer written in the UI
+- [x] Base parkour for every category: wall-run, wall-jump (keeps momentum, coyote grace, same-wall regrab lock) and wall-climb with mantle
+- [ ] Review round: code-reviewer
 
 ## Part 2: Visual pass
-- [ ] KTX2 pipeline (toktx), 2K/1K PBR sets per tier: asphalt + markings, paving, concrete, brick/facades, metal, glass, grass/dirt
-- [ ] Triplanar / proper UVs, detail breakup (decals: cracks, puddles, grime)
-- [ ] Golden-hour HDRI + matched sun, cascaded soft shadows per tier, env reflections
-- [ ] Post: tone mapping (chosen), bloom, GTAO, AA, grading, vignette, dash/impact motion blur — per tier
-- [ ] Set dressing: Poly Haven street props (instanced)
-- [ ] Element VFX language (fire / lightning / frost / kinetic), GPU-animated particles, decals, budgeted point lights
-  - Next (found in high-tier contact sheets, `docs/media/m2` before shots): burning ground fills the screen with big soft blobs when the camera is inside it (add a camera-near fade to `src/vfx/particles.ts`, smaller and sparser `fire_ground` flames); fire reads beige because hot additive colors desaturate under AgX (lower FIRE_A/EMBER_A, teardrop flame mask with a hot core); the frost decal is a full-screen white starburst (thin, shorter, paler crystal lines); lightning bolts vanish before they read (longer afterglow).
+- [~] PBR materials: Poly Haven / ambientCG 1K-2K sets per tier (asphalt + markings, paving, concrete, facades, metal, glass). KTX2 blocked: no `toktx` in the image (ADR-007), so textures ship as compressed WebP/JPG
+- [~] Detail breakup: road paint, curbs and decals present; puddles and grime decals still open
+- [x] Golden-hour HDRI + matched sun, soft shadows per tier, env reflections
+- [x] Post: AgX tone mapping, bloom, GTAO (depth-reconstructed normals), SMAA/FXAA, grade + vignette, radial blur on dash/impact; per tier
+- [x] Set dressing: benches, streetlights, bins, barriers, vehicles (instanced)
+- [x] Element VFX language: teardrop flames + embers, jagged bolts with afterglow, crystalline frost decal, dust and force rings, gravity well; camera-near particle fade
+- [x] Per-element charge-up FX (lightning keeps the orb; fire flames/embers + foot ring; frost shards + mist; gravity spiral + dark core; kinetic pressure) and a subtle idle aura per equipped category
 - [x] Full-body action layer: powers trigger character clips via `feedback.anim` (jab → cross → hook, leap, slide, lunge, stomp, throw, hurt/knockback); casts play upper-body only while running; animation slows with slow-mo and nearly freezes in hit-stop
-- [ ] Game feel: anticipation/impact/recovery, hit-stop, shake setting, impact flashes
-- [ ] Audio: CC0 SFX per element (cast/travel/impact), mixed with a limiter
-- [ ] Review rounds: visual-reviewer, perf-reviewer
+- [x] Carry pose: two-bone arm IK grips the carried prop overhead; Flame Stream channels with a two-handed forward pose
+- [x] Game feel: anticipation/impact/recovery, hit-stop, shake setting, impact flashes
+- [x] Audio: CC0 SFX per element (cast/travel/impact), mixed with a limiter
+- [ ] Review round: visual-reviewer
 
 ## Part 3: UI/UX
-- [ ] HUD: health + energy, power cluster with radial cooldowns, costs, insufficient-energy state, category accent, target status icons, dynamic crosshair
-- [ ] Powers screen: category tabs, cards with animated icons, stats, equip flow, interactions; touch/mouse/gamepad
-- [ ] Quick-swap radial wheel (hold Tab / long-press / hold Back) with slow-mo
-- [ ] Touch: arc cluster, drag-to-aim with preview, layout editor, safe areas, ≥ 44 pt
+- [x] HUD: health + energy, numbered power cluster (1-4, MOVE, ATK) with radial cooldowns, insufficient-energy state, category accent, dynamic crosshair. Per owner feedback: no energy costs, no cast-name popup, no passive text, no status icons over targets
+- [x] Powers screen: category tabs, power cards, stats, equip flow, interactions
+- [ ] Quick-swap radial wheel UI (hold Tab / long-press badge / hold View) with slow-mo: input is bound, the wheel itself is not built yet
+- [~] Touch: arc cluster, drag-to-aim, safe areas, ≥ 44 pt done; layout editor open
 - [x] ~~Onboarding hints~~ dropped at the owner's request (not needed)
-- [ ] Settings: quality, shake, motion blur, HUD scale, colorblind palette, invert Y, sensitivity, touch layout reset
-- [ ] Typography + motion (150–250 ms, reduced-motion)
-- [ ] Review rounds: ux-reviewer, code-reviewer
+- [x] Settings: quality, shake, motion blur, HUD scale, colorblind palette, invert Y, sensitivity, touch layout reset, Debug section (overlay + FPS counter; settings v4)
+- [x] Typography + motion (150–250 ms, reduced-motion)
+- [ ] Review round: ux-reviewer (deprioritised: the owner asked to limit subagent use to the code and visual reviewers)
+
+## Fixed from playtesting
+- [x] Walking snags: velocity was zeroed whenever Rapier's controller returned a degenerate zero step on flat ground. Now only wall normals clip velocity, and such steps are retried horizontally (scripted probe: dips on 60/104 paths → 19/104, all of them real obstacles)
+- [x] Grabbed props floated overhead while the hands held nothing (arm IK)
+- [x] Flame Stream had no visible pose; Inferno Ring's charge was a plain orange ball
 
 ## Delivery
 - [ ] Final review: all four reviewers on the whole milestone diff
@@ -106,23 +113,3 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - Flight camera framing at top speed still keeps the hero small.
 - Slam dust puffs read a little "balloon"-like; swap for soft sprites in the art pass.
 
-### M2 status (checkpoint, commit 8c575c5)
-Done (typecheck, lint, 35 unit tests and build pass; all 12 powers cast in all 4 categories with no console errors, 58 draw calls at medium):
-- [x] Category/power data model, 12 power files, statuses, interaction table
-- [x] Primitives beam, chain, zone, summon_prop; CombatSystem + ZoneSystem wired into the fixed step
-- [x] Loadout: primary category (slots 1–3) + secondary slot 4, quick-swap Q / mouse wheel / bumpers, 0.3 s swap lock
-- [x] Flight removed from bindings, HUD, touch, menus and start-screen hints (`movement_mode` primitive kept, test enforces no power uses it)
-- [x] GPU particles, beams, decals, budgeted point lights; per-element VFX presets
-- [x] Kenney CC0 sound bank (`src/content/audio.ts`, MP3 via `assets:build`), limiter + voice caps
-- [x] Settings v3 (camera shake, motion blur, HUD scale, colorblind, touch layout, onboarded)
-- [x] HUD rewrite: health/energy, power cluster with cooldown sweep / cost / no-energy state, status markers, interaction callouts, flash
-
-Next (in order):
-- [ ] Unit tests: status math, each interaction rule, combat with a stub world, runtime input types
-- [ ] Power Lab (`?lab`) level + damage/status readout panel
-- [ ] Level: remove flight-only rooftop details in `testBlock.ts`
-- [ ] e2e smoke: 12 powers, screenshots per element mid-cast and on impact
-- [ ] `docs/ADDING_A_POWER.md`, ADR-014 (GPU particles), audio + font ADRs, CREDITS (Kenney packs, Barlow Condensed, Inter)
-- [ ] Part 2 visual pass (PBR/KTX2, HDRI + sun, post pipeline, set dressing)
-- [ ] Part 3: Powers screen, radial wheel, touch arc cluster + layout editor, full settings menu (onboarding dropped), HUD CSS for the new markup
-- [ ] Reviews: code-reviewer + visual-reviewer only (user asked to limit subagent usage)
