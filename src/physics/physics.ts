@@ -106,10 +106,10 @@ export class Physics {
     mass: number,
     pos: { x: number; y: number; z: number },
     quat: { x: number; y: number; z: number; w: number },
-    opts: { dummy?: boolean; friction?: number; restitution?: number; angularDamping?: number } = {},
+    opts: { dummy?: boolean; friction?: number; restitution?: number; angularDamping?: number; fixed?: boolean } = {},
   ): { body: RigidBody; collider: Collider } {
     const R = this.R;
-    const bodyDesc = R.RigidBodyDesc.dynamic()
+    const bodyDesc = (opts.fixed ? R.RigidBodyDesc.fixed() : R.RigidBodyDesc.dynamic())
       .setTranslation(pos.x, pos.y, pos.z)
       .setRotation(quat)
       .setCcdEnabled(true)

@@ -13,6 +13,10 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _hit: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 const _overlap: Entity[] = [];
+const _z = new THREE.Vector3(0, 0, 1);
+const _dir = new THREE.Vector3();
+
+export type ProjectileShape = EffectOf<'projectile'>['shape'];
 
 interface Proj {
   active: boolean;
@@ -24,12 +28,13 @@ interface Proj {
   gravity: number;
   life: number;
   color: THREE.Color;
+  shape: ProjectileShape;
 }
 
 export interface ProjectileCallbacks {
   onImpact(inst: PowerInstance, point: THREE.Vector3): void;
   onExpire(inst: PowerInstance): void;
-  onTrail(pos: THREE.Vector3, color: THREE.Color, radius: number): void;
+  onTrail(pos: THREE.Vector3, vel: THREE.Vector3, color: THREE.Color, radius: number, shape: ProjectileShape): void;
 }
 
 /** Pooled projectiles, swept with raycasts each fixed step, drawn as one instanced mesh. */
@@ -45,7 +50,8 @@ export class ProjectileSystem {
   ) {
     const mat = new THREE.MeshBasicNodeMaterial({ color: 0xffffff });
     mat.toneMapped = false;
-    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), mat, MAX);
+    // Low-poly icosahedron: round enough for orbs, faceted like a crystal when stretched into a shard.
+    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, MAX);
     this.mesh.frustumCulled = false;
     this.mesh.count = MAX;
     this.mesh.name = 'projectiles';
@@ -60,6 +66,7 @@ export class ProjectileSystem {
         gravity: 0,
         life: 0,
         color: new THREE.Color(),
+        shape: 'orb',
       });
       this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
       this.mesh.setColorAt(i, new THREE.Color(1, 1, 1));
@@ -88,18 +95,30 @@ export class ProjectileSystem {
     p.radius = fx.radius * lerpCharge(inst.charge, fx.radiusChargeScale);
     p.gravity = fx.gravity;
     p.life = fx.lifetime;
-    p.color.set(fx.color).multiplyScalar(2.5); // HDR for bloom
+    p.shape = fx.shape;
+    p.color.set(fx.color ?? inst.color).multiplyScalar(fx.shape === 'shard' ? 1.6 : 2.5); // HDR for bloom
     this.mesh.setColorAt(i, p.color);
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 
-  private finish(p: Proj, hit: boolean): void {
+  /** Ends all projectiles (level reset). */
+  clear(): void {
+    for (const p of this.pool) {
+      if (!p.active) continue;
+      p.active = false;
+      if (p.inst) p.inst.pending--;
+      p.inst = null;
+    }
+  }
+
+  private finish(p: Proj, hit: boolean, entity: Entity | -1): void {
     p.active = false;
     const inst = p.inst!;
     p.inst = null;
     inst.pending--;
     if (hit) {
       inst.impactPoint.copy(p.pos);
+      inst.impactEntity = entity;
       this.cb.onImpact(inst, p.pos);
     } else {
       this.cb.onExpire(inst);
@@ -119,18 +138,18 @@ export class ProjectileSystem {
         const dz = p.vel.z / speed;
         if (this.physics.raycast(p.pos.x, p.pos.y, p.pos.z, dx, dy, dz, step + p.radius, GROUPS.queryAim, _hit, this.player.body)) {
           p.pos.set(_hit.x - dx * p.radius * 0.5, _hit.y - dy * p.radius * 0.5, _hit.z - dz * p.radius * 0.5);
-          this.finish(p, true);
+          this.finish(p, true, _hit.entity);
           continue;
         }
       }
       p.pos.addScaledVector(p.vel, dt);
       if (this.physics.overlapSphere(p.pos.x, p.pos.y, p.pos.z, p.radius, GROUPS.queryBodies, _overlap) > 0) {
-        this.finish(p, true);
+        this.finish(p, true, _overlap[0]!);
         continue;
       }
-      this.cb.onTrail(p.pos, p.color, p.radius);
+      this.cb.onTrail(p.pos, p.vel, p.color, p.radius, p.shape);
       p.life -= dt;
-      if (p.life <= 0) this.finish(p, false);
+      if (p.life <= 0) this.finish(p, false, -1);
     }
   }
 
@@ -139,7 +158,14 @@ export class ProjectileSystem {
       const p = this.pool[i]!;
       if (p.active) {
         _p.lerpVectors(p.prev, p.pos, alpha);
-        _s.setScalar(p.radius);
+        if (p.shape === 'shard') {
+          // Crystal shard: stretched along its flight direction.
+          _q.setFromUnitVectors(_z, _dir.copy(p.vel).normalize());
+          _s.set(p.radius * 0.7, p.radius * 0.7, p.radius * 3.6);
+        } else {
+          _q.identity();
+          _s.setScalar(p.shape === 'fireball' ? p.radius * 1.25 : p.radius);
+        }
         _m.compose(_p, _q, _s);
       } else {
         _m.makeScale(0, 0, 0);

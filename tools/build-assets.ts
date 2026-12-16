@@ -8,8 +8,11 @@
  *
  * Usage: npm run assets:build
  */
-import { mkdir, copyFile, writeFile, access } from 'node:fs/promises';
+import { mkdir, copyFile, writeFile, access, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { sampleFamilies } from '../src/content/audio';
 import sharp from 'sharp';
 import { NodeIO, Node, type Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -165,6 +168,53 @@ async function buildCharacter(): Promise<BuiltCharacter | null> {
   return { url: `assets/characters/${CHARACTER.key}.glb`, clips, height: maxY - minY };
 }
 
+/** All files under a directory (recursive). */
+async function walk(dir: string): Promise<string[]> {
+  if (!(await exists(dir))) return [];
+  const out: string[] = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...(await walk(p)));
+    else out.push(p);
+  }
+  return out;
+}
+
+/**
+ * Kenney CC0 sample families referenced by src/content/audio.ts → mono MP3
+ * (decodes everywhere, Safari included). Needs the system `ffmpeg`; skipped
+ * with a warning without it (the game falls back to synth layers).
+ */
+async function buildAudio(): Promise<Record<string, string[]>> {
+  const run = promisify(execFile);
+  try {
+    await run('ffmpeg', ['-version']);
+  } catch {
+    console.warn('! ffmpeg not found: skipping audio');
+    return {};
+  }
+  const files = (await walk(join(SRC, 'kenney'))).filter((f) => f.endsWith('.ogg'));
+  const out: Record<string, string[]> = {};
+  await mkdir(join(OUT, 'audio'), { recursive: true });
+  for (const fam of sampleFamilies()) {
+    const re = new RegExp(`/${fam}_(\\d{3})\\.ogg$`);
+    // Three variants are enough for variety; keeps the streamed download small.
+    const variants = files.filter((f) => re.test(f)).sort().slice(0, 3);
+    if (variants.length === 0) {
+      console.warn(`! missing sample family ${fam}`);
+      continue;
+    }
+    out[fam] = [];
+    for (const [i, src] of variants.entries()) {
+      const name = `${fam}_${i}.mp3`;
+      await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '44100', '-codec:a', 'libmp3lame', '-b:a', '80k', join(OUT, 'audio', name)]);
+      out[fam].push(`assets/audio/${name}`);
+    }
+    console.log(`✓ audio ${fam} (${variants.length})`);
+  }
+  return out;
+}
+
 async function main(): Promise<void> {
   await mkdir(OUT, { recursive: true });
   const materials: BuiltMaterial[] = [];
@@ -187,7 +237,8 @@ async function main(): Promise<void> {
   const character = await buildCharacter();
   const characters: Record<string, BuiltCharacter> = {};
   if (character) characters[CHARACTER.key] = character;
-  const manifest = { version: 1, materials, hdris, characters };
+  const audio = await buildAudio();
+  const manifest = { version: 1, materials, hdris, characters, audio };
   await writeFile(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log('wrote public/assets/manifest.json');
 }

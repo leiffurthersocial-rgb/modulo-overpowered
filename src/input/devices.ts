@@ -29,6 +29,18 @@ export class KeyboardMouseDevice {
     window.addEventListener('mouseup', this.onMouse);
     window.addEventListener('mousemove', this.onMouseMove);
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Mouse wheel cycles the primary category (quick-swap).
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.enabled || Math.abs(e.deltaY) < 4) return;
+        const a = e.deltaY > 0 ? 'swap_next' : 'swap_prev';
+        this.state.setButton(a, InputSource.Mouse, true);
+        this.state.setButton(a, InputSource.Mouse, false);
+        e.preventDefault();
+      },
+      { passive: false },
+    );
     document.addEventListener('pointerlockchange', () => {
       this.pointerLocked = document.pointerLockElement === canvas;
     });
@@ -49,7 +61,7 @@ export class KeyboardMouseDevice {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const down = e.type === 'keydown';
     const action = KEY_BINDINGS[e.code];
-    if (action === 'sandbox_menu' || action === 'debug' || action === 'pause') {
+    if (action === 'sandbox_menu' || action === 'debug' || action === 'pause' || action === 'wheel') {
       // Meta actions work even while menus are open.
       if (down && !e.repeat) this.state.setButton(action, InputSource.Keyboard, true);
       if (!down) this.state.setButton(action, InputSource.Keyboard, false);
@@ -124,6 +136,14 @@ export class GamepadDevice {
     });
   }
 
+  /** Dual-rumble feedback where supported (Chrome; Safari ignores it). */
+  rumble(strong: number, weak: number, seconds: number): void {
+    if (!this.connected || !navigator.getGamepads) return;
+    const pad = navigator.getGamepads().find((p) => p && p.mapping === 'standard');
+    const act = (pad as (Gamepad & { vibrationActuator?: { playEffect?(t: string, p: object): Promise<unknown> } }) | undefined)?.vibrationActuator;
+    act?.playEffect?.('dual-rumble', { duration: seconds * 1000, strongMagnitude: strong, weakMagnitude: weak })?.catch(() => undefined);
+  }
+
   update(dt: number): void {
     if (!this.connected || !navigator.getGamepads) return;
     const pad = navigator.getGamepads().find((p) => p && p.mapping === 'standard') ?? navigator.getGamepads()[0];
@@ -141,7 +161,7 @@ export class GamepadDevice {
       const btn = pad.buttons[idx];
       const down = !!btn && (btn.pressed || btn.value > 0.5);
       if (down !== (this.prev[idx] ?? false)) {
-        const meta = action === 'pause' || action === 'sandbox_menu';
+        const meta = action === 'pause' || action === 'sandbox_menu' || action === 'wheel';
         if (this.enabled || meta || !down) this.state.setButton(action, InputSource.Gamepad, down);
         this.prev[idx] = down;
       }

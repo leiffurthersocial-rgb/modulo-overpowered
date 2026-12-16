@@ -120,11 +120,23 @@ export class LevelBuilder {
       friction: a.friction,
       restitution: a.restitution,
       angularDamping: a.dummy ? 1.5 : 0.3,
+      fixed: a.body === 'fixed',
     });
     this.world.body.add(e, { body, collider, mass: a.mass });
     this.world.visual.add(e, { parts, settled: false });
     this.world.prop.add(e, { archetype: a, homePos: pos.clone(), homeQuat: quat.clone(), fromLevel });
     if (a.dummy) this.world.dummy.add(e, { hp: 100, maxHp: 100, stun: 0, flash: 0, displaced: 0 });
+    this.world.status.add(e, {
+      set: new Map(),
+      tags: new Set(a.tags),
+      locked: false,
+      grace: 0,
+      prevSpeed: 0,
+      fxAcc: Math.random() * 0.1,
+      detonation: null,
+      detonateIn: 0,
+    });
+    if (a.breakable) this.world.breakable.add(e, { hp: a.breakable.hp, maxHp: a.breakable.hp, broken: false });
     return e;
   }
 

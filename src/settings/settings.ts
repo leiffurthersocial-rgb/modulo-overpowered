@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const QUALITY_TIERS = ['low', 'medium', 'high', 'ultra'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
 
-export const SETTINGS_VERSION = 2;
+export const SETTINGS_VERSION = 3;
 const KEY = 'modulo-overpowered:settings';
 
 export const SettingsSchema = z.object({
@@ -15,9 +15,20 @@ export const SettingsSchema = z.object({
   /** Touch control scale (0.8–1.4). */
   touchScale: z.number().min(0.7).max(1.5).default(1),
   fov: z.number().min(55).max(100).default(70),
-  loadout: z
-    .object({ slots: z.array(z.string().nullable()).length(4), movement: z.string().nullable() })
-    .optional(),
+  /** Primary category + the secondary power in slot 4. */
+  loadout: z.object({ primary: z.string(), secondary: z.string(), secondaryPower: z.string() }).optional(),
+  /** Camera shake multiplier (0 = off). */
+  cameraShake: z.number().min(0).max(1).default(1),
+  /** Radial motion blur on dashes and big impacts. */
+  motionBlur: z.boolean().default(true),
+  /** HUD scale multiplier. */
+  hudScale: z.number().min(0.8).max(1.4).default(1),
+  /** Colorblind-safe element palette (elements also differ by icon shape). */
+  colorblind: z.boolean().default(false),
+  /** First-launch hints were shown (or dismissed). */
+  onboarded: z.boolean().default(false),
+  /** Touch layout overrides per control id: offset (px) and scale. */
+  touchLayout: z.record(z.string(), z.object({ dx: z.number(), dy: z.number(), scale: z.number().min(0.6).max(1.8) })).default({}),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -34,6 +45,11 @@ export function migrate(raw: unknown): Settings {
     if (typeof obj.mouseSensitivity === 'number') obj.sensitivity = obj.mouseSensitivity / 0.0022;
     delete obj.mouseSensitivity;
     obj.version = 2;
+  }
+  // v2 stored 4 free slots + a movement slot (flight). v3 uses categories; the old loadout is dropped.
+  if (obj.version === 2) {
+    delete obj.loadout;
+    obj.version = 3;
   }
   const parsed = SettingsSchema.safeParse(obj);
   return parsed.success ? parsed.data : defaultSettings();

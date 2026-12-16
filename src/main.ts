@@ -7,6 +7,7 @@ import { Menus } from './ui/menus';
 import { TouchControls } from './ui/touchControls';
 import { QUALITY_TIERS, type QualityTier } from './settings/settings';
 import { InputSource } from './input/actions';
+import { setColorblind } from './ui/theme';
 
 const params = new URLSearchParams(location.search);
 const qParam = params.get('quality');
@@ -52,7 +53,9 @@ async function boot(): Promise<void> {
 
   const touch = new TouchControls(uiRoot, game);
   touch.setScale(game.settings.touchScale);
-  const hud = new Hud(uiRoot, game, () => menus.toggle('sandbox'), () => menus.toggle('pause'));
+  const hud = new Hud(uiRoot, game, { powers: () => menus.toggle('sandbox'), sandbox: () => menus.toggle('sandbox'), pause: () => menus.toggle('pause') });
+  hud.setScale(game.settings.hudScale);
+  setColorblind(game.settings.colorblind);
   const debug = new DebugOverlay(uiRoot, game);
   const menus = new Menus(
     uiRoot,
@@ -90,6 +93,7 @@ async function boot(): Promise<void> {
       else menus.show('pause');
     }
     if (input.takePress('sandbox_menu')) menus.toggle('sandbox');
+    if (input.takePress('wheel')) menus.toggle('sandbox');
     hud.update(dt);
     debug.update(dt);
     touch.update();
@@ -133,7 +137,8 @@ async function boot(): Promise<void> {
       tier: game.tier,
       bodies: game.physics.world.bodies.len(),
       particles: game.vfx.particleCount,
-      player: { pos: game.player.pos.toArray(), mode: game.player.mode, grounded: game.player.grounded },
+      player: { pos: game.player.pos.toArray(), hp: game.player.hp, grounded: game.player.grounded },
+      category: game.loadout.primary.id,
       energy: game.loadout.energy,
       hdri: game.hdriReady,
       character: game.characterSource,
@@ -154,18 +159,17 @@ async function boot(): Promise<void> {
         ? html`<div class="controls-hint">
             <b>Left thumb</b><span>Move (push fully to sprint)</span>
             <b>Right side drag</b><span>Look</span>
-            <b>Buttons</b><span>Powers, jump, fly</span>
+            <b>Buttons</b><span>Powers and jump</span>
+            <b>Swap button</b><span>Next element category</span>
             <b>3-finger tap</b><span>Debug overlay</span>
           </div>`
         : html`<div class="controls-hint">
             <b>WASD / Mouse</b><span>Move / look</span>
-            <b>Space / C</b><span>Jump (fly up) / fly down</span>
-            <b>Shift</b><span>Sprint / flight boost</span>
-            <b>LMB (hold)</b><span>Energy Blast</span>
-            <b>RMB or G</b><span>Grab / throw</span>
-            <b>Q / E</b><span>Ground Slam / Speed Dash</span>
-            <b>F</b><span>Toggle flight</span>
-            <b>Tab / Esc / \`</b><span>Sandbox / pause / debug</span>
+            <b>Space / Shift</b><span>Jump / sprint</span>
+            <b>LMB / RMB / E / R</b><span>Powers 1–4</span>
+            <b>Q / mouse wheel</b><span>Swap element category</span>
+            <b>G</b><span>Grab / throw (when equipped)</span>
+            <b>B / Esc / \`</b><span>Sandbox / pause / debug</span>
           </div>`}
     </div>`,
     screenRoot,

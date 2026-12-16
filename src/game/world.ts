@@ -4,6 +4,8 @@ import type { RigidBody, Collider } from '../physics/physics';
 import type { InstancePool } from '../render/instancing';
 import type { PropArchetype } from '../content/schema';
 import type { PowerInstance } from '../powers/runtime';
+import type { StatusSet } from '../status/statusMath';
+import type { InteractionRule } from '../status/schema';
 
 /** Interpolated transform: prev/cur are fixed-step states; render lerps by clock.alpha. */
 export interface Transform {
@@ -29,6 +31,8 @@ export interface Visual {
   parts: VisualPart[];
   /** Set once rendered while asleep, so sleeping props skip matrix uploads. */
   settled: boolean;
+  /** A status tint is applied (reset to white once it ends). */
+  tinted?: boolean;
 }
 
 export interface Prop {
@@ -45,6 +49,34 @@ export interface Dummy {
   flash: number;
   /** Seconds spent displaced from home (triggers auto-reset). */
   displaced: number;
+}
+
+/** Status effects + material tags. Every prop has one (props can burn, freeze, get wet). */
+export interface StatusComp {
+  set: StatusSet;
+  /** Material tags from the archetype (flammable, metal, wet, explosive…). */
+  tags: ReadonlySet<string>;
+  /** Physics currently locked by `immobilize` (frozen). */
+  locked: boolean;
+  /** Seconds during which velocity spikes don't count as a shattering impact. */
+  grace: number;
+  prevSpeed: number;
+  /** VFX cadence accumulator (embers, sparks, frost mist). */
+  fxAcc: number;
+  /** Pending detonation (burning explosive barrels). */
+  detonation: NonNullable<InteractionRule['effects']['detonate']> | null;
+  detonateIn: number;
+}
+
+export interface Breakable {
+  hp: number;
+  maxHp: number;
+  broken: boolean;
+}
+
+/** Temporary props (ice walls): removed when ttl runs out. */
+export interface Summon {
+  ttl: number;
 }
 
 export interface Thrown {
@@ -68,6 +100,9 @@ export class GameWorld {
   readonly prop = this.entities.register(new ComponentStore<Prop>());
   readonly dummy = this.entities.register(new ComponentStore<Dummy>());
   readonly thrown = this.entities.register(new ComponentStore<Thrown>());
+  readonly status = this.entities.register(new ComponentStore<StatusComp>());
+  readonly breakable = this.entities.register(new ComponentStore<Breakable>());
+  readonly summon = this.entities.register(new ComponentStore<Summon>());
   /** Entity currently held by grab_throw (at most one). */
   held: Entity | -1 = -1;
 }

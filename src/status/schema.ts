@@ -26,6 +26,9 @@ export const StatusDefSchema = z.object({
   /** Icon id (src/ui/icons.ts). */
   icon: z.string(),
   color: hex,
+  /** Body tint while active (multiplied into the instance color); `flicker` animates it (fire, shock). */
+  tint: hex.optional(),
+  flicker: z.boolean().default(false),
   /** Magnitude cap. */
   maxMagnitude: z.number().positive().default(1),
   /** 'add' accumulates magnitude (chill), 'max' keeps the stronger application. */

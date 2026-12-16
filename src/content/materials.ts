@@ -23,6 +23,12 @@ const RAW: MaterialDef[] = [
   { key: 'rubber', color: '#1b1b1d', roughness: 0.9, metalness: 0 },
   // Training dummies are cool grey so the yellow hero always reads as "the player".
   { key: 'dummy', color: '#a7b0bc', roughness: 0.7, metalness: 0, grid: { lineColor: '#3b4350', cell: 0.25, major: 4 } },
+  { key: 'dummyWet', color: '#5f8fc4', roughness: 0.15, metalness: 0, grid: { lineColor: '#21384f', cell: 0.25, major: 4 } },
+  { key: 'dummyMetal', color: '#9aa1aa', roughness: 0.35, metalness: 0.9 },
+  { key: 'barrelExplosive', color: '#c22a1f', roughness: 0.45, metalness: 0.5, textureSet: 'paintedMetal' },
+  { key: 'hazardStripe', color: '#ffc21a', roughness: 0.5, metalness: 0.3, emissive: '#ff9d00', emissiveIntensity: 0.15 },
+  { key: 'waterTank', color: '#3f7fb8', roughness: 0.4, metalness: 0.6, textureSet: 'paintedMetal' },
+  { key: 'ice', color: '#bfeaff', roughness: 0.08, metalness: 0.1, emissive: '#5fd0ff', emissiveIntensity: 0.35 },
   { key: 'dummyBase', color: '#2a2d33', roughness: 0.6, metalness: 0.3 },
   // Quaternius UAL mannequin's own colors (yellow body, purple joints), kept as the placeholder hero look.
   { key: 'player', color: '#e8a63a', roughness: 0.5, metalness: 0.05 },

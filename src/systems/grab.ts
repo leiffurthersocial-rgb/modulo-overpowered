@@ -26,6 +26,8 @@ export class GrabSystem {
     private readonly player: Player,
     private readonly aim: { point: THREE.Vector3; dir: THREE.Vector3 },
     private readonly aimEntity: () => number,
+    /** Kinetic passive: thrown objects fly faster and hit harder. */
+    private readonly passive: () => { thrownDamage?: number; thrownSpeed?: number } = () => ({}),
   ) {}
 
   get holding(): boolean {
@@ -53,6 +55,8 @@ export class GrabSystem {
       const b = this.world.body.get(e);
       const t = this.world.transform.get(e);
       if (!prop || !b || !t || !prop.archetype.grabbable || b.mass > fx.maxMass) continue;
+      // Frozen bodies are stuck to the ground: shatter them instead.
+      if (this.world.status.get(e)?.locked) continue;
       _v.copy(t.pos).sub(p.pos);
       _v.y = 0;
       const dist = _v.length();
@@ -95,7 +99,9 @@ export class GrabSystem {
     if (_v.lengthSq() < 1) _v.copy(this.aim.dir);
     _v.normalize();
     const massFactor = Math.min(1, Math.max(0.45, Math.sqrt(300 / b.mass)));
-    const speed = this.throwSpeed * massFactor;
+    const mods = this.passive();
+    const speed = this.throwSpeed * massFactor * (mods.thrownSpeed ?? 1);
+    inst.damageMul = mods.thrownDamage ?? 1;
     b.body.setLinvel({ x: _v.x * speed, y: _v.y * speed + 2, z: _v.z * speed }, true);
     b.body.setAngvel({ x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 }, true);
     inst.source = e;

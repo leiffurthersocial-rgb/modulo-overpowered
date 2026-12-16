@@ -24,6 +24,8 @@ export interface AssetManifest {
   materials: { key: string; color: string; normal: string; orm: string; tileSize: number; hasMetalness: boolean }[];
   hdris: Record<string, string>;
   characters?: Record<string, { url: string; clips: string[]; height: number }>;
+  /** Sample family → variant URLs (src/content/audio.ts). */
+  audio?: Record<string, string[]>;
 }
 
 

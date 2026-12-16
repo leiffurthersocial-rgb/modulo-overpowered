@@ -7,6 +7,8 @@ import { StatusDefSchema, type StatusDef } from '../status/schema';
 const RAW = [
   {
     id: 'burning',
+    tint: '#ffb27a',
+    flicker: true,
     name: 'Burning',
     description: 'Takes fire damage over time and spreads to flammable objects nearby.',
     element: 'fire',
@@ -19,6 +21,8 @@ const RAW = [
   },
   {
     id: 'shocked',
+    tint: '#cfefff',
+    flicker: true,
     name: 'Shocked',
     description: 'Stunned. Arcs to nearby metal and wet objects.',
     element: 'lightning',
@@ -30,6 +34,7 @@ const RAW = [
   },
   {
     id: 'chilled',
+    tint: '#c4ecff',
     name: 'Chilled',
     description: 'Slowed. Builds up; at full chill the target freezes solid.',
     element: 'frost',
@@ -43,6 +48,7 @@ const RAW = [
   },
   {
     id: 'frozen',
+    tint: '#9fe6ff',
     name: 'Frozen',
     description: 'Frozen solid in place. A hard physical hit shatters it for bonus damage.',
     element: 'frost',
@@ -54,6 +60,7 @@ const RAW = [
   },
   {
     id: 'staggered',
+    tint: '#e6dcff',
     name: 'Staggered',
     description: 'Knocked off balance: briefly stunned and easier to knock back.',
     element: 'kinetic',
@@ -64,6 +71,7 @@ const RAW = [
   },
   {
     id: 'wet',
+    tint: '#9cc4ee',
     name: 'Wet',
     description: 'Soaked. Conducts lightning further and puts out fire.',
     element: 'water',

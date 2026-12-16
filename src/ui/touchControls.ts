@@ -2,6 +2,7 @@ import { html, render } from 'lit-html';
 import type { Game } from '../game/Game';
 import { InputSource, type ButtonAction } from '../input/actions';
 import { icon } from './icons';
+import { powerUiColor } from './theme';
 
 const TOUCH_LOOK_SCALE = 2.4; // touch drags need more gain than mice
 
@@ -22,9 +23,7 @@ const BUTTONS: Btn[] = [
   { action: 'power2', right: 84, bottom: 86, size: 70, slot: 1 },
   { action: 'power3', right: 10, bottom: 104, size: 70, slot: 2 },
   { action: 'power4', right: 176, bottom: 6, size: 62, slot: 3 },
-  { action: 'fly_toggle', right: 176, bottom: 84, size: 56, slot: 4 },
-  { action: 'descend', right: 10, bottom: 190, size: 56, label: 'Down' },
-  { action: 'sprint', right: 92, bottom: 172, size: 56, label: 'Boost' },
+  { action: 'swap_next', right: 176, bottom: 84, size: 56, label: 'Swap' },
 ];
 
 /**
@@ -94,16 +93,16 @@ export class TouchControls {
         <div class="stick" style="opacity:0.5"><div class="knob"></div></div>
         <div class="tbtns">
           ${BUTTONS.map((b) => {
-            const def = b.slot === undefined ? null : b.slot === 4 ? l.movement : l.slots[b.slot];
+            const def = b.slot === undefined ? null : l.slots[b.slot];
             if (b.slot !== undefined && !def) return '';
             return html`<button
               class="tbtn"
               data-action=${b.action}
-              style="right:calc(${b.right}px * var(--touch));bottom:calc(${b.bottom}px * var(--touch));--s:${b.size}px;${def ? `border-color:${def.color}` : ''}"
+              style="right:calc(${b.right}px * var(--touch));bottom:calc(${b.bottom}px * var(--touch));--s:${b.size}px;${def ? `border-color:${powerUiColor(def)}` : ''}"
               @pointerdown=${(e: PointerEvent) => this.btnDown(e, b.action)}
               aria-label=${def?.name ?? b.label ?? b.action}
             >
-              ${def ? icon(def.icon, def.color) : b.label}
+              ${def ? icon(def.presentation.icon, powerUiColor(def)) : b.label}
               ${def ? html`<div class="cd"></div>` : ''}
             </button>`;
           })}
@@ -161,7 +160,7 @@ export class TouchControls {
       const k = mag < dead ? 0 : (mag - dead) / (1 - dead) / Math.max(mag, 1e-6);
       this.game.input.setMove(InputSource.Touch, nx * k, ny * k);
       // Push the stick all the way to sprint.
-      this.game.input.setButton('sprint', InputSource.Touch, mag > 0.97 && this.game.player.mode !== 'flight');
+      this.game.input.setButton('sprint', InputSource.Touch, mag > 0.97);
       return;
     }
     const lp = this.lookPointers.get(e.pointerId);
@@ -199,7 +198,7 @@ export class TouchControls {
     if (this.renderedVersion !== l.version) this.rebuild();
     for (const el of this.btnEls) {
       const a = el.dataset.action;
-      const slot = a === 'fly_toggle' ? l.movement : a?.startsWith('power') ? l.slots[Number(a.slice(5)) - 1] : null;
+      const slot = a?.startsWith('power') ? l.slots[Number(a.slice(5)) - 1] : null;
       if (slot) el.style.setProperty('--cd', l.cooldownFraction(slot).toFixed(3));
     }
   }

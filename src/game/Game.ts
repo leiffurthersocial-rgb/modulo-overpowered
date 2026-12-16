@@ -15,14 +15,21 @@ import { LevelBuilder } from './level';
 import { Player } from './player';
 import { OverShoulderCamera } from './camera';
 import { TEST_BLOCK } from '../content/levels/testBlock';
-import { POWERS, DEFAULT_LOADOUT } from '../content/powers';
-import { Loadout } from '../powers/loadout';
+import { CATEGORIES, DEFAULT_LOADOUT, LIBRARY, powerColor, powerElement } from '../content/powers';
+import { STATUS_DEFS } from '../content/statuses';
+import { INTERACTIONS } from '../content/interactions';
+import { Loadout, type DenyReason } from '../powers/loadout';
+import type { CategoryDef } from '../powers/schema';
+import { CombatSystem } from '../combat/combat';
+import { ZoneSystem } from '../systems/zones';
+import { GROUPS, type RayHit } from '../physics/physics';
+import type { InteractionRule } from '../status/schema';
 import { PowerRuntime, type PowerInstance } from '../powers/runtime';
 import type { AbilityServices } from '../powers/primitives';
 import type { Feedback, PowerDef } from '../powers/schema';
 import { ProjectileSystem } from '../systems/projectiles';
 import { GrabSystem } from '../systems/grab';
-import { damageDummy, renderBodies, resetToHome, syncBodies, updateDummies } from '../systems/bodies';
+import { renderBodies, resetToHome, syncBodies, updateDummies } from '../systems/bodies';
 import { VfxSystem } from '../vfx/vfx';
 import { ProceduralRig } from '../anim/proceduralRig';
 import { Afterimages, GltfCharacter, type CharacterView } from '../anim/character';
@@ -42,8 +49,19 @@ export interface GameOptions {
 
 export interface GameEvents {
   powerActivated: PowerInstance;
-  powerDenied: { def: PowerDef; reason: string };
+  powerDenied: { def: PowerDef; reason: Exclude<DenyReason, null> };
   loadoutChanged: void;
+  /** Primary category swapped (quick-swap, wheel or Powers screen). */
+  categoryChanged: CategoryDef;
+  /** Damage dealt to a world entity (Power Lab readout, hit markers). */
+  damage: { entity: Entity; amount: number; element: string; at: THREE.Vector3 };
+  /** An elemental interaction fired (HUD callout + Lab log). */
+  interaction: { rule: InteractionRule; entity: Entity };
+  /** Status applied / expired on an entity (Lab log). */
+  status: { entity: Entity; text: string };
+  /** Screen-space flash: strength 0..1, CSS color. */
+  flash: { strength: number; color: string };
+  playerHit: number;
   qualityChanged: QualityTier;
   toast: string;
 }
@@ -51,6 +69,11 @@ export interface GameEvents {
 const _renderPos = new THREE.Vector3();
 const _v = new THREE.Vector3();
 const _sunOffset = new THREE.Vector3();
+const _g = new THREE.Vector3();
+const _fbAt = new THREE.Vector3();
+const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
+/** Seconds between status ambience bursts per entity. */
+const STATUS_FX_INTERVAL = 0.07;
 const AFTERIMAGE_COLOR = new THREE.Color('#c56bff');
 
 /** Frame-time samples kept for the debug graph and perf logs. */
@@ -81,7 +104,7 @@ export class Game {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1200);
   readonly stats = new FrameStats();
-  readonly loadout = new Loadout();
+  loadout!: Loadout;
   readonly settings: Settings;
   readonly look: LookSettings;
   renderer!: THREE.WebGPURenderer;
@@ -95,6 +118,8 @@ export class Game {
   vfx!: VfxSystem;
   projectiles!: ProjectileSystem;
   grab!: GrabSystem;
+  combat!: CombatSystem;
+  zones!: ZoneSystem;
   /** Active character (procedural fallback until the glTF hero streams in). */
   rig!: CharacterView;
   characterSource: 'procedural' | 'gltf' = 'procedural';
@@ -123,7 +148,13 @@ export class Game {
   private throwOverlay = 0;
   private hdriLoaded = false;
   /** Sandbox toggles. */
-  readonly sandbox = { infiniteEnergy: false, slowMo: false, gravityScale: 1 };
+  readonly sandbox = { infiniteEnergy: false, noCooldowns: false, slowMo: false, gravityScale: 1 };
+  /** Radial blur strength requested by feedback (post pipeline reads + decays it). */
+  blurAmount = 0;
+  /** Broken spawned/summoned props, destroyed after the fixed steps. */
+  private readonly pendingDestroy: Entity[] = [];
+  /** Seconds the wheel action has been held (UI: tap = Powers screen, hold = wheel). */
+  wheelHeld = 0;
   ready = false;
   lastRenderMs = 0;
   /** UI hook, called each frame after input is sampled. */
@@ -170,6 +201,7 @@ export class Game {
     this.scene.add(this.rig.root);
     this.afterimages = new Afterimages(this.scene, this.rig.root);
     this.vfx = new VfxSystem(this.scene);
+    this.vfx.groundAt = (x, y, z) => (physics.raycast(x, y + 0.5, z, 0, -1, 0, 30, GROUPS.queryStatic, _ray) ? _ray.y : y - 30);
 
     onProgress(0.6, 'Loading powers');
     this.setupPowers();
@@ -208,6 +240,7 @@ export class Game {
       void this.materials.streamTextures(manifest, this.opts.baseUrl);
       const hdri = manifest.hdris[TEST_BLOCK.hdri];
       if (hdri) void this.loadHdri(this.opts.baseUrl + hdri);
+      this.sfx.setSamples(this.opts.baseUrl, manifest.audio);
       const hero = manifest.characters?.[HERO.key];
       if (hero && !this.opts.proceduralCharacter) void this.loadCharacter(this.opts.baseUrl + hero.url);
     }
@@ -266,60 +299,163 @@ export class Game {
   }
 
   private setupPowers(): void {
-    const saved = this.settings.loadout ?? DEFAULT_LOADOUT;
-    saved.slots.forEach((id, i) => {
-      const def = id ? POWERS.get(id) : undefined;
-      if (def && def.kind === 'active') this.loadout.setSlot(i, def);
-    });
-    const mv = saved.movement ? POWERS.get(saved.movement) : undefined;
-    this.loadout.setMovement(mv && mv.kind === 'movement' ? mv : null);
-
+    this.loadout = new Loadout(LIBRARY, this.settings.loadout ?? DEFAULT_LOADOUT);
     const aim = { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() };
-    this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity);
+    this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity, () => this.loadout.passive);
+    this.combat = new CombatSystem(this.world, this.physics, this.player, STATUS_DEFS, INTERACTIONS, () => this.loadout.passive, {
+      onDamage: (entity, amount, element, at) => this.events.emit('damage', { entity, amount, element, at }),
+      onInteraction: (rule, entity, at) => {
+        const v = rule.effects.vfx;
+        if (v?.id === 'steam') this.vfx.steam(at, v.radius, v.duration);
+        else if (v) this.vfx.play(v.id as never, at, undefined, v.radius / 2);
+        if (rule.id === 'shatter') {
+          this.cam.addTrauma(0.25);
+          this.clock.addHitStop(0.05);
+          this.sfx.play('shatter', at.distanceTo(this.player.pos));
+        } else if (v?.id === 'steam') this.sfx.play('steam', at.distanceTo(this.player.pos));
+        this.events.emit('interaction', { rule, entity });
+      },
+      onStatus: (entity, ev) => {
+        if (ev.type === 'applied') this.events.emit('status', { entity, text: `+${ev.status}` });
+        else if (ev.type === 'expired') this.events.emit('status', { entity, text: `-${ev.status}` });
+        else if (ev.type === 'transformed') this.events.emit('status', { entity, text: `${ev.from} → ${ev.to}` });
+      },
+      onArc: (from, to) => this.vfx.beam(from, to, 'lightning', '#bfe6ff', 0.06),
+      onBreak: (entity, at, debris) => {
+        this.vfx.breakApart(at, debris);
+        this.sfx.play(debris === 'ice' ? 'shatter' : debris === 'metal' ? 'break_metal' : 'break_wood', at.distanceTo(this.player.pos));
+        if (this.world.summon.has(entity) || this.spawned.includes(entity)) this.pendingDestroy.push(entity);
+      },
+      onExplode: (at, radius) => {
+        this.vfx.explosion(at, radius);
+        this.vfx.light(at, '#ff9a3c', 60, radius * 2.5, 0.5);
+        this.vfx.decal('scorch', at, radius * 0.6, 10);
+        const d = at.distanceTo(this.player.pos);
+        this.cam.addTrauma(0.6 * Math.max(0.2, 1 - d / 40) * this.settings.cameraShake);
+        this.clock.addHitStop(0.06);
+        this.blurAmount = Math.max(this.blurAmount, 0.5);
+        this.sfx.play('explosion', d);
+        this.gamepad.rumble(0.8, 0.6, 0.3);
+      },
+      onPlayerHit: (amount) => {
+        this.cam.addTrauma(0.3 * this.settings.cameraShake);
+        this.events.emit('playerHit', amount);
+      },
+    });
+    this.zones = new ZoneSystem(this.physics, this.world, this.combat);
+
     const svc: AbilityServices = {
       physics: this.physics,
       world: this.world,
       player: this.player,
       clock: this.clock,
+      combat: this.combat,
       aim,
       handPosition: (out) => this.rig.handWorld(out),
+      groundTarget: (range, out) => this.groundTarget(range, out),
       spawnProjectile: (inst, fx, origin, dir) => this.projectiles.spawn(inst, fx, origin, dir),
       grab: (inst, fx, rt) => this.grab.execute(inst, fx, rt),
-      damage: (e, amount, stun) => damageDummy(this.world, e, amount, stun),
+      spawnZone: (inst, fx, center) => this.zones.spawn(inst, fx, center),
+      summon: (_inst, fx, at, yaw) => {
+        const e = this.level.spawnProp(fx.archetype, at, (yaw * 180) / Math.PI, false);
+        if (e !== -1) this.world.summon.add(e, { ttl: fx.lifetime });
+        return e;
+      },
+      beam: (from, to, style, color, width) => this.vfx.beam(from, to, style, color, width),
       input: { moveDir: (out) => this.player.moveDirection(this.input, out) },
     };
-    this.runtime = new PowerRuntime(this.loadout, svc, {
-      onFeedback: (fb, inst, at) => this.feedback(fb, inst, at),
-      onActivate: (inst) => {
-        if (inst.def.icon === 'strength' && !this.grab.holding) this.throwOverlay = 0.35;
-        this.events.emit('powerActivated', inst);
+    this.runtime = new PowerRuntime(
+      this.loadout,
+      svc,
+      {
+        onFeedback: (fb, inst, at) => this.feedback(fb, inst, at),
+        onActivate: (inst) => {
+          if (inst.def.presentation.anim === 'throw' && !this.grab.holding) this.throwOverlay = 0.35;
+          else if (inst.def.presentation.anim === 'push' || inst.def.presentation.anim === 'cast') this.castOverlay = 0.3;
+          this.events.emit('powerActivated', inst);
+        },
+        onDenied: (def, reason) => {
+          this.sfx.play('deny');
+          this.events.emit('powerDenied', { def, reason });
+        },
       },
-      onDenied: (def, reason) => {
-        this.sfx.play('deny');
-        this.events.emit('powerDenied', { def, reason });
-      },
-    });
+      (def) => ({ element: powerElement(def), color: powerColor(def) }),
+    );
     this.projectiles = new ProjectileSystem(this.scene, this.physics, this.player, {
       onImpact: (inst) => this.runtime.trigger(inst, 'impact'),
       onExpire: (inst) => this.runtime.end(inst),
-      onTrail: (pos, color, radius) => this.vfx.trail(pos, color, radius),
+      onTrail: (pos, vel, color, radius, shape) => this.vfx.trail(pos, vel, color, radius, shape),
     });
     this.aimRef = aim;
   }
 
   private aimRef!: { dir: THREE.Vector3; point: THREE.Vector3 };
+  private castOverlay = 0;
 
-  private feedback(fb: Feedback, _inst: PowerInstance, at: THREE.Vector3): void {
+  /**
+   * Ground point under the crosshair for aim-and-release powers: the aim ray's
+   * hit, clamped to `range` horizontally (min 3 m), then dropped onto the ground.
+   */
+  private groundTarget(range: number, out: THREE.Vector3): THREE.Vector3 {
+    const p = this.player.pos;
+    const c = this.camera.position;
+    const d = this.aimRef.dir;
+    if (this.physics.raycast(c.x, c.y, c.z, d.x, d.y, d.z, range + 30, GROUPS.queryStatic, _ray)) out.set(_ray.x, _ray.y, _ray.z);
+    else out.copy(c).addScaledVector(d, range);
+    _g.set(out.x - p.x, 0, out.z - p.z);
+    const h = _g.length();
+    if (h < 1e-3) _g.set(-Math.sin(this.player.viewYaw), 0, -Math.cos(this.player.viewYaw));
+    else _g.divideScalar(h);
+    const dist = Math.min(range, Math.max(3, h));
+    out.set(p.x + _g.x * dist, Math.max(out.y, p.y - 0.9) + 0.5, p.z + _g.z * dist);
+    if (this.physics.raycast(out.x, out.y + 4, out.z, 0, -1, 0, 40, GROUPS.queryStatic, _ray)) out.y = _ray.y;
+    else out.y = p.y - 0.9;
+    return out;
+  }
+
+  private feedback(fb: Feedback, inst: PowerInstance, at: THREE.Vector3): void {
     const dist = at.distanceTo(this.player.pos);
     const falloff = Math.max(0, 1 - dist / 60);
-    if (fb.shake) this.cam.addTrauma(fb.shake * (0.35 + 0.65 * falloff));
+    if (fb.shake) this.cam.addTrauma(fb.shake * (0.35 + 0.65 * falloff) * this.settings.cameraShake);
     if (fb.hitStop) this.clock.addHitStop(fb.hitStop);
     if (fb.fovKick) this.cam.kickFov(fb.fovKick);
     if (fb.vfx) {
-      if (fb.vfx.id === 'dash_burst') _v.copy(this.player.override.vel).normalize();
-      this.vfx.play(fb.vfx.id, at, fb.vfx.color, fb.vfx.scale, fb.vfx.id === 'dash_burst' ? _v : undefined);
+      const id = fb.vfx.id;
+      let dir: THREE.Vector3 | undefined;
+      if (id === 'dash_burst' || id === 'static_trail') dir = _v.copy(this.player.override.vel).normalize();
+      else if (id === 'flame_cone' || id === 'force_wave' || id === 'fire_muzzle' || id === 'ice_muzzle' || id === 'muzzle') dir = _v.copy(this.aimRef.dir);
+      this.vfx.play(id, at, fb.vfx.color ?? inst.color, fb.vfx.scale, dir);
     }
+    if (fb.decal) this.vfx.decal(fb.decal.id, this.runtime.atFor(fb.decal.at, inst, _fbAt), fb.decal.radius, fb.decal.life);
+    if (fb.light) this.vfx.light(this.runtime.atFor(fb.light.at, inst, _fbAt), inst.color, fb.light.intensity, fb.light.radius, fb.light.duration);
+    if (fb.flash) this.events.emit('flash', { strength: fb.flash * (0.4 + 0.6 * falloff), color: inst.color });
+    if (fb.blur && this.settings.motionBlur) this.blurAmount = Math.max(this.blurAmount, fb.blur);
+    if (fb.rumble) this.gamepad.rumble(fb.rumble.strong, fb.rumble.weak, fb.rumble.duration);
     if (fb.sfx) this.sfx.play(fb.sfx, dist);
+  }
+
+  /** Quick-swap the primary category (Q / wheel / bumpers / swipe). */
+  swapCategory(dir: 1 | -1): void {
+    if (this.grab.holding) return;
+    this.runtime.cancelHeld();
+    const c = this.loadout.cycle(dir);
+    this.onCategoryChanged(c);
+  }
+
+  /** Set the primary category directly (wheel, Powers screen). */
+  setCategory(id: string): void {
+    const c = CATEGORIES.get(id);
+    if (!c || c.id === this.loadout.primary.id || this.grab.holding) return;
+    this.runtime.cancelHeld();
+    this.loadout.setPrimary(id);
+    this.onCategoryChanged(c);
+  }
+
+  private onCategoryChanged(c: CategoryDef): void {
+    this.sfx.play('swap');
+    this.player.speedMul = this.loadout.passive.moveSpeed ?? 1;
+    this.saveLoadout();
+    this.events.emit('categoryChanged', c);
   }
 
   // ---------------------------------------------------------------- settings
@@ -334,7 +470,7 @@ export class Game {
       this.sun.shadow.map = null;
     }
     this.sun.shadow.radius = c.shadowRadius;
-    this.vfx.setBudget(c.particlesGlow, c.particlesDust);
+    this.vfx.setBudget(c.particlesGlow, c.particlesDust, c.vfxLights, c.vfxDensity);
     this.vfx.windStrength = c.windLines ? 1 : 0;
     this.materials.anisotropy = c.anisotropy;
     if (c.bloom && !this.pipeline) {
@@ -359,10 +495,7 @@ export class Game {
   }
 
   saveLoadout(): void {
-    this.settings.loadout = {
-      slots: this.loadout.slots.map((s) => s?.id ?? null),
-      movement: this.loadout.movement?.id ?? null,
-    };
+    this.settings.loadout = this.loadout.toSaved();
     saveSettings(this.settings);
     this.events.emit('loadoutChanged', undefined);
   }
@@ -419,11 +552,21 @@ export class Game {
   resetLevel(): void {
     this.grab.release();
     this.runtime.cancelAll();
+    this.projectiles.clear();
+    this.zones.clear();
+    this.vfx.clear();
     this.player.setMovementMode('ground', null);
     for (const e of this.spawned) this.destroyProp(e);
+    for (const e of [...this.world.summon.entities]) this.destroyProp(e);
     this.spawned = [];
+    this.pendingDestroy.length = 0;
     this.world.entities.flush();
-    for (const e of this.world.prop.entities) resetToHome(this.world, e);
+    for (const e of this.world.prop.entities) {
+      this.combat.restore(e);
+      resetToHome(this.world, e);
+    }
+    for (const e of this.world.status.entities) this.combat.restore(e);
+    this.player.hp = this.player.maxHp;
     for (const d of this.world.dummy.data) {
       d.hp = d.maxHp;
       d.stun = 0;
@@ -442,6 +585,8 @@ export class Game {
     if (v) for (const p of v.parts) p.pool.release(p.slot);
     this.world.thrown.remove(e);
     if (this.world.held === e) this.world.held = -1;
+    const i = this.spawned.indexOf(e);
+    if (i >= 0) this.spawned.splice(i, 1);
     this.world.entities.destroy(e);
   }
 
@@ -459,6 +604,12 @@ export class Game {
   setInfiniteEnergy(on: boolean): void {
     this.sandbox.infiniteEnergy = on;
     this.loadout.infiniteEnergy = on;
+  }
+
+  setNoCooldowns(on: boolean): void {
+    this.sandbox.noCooldowns = on;
+    this.loadout.noCooldowns = on;
+    if (on) this.loadout.clearCooldowns();
   }
 
   /** Scripted input for automated tests. */
@@ -492,18 +643,25 @@ export class Game {
     // 2. fixed-step simulation: abilities → player/physics → post-physics systems
     const steps = this.paused ? 0 : this.clock.advance(realDt);
     for (let i = 0; i < steps; i++) {
+      if (this.input.wasPressed('swap_next')) this.swapCategory(1);
+      if (this.input.wasPressed('swap_prev')) this.swapCategory(-1);
       this.runtime.fixedUpdate(FIXED_DT, this.input);
+      this.player.speedMul = this.loadout.passive.moveSpeed ?? 1;
       this.player.fixedUpdate(FIXED_DT, this.input, this.loadout);
       this.projectiles.fixedUpdate(FIXED_DT);
       this.physics.step();
       syncBodies(this.world, TEST_BLOCK.killY);
       this.grab.fixedUpdate(FIXED_DT, this.runtime);
+      this.combat.fixedUpdate(FIXED_DT);
+      this.zones.fixedUpdate(FIXED_DT);
       updateDummies(this.world, FIXED_DT);
+      this.tickSummons(FIXED_DT);
       this.loadout.tick(FIXED_DT);
       if (this.player.events.landed > 0) this.onLanded(this.player.events.landed);
       if (this.player.pos.y < TEST_BLOCK.killY) this.player.teleport(this.player.spawn, this.player.spawnYaw);
       this.input.consumeEdges();
     }
+    while (this.pendingDestroy.length > 0) this.destroyProp(this.pendingDestroy.pop()!);
     this.world.entities.flush();
     const simDt = this.paused ? 0 : steps > 0 ? steps * FIXED_DT : 0;
 
@@ -518,10 +676,14 @@ export class Game {
     this.aimRef.point.copy(this.cam.aimPoint);
 
     // 5. render
-    renderBodies(this.world, alpha);
+    renderBodies(this.world, alpha, simDt);
     this.level.instances.flush();
     this.projectiles.render(alpha);
-    this.vfx.update(simDt, realDt, this.camera.position, this.player.velocity);
+    this.zones.render(this.vfx, simDt);
+    this.statusFx(simDt);
+    this.updateAimPreview(realDt);
+    this.vfx.update(simDt, realDt, this.camera, this.player.velocity);
+    this.blurAmount = Math.max(0, this.blurAmount - realDt * 3);
     this.afterimages.update(simDt);
     this.followShadow(_renderPos);
     const t0 = performance.now();
@@ -532,11 +694,47 @@ export class Game {
     this.lastTriangles = this.renderer.info.render.triangles;
   }
 
+  private tickSummons(dt: number): void {
+    for (const e of this.world.summon.entities) {
+      const s = this.world.summon.get(e)!;
+      s.ttl -= dt;
+      if (s.ttl <= 0 && !this.pendingDestroy.includes(e)) {
+        const t = this.world.transform.get(e);
+        if (t) this.vfx.breakApart(t.pos, 'ice');
+        this.pendingDestroy.push(e);
+      }
+    }
+  }
+
+  /** Ambient particles on burning / shocked / frozen / wet entities (sim time, so hit-stop freezes them). */
+  private statusFx(simDt: number): void {
+    if (simDt <= 0) return;
+    for (const e of this.world.status.entities) {
+      const sc = this.world.status.get(e)!;
+      if (sc.set.size === 0 && !sc.tags.has('wet')) continue;
+      sc.fxAcc -= simDt;
+      if (sc.fxAcc > 0) continue;
+      sc.fxAcc += STATUS_FX_INTERVAL;
+      const t = this.world.transform.get(e);
+      if (!t || this.world.breakable.get(e)?.broken) continue;
+      for (const st of sc.set.values()) this.vfx.statusFx(st.id, t.pos, st.magnitude);
+      if (sc.tags.has('wet') && !sc.set.has('wet') && this.world.dummy.has(e)) this.vfx.statusFx('wet', t.pos, 0.5);
+    }
+  }
+
+  /** Ground / wall preview while an aim-and-release power is held. */
+  private updateAimPreview(dt: number): void {
+    const h = this.runtime.held;
+    if (h && h.phase === 'aiming') this.vfx.setAim(h.def.aim.shape, h.targetPoint, h.def.aim.radius, h.targetYaw, h.color, dt);
+    else this.vfx.setAim(null, _v, 0, 0, '#ffffff', dt);
+  }
+
   private onLanded(speed: number): void {
     this.sinceLanded = 0;
     this.landImpact = speed;
     if (speed > 12) {
-      this.cam.addTrauma(Math.min(0.5, (speed - 12) * 0.025));
+      this.sfx.play('land');
+      this.cam.addTrauma(Math.min(0.5, (speed - 12) * 0.025) * this.settings.cameraShake);
       _v.copy(this.player.pos).setY(this.player.pos.y - 0.85);
       this.vfx.play('dust', _v, undefined, Math.min(2, speed / 14));
     }
@@ -560,11 +758,14 @@ export class Game {
     if (params.flying) params.speed = v.length();
     this.blend.update(selectState(params), dt);
     let overlay: Overlay = 'none';
-    const charging = this.runtime.charging.some((c) => c !== null);
+    const held = this.runtime.held;
+    const charging = held !== null && (held.phase === 'charging' || held.phase === 'aiming' || held.phase === 'channeling');
     this.throwOverlay = Math.max(0, this.throwOverlay - dt);
-    if (charging) overlay = 'charge';
+    this.castOverlay = Math.max(0, this.castOverlay - dt);
+    if (charging) overlay = held.phase === 'channeling' ? 'punch' : 'charge';
     else if (this.grab.holding) overlay = 'hold';
     else if (this.throwOverlay > 0) overlay = 'throw';
+    else if (this.castOverlay > 0) overlay = 'punch';
     else if (p.aimFacing > 0.3) overlay = 'punch';
     this.overlay.update(overlay, dt);
     this.rig.root.position.copy(_renderPos);
@@ -574,9 +775,8 @@ export class Game {
     this.rig.root.updateMatrixWorld(true);
 
     // Charge orb on the hand.
-    const ch = this.runtime.charging.find((c) => c !== null);
     this.rig.handWorld(_v);
-    this.vfx.setCharge(ch ? ch.charge : -1, _v, dt);
+    this.vfx.setCharge(held?.phase === 'charging' ? held.charge : -1, _v, dt, held?.color);
 
     // Afterimages while the status is active.
     if (p.hasStatus('afterimage')) {

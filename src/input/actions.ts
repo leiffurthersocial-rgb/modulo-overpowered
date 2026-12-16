@@ -12,8 +12,13 @@ export const BUTTON_ACTIONS = [
   'power2',
   'power3',
   'power4',
+  /** Kept for the movement_mode primitive (flight returns in a later milestone); unbound for now. */
   'fly_toggle',
   'grab',
+  'swap_next',
+  'swap_prev',
+  /** Tap: Powers screen. Hold: quick-swap wheel. */
+  'wheel',
   'pause',
   'sandbox_menu',
   'debug',

@@ -83,5 +83,146 @@
       ],
       "height": 1.8287165346555412
     }
+  },
+  "audio": {
+    "click": [
+      "assets/audio/click_0.mp3",
+      "assets/audio/click_1.mp3",
+      "assets/audio/click_2.mp3"
+    ],
+    "close": [
+      "assets/audio/close_0.mp3",
+      "assets/audio/close_1.mp3",
+      "assets/audio/close_2.mp3"
+    ],
+    "confirmation": [
+      "assets/audio/confirmation_0.mp3",
+      "assets/audio/confirmation_1.mp3",
+      "assets/audio/confirmation_2.mp3"
+    ],
+    "error": [
+      "assets/audio/error_0.mp3",
+      "assets/audio/error_1.mp3",
+      "assets/audio/error_2.mp3"
+    ],
+    "explosionCrunch": [
+      "assets/audio/explosionCrunch_0.mp3",
+      "assets/audio/explosionCrunch_1.mp3",
+      "assets/audio/explosionCrunch_2.mp3"
+    ],
+    "forceField": [
+      "assets/audio/forceField_0.mp3",
+      "assets/audio/forceField_1.mp3",
+      "assets/audio/forceField_2.mp3"
+    ],
+    "impactGlass_heavy": [
+      "assets/audio/impactGlass_heavy_0.mp3",
+      "assets/audio/impactGlass_heavy_1.mp3",
+      "assets/audio/impactGlass_heavy_2.mp3"
+    ],
+    "impactGlass_light": [
+      "assets/audio/impactGlass_light_0.mp3",
+      "assets/audio/impactGlass_light_1.mp3",
+      "assets/audio/impactGlass_light_2.mp3"
+    ],
+    "impactGlass_medium": [
+      "assets/audio/impactGlass_medium_0.mp3",
+      "assets/audio/impactGlass_medium_1.mp3",
+      "assets/audio/impactGlass_medium_2.mp3"
+    ],
+    "impactMetal": [
+      "assets/audio/impactMetal_0.mp3",
+      "assets/audio/impactMetal_1.mp3",
+      "assets/audio/impactMetal_2.mp3"
+    ],
+    "impactMetal_heavy": [
+      "assets/audio/impactMetal_heavy_0.mp3",
+      "assets/audio/impactMetal_heavy_1.mp3",
+      "assets/audio/impactMetal_heavy_2.mp3"
+    ],
+    "impactMining": [
+      "assets/audio/impactMining_0.mp3",
+      "assets/audio/impactMining_1.mp3",
+      "assets/audio/impactMining_2.mp3"
+    ],
+    "impactPlank_medium": [
+      "assets/audio/impactPlank_medium_0.mp3",
+      "assets/audio/impactPlank_medium_1.mp3",
+      "assets/audio/impactPlank_medium_2.mp3"
+    ],
+    "impactPlate_heavy": [
+      "assets/audio/impactPlate_heavy_0.mp3",
+      "assets/audio/impactPlate_heavy_1.mp3",
+      "assets/audio/impactPlate_heavy_2.mp3"
+    ],
+    "impactPunch_heavy": [
+      "assets/audio/impactPunch_heavy_0.mp3",
+      "assets/audio/impactPunch_heavy_1.mp3",
+      "assets/audio/impactPunch_heavy_2.mp3"
+    ],
+    "impactPunch_medium": [
+      "assets/audio/impactPunch_medium_0.mp3",
+      "assets/audio/impactPunch_medium_1.mp3",
+      "assets/audio/impactPunch_medium_2.mp3"
+    ],
+    "impactSoft_heavy": [
+      "assets/audio/impactSoft_heavy_0.mp3",
+      "assets/audio/impactSoft_heavy_1.mp3",
+      "assets/audio/impactSoft_heavy_2.mp3"
+    ],
+    "impactSoft_medium": [
+      "assets/audio/impactSoft_medium_0.mp3",
+      "assets/audio/impactSoft_medium_1.mp3",
+      "assets/audio/impactSoft_medium_2.mp3"
+    ],
+    "impactWood_heavy": [
+      "assets/audio/impactWood_heavy_0.mp3",
+      "assets/audio/impactWood_heavy_1.mp3",
+      "assets/audio/impactWood_heavy_2.mp3"
+    ],
+    "laserLarge": [
+      "assets/audio/laserLarge_0.mp3",
+      "assets/audio/laserLarge_1.mp3",
+      "assets/audio/laserLarge_2.mp3"
+    ],
+    "laserRetro": [
+      "assets/audio/laserRetro_0.mp3",
+      "assets/audio/laserRetro_1.mp3",
+      "assets/audio/laserRetro_2.mp3"
+    ],
+    "laserSmall": [
+      "assets/audio/laserSmall_0.mp3",
+      "assets/audio/laserSmall_1.mp3",
+      "assets/audio/laserSmall_2.mp3"
+    ],
+    "lowFrequency_explosion": [
+      "assets/audio/lowFrequency_explosion_0.mp3",
+      "assets/audio/lowFrequency_explosion_1.mp3"
+    ],
+    "open": [
+      "assets/audio/open_0.mp3",
+      "assets/audio/open_1.mp3",
+      "assets/audio/open_2.mp3"
+    ],
+    "select": [
+      "assets/audio/select_0.mp3",
+      "assets/audio/select_1.mp3",
+      "assets/audio/select_2.mp3"
+    ],
+    "switch": [
+      "assets/audio/switch_0.mp3",
+      "assets/audio/switch_1.mp3",
+      "assets/audio/switch_2.mp3"
+    ],
+    "thrusterFire": [
+      "assets/audio/thrusterFire_0.mp3",
+      "assets/audio/thrusterFire_1.mp3",
+      "assets/audio/thrusterFire_2.mp3"
+    ],
+    "tick": [
+      "assets/audio/tick_0.mp3",
+      "assets/audio/tick_1.mp3",
+      "assets/audio/tick_2.mp3"
+    ]
   }
 }

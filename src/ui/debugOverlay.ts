@@ -42,7 +42,7 @@ export class DebugOverlay {
     for (let i = 0; i < samples.length; i++) worst = Math.max(worst, samples[i]!);
     const active = g.runtime.instances
       .filter((i) => !i.ended)
-      .map((i) => `${i.def.name}${i.charging ? ` ${Math.round(i.charge * 100)}%` : ''}`)
+      .map((i) => `${i.def.name}${i.phase === 'charging' ? ` ${Math.round(i.charge * 100)}%` : ` (${i.phase})`}`)
       .join(', ');
     const p = g.player;
     const row = (k: string, v: string) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;

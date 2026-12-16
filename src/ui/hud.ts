@@ -1,44 +1,75 @@
 import { html, render } from 'lit-html';
+import * as THREE from 'three/webgpu';
 import type { Game } from '../game/Game';
-import { icon } from './icons';
+import { icon, iconMarkup } from './icons';
 import { BUTTON_HINTS } from '../input/bindings';
-import type { ButtonAction } from '../input/actions';
+import { SLOT_ACTIONS } from '../powers/runtime';
+import { STATUS_DEFS } from '../content/statuses';
+import { categoryColor, powerUiColor } from './theme';
+import type { PowerDef } from '../powers/schema';
 
-const SLOT_ACTIONS: ButtonAction[] = ['power1', 'power2', 'power3', 'power4'];
+const MAX_MARKERS = 16;
+
+/** Energy cost readout: per cast, or per second for channels. */
+export function costLabel(def: PowerDef): string {
+  if (def.input === 'hold_channel') return `${def.drainPerSecond}/s`;
+  return String(def.energyCost);
+}
+const MARKER_RANGE = 45;
+const _v = new THREE.Vector3();
+
+interface Marker {
+  el: HTMLElement;
+  key: string;
+}
 
 /**
- * HUD: rendered with lit-html only when the loadout changes; per-frame values
- * (energy, cooldowns, charge) are written straight to cached elements' styles.
+ * In-game HUD. lit-html renders structure only when the loadout changes;
+ * per-frame values (bars, cooldown sweeps, crosshair, status markers) are
+ * written to cached elements so the HUD costs no allocations per frame.
  */
 export class Hud {
   private readonly root: HTMLElement;
-  private energyFill!: HTMLElement;
-  private energyBar!: HTMLElement;
+  private hpFill!: HTMLElement;
+  private hpText!: HTMLElement;
+  private enFill!: HTMLElement;
+  private enText!: HTMLElement;
+  private enBar!: HTMLElement;
   private slotEls: HTMLElement[] = [];
-  private chargeRing!: HTMLElement;
+  private clusterEl!: HTMLElement;
+  private crosshair!: HTMLElement;
   private nameEl!: HTMLElement;
   private toastEl!: HTMLElement;
+  private calloutEl!: HTMLElement;
+  private flashEl!: HTMLElement;
+  private hurtEl!: HTMLElement;
+  private markerRoot!: HTMLElement;
+  private readonly markers: Marker[] = [];
   private renderedVersion = -1;
   private nameTimer = 0;
   private toastTimer = 0;
+  private calloutTimer = 0;
+  private flash = 0;
+  private hurt = 0;
+  private hitTimer = 0;
+  private swapTimer = 0;
   private lastEnergy = -1;
+  private lastHp = -1;
   private readonly lastCd: number[] = [];
-  private readonly lastActive: boolean[] = [];
+  private readonly lastState: string[] = [];
   touchMode = false;
 
   constructor(
     parent: HTMLElement,
     private readonly game: Game,
-    private readonly onMenu: () => void,
-    private readonly onPause: () => void,
+    private readonly actions: { powers: () => void; sandbox: () => void; pause: () => void },
   ) {
     this.root = document.createElement('div');
     this.root.className = 'hud';
     parent.appendChild(this.root);
-    game.events.on('powerActivated', (inst) => this.showName(inst.def.name, inst.def.color));
+    game.events.on('powerActivated', (inst) => this.showName(inst.def.name, powerUiColor(inst.def)));
     game.events.on('powerDenied', ({ def, reason }) => {
-      const idx = def.kind === 'movement' ? 4 : game.loadout.slots.findIndex((s) => s?.id === def.id);
-      const el = this.slotEls[idx];
+      const el = this.slotEls[game.loadout.slotOf(def)];
       if (el) {
         el.classList.remove('denied');
         void el.offsetWidth;
@@ -48,49 +79,101 @@ export class Hud {
     });
     game.events.on('toast', (msg) => this.toast(msg));
     game.events.on('loadoutChanged', () => (this.renderedVersion = -1));
+    game.events.on('categoryChanged', (c) => {
+      this.renderedVersion = -1;
+      this.swapTimer = 0.3;
+      this.showName(c.name, categoryColor(c));
+    });
+    game.events.on('interaction', ({ rule }) => this.callout(rule.name));
+    game.events.on('flash', ({ strength, color }) => {
+      this.flashEl.style.background = `radial-gradient(circle at 50% 55%, ${color}55 0%, ${color}22 45%, transparent 75%)`;
+      this.flash = Math.max(this.flash, strength * 3);
+    });
+    game.events.on('damage', () => (this.hitTimer = 0.18));
+    game.events.on('playerHit', (amount) => (this.hurt = Math.min(1, this.hurt + amount / 40)));
+  }
+
+  private slot(def: PowerDef | null, i: number) {
+    const hints = BUTTON_HINTS.desktop;
+    const key = hints[SLOT_ACTIONS[i]!] ?? String(i + 1);
+    const color = powerUiColor(def);
+    return html`<div class="slot ${i === 3 ? 'secondary' : ''}" style="--c:${color}" data-slot=${i}>
+      <div class="cd"></div>
+      ${def ? icon(def.presentation.icon, color) : ''}
+      <span class="key">${key}</span>
+      <span class="cost">${def ? costLabel(def) : ''}</span>
+    </div>`;
   }
 
   private rebuild(): void {
     const g = this.game;
+    const l = g.loadout;
+    const cat = l.primary;
+    const color = categoryColor(cat);
     const hints = BUTTON_HINTS.desktop;
-    const slot = (def: (typeof g.loadout.slots)[number], key: string, extra = '') =>
-      html`<div class="slot ${extra}" style="--c:${def?.color ?? '#555'}">
-        ${def ? icon(def.icon, def.color) : ''}
-        <span class="key">${this.touchMode ? '' : key}</span>
-        <div class="cd"></div>
-      </div>`;
     render(
       html`
-        <div class="crosshair"></div>
-        <div class="charge-ring"></div>
-        <div class="toast"></div>
+        <div class="flash"></div>
+        <div class="hurt"></div>
+        <div class="markers"></div>
+        <div class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+        <div class="callout"></div>
+        <div class="toast" role="status"></div>
+        <div class="vitals" style="--c:${color}">
+          <div class="bar hp"><span class="label">Health</span><div class="track"><div class="fill"></div></div><span class="val"></span></div>
+          <div class="bar en"><span class="label">Energy</span><div class="track"><div class="fill"></div></div><span class="val"></span></div>
+        </div>
         <div class="top-right">
-          <button @click=${this.onMenu} aria-label="Sandbox menu">Sandbox</button>
-          <button @click=${this.onPause} aria-label="Pause">Pause</button>
+          <button @click=${this.actions.powers} aria-label="Powers">${icon('powers')}<span>Powers</span></button>
+          <button @click=${this.actions.sandbox} aria-label="Sandbox">${icon('sandbox')}<span>Sandbox</span></button>
+          <button @click=${this.actions.pause} aria-label="Pause">${icon('pause')}</button>
         </div>
-        <div class="hud-bottom">
-          <div class="power-name"></div>
-          ${this.touchMode
-            ? ''
-            : html`<div class="slots">
-                ${g.loadout.slots.map((d, i) => slot(d, hints[SLOT_ACTIONS[i]!] ?? String(i + 1)))}
-                ${slot(g.loadout.movement, hints.fly_toggle ?? 'F', 'movement')}
-              </div>`}
-          <div class="energy"><div></div></div>
-        </div>
+        <div class="power-name"></div>
+        ${this.touchMode
+          ? ''
+          : html`<div class="cluster" style="--c:${color}">
+              <div class="cat-badge">
+                ${icon(cat.icon, color, 2.4)}
+                <div class="cat-text">
+                  <span class="cat-name">${cat.name}</span>
+                  <span class="cat-passive">${cat.passive.name}</span>
+                </div>
+                <span class="key swap-key">${hints.swap_next ?? 'Q'}</span>
+              </div>
+              <div class="slots">${l.slots.map((d, i) => this.slot(d, i))}</div>
+            </div>`}
       `,
       this.root,
     );
-    this.energyBar = this.root.querySelector('.energy')!;
-    this.energyFill = this.root.querySelector('.energy > div')!;
+    const q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!;
+    this.hpFill = q('.hp .fill');
+    this.hpText = q('.hp .val');
+    this.enFill = q('.en .fill');
+    this.enText = q('.en .val');
+    this.enBar = q('.en');
+    this.crosshair = q('.crosshair');
+    this.nameEl = q('.power-name');
+    this.toastEl = q('.toast');
+    this.calloutEl = q('.callout');
+    this.flashEl = q('.flash');
+    this.hurtEl = q('.hurt');
+    this.markerRoot = q('.markers');
+    this.clusterEl = this.root.querySelector('.cluster') as HTMLElement;
     this.slotEls = [...this.root.querySelectorAll<HTMLElement>('.slot')];
-    this.chargeRing = this.root.querySelector('.charge-ring')!;
-    this.nameEl = this.root.querySelector('.power-name')!;
-    this.toastEl = this.root.querySelector('.toast')!;
-    this.renderedVersion = g.loadout.version;
+    this.markers.length = 0;
+    for (let i = 0; i < MAX_MARKERS; i++) {
+      const el = document.createElement('div');
+      el.className = 'marker';
+      el.style.display = 'none';
+      this.markerRoot.appendChild(el);
+      this.markers.push({ el, key: '' });
+    }
+    this.renderedVersion = l.version;
     this.lastEnergy = -1;
+    this.lastHp = -1;
     this.lastCd.length = 0;
-    this.lastActive.length = 0;
+    this.lastState.length = 0;
+    if (this.swapTimer > 0 && this.clusterEl) this.clusterEl.classList.add('swapping');
   }
 
   showName(text: string, color: string): void {
@@ -98,47 +181,102 @@ export class Hud {
     this.nameEl.textContent = text;
     this.nameEl.style.color = color;
     this.nameEl.style.opacity = '1';
-    this.nameTimer = 1.2;
+    this.nameTimer = 1.1;
   }
 
   toast(text: string): void {
     if (!this.toastEl) return;
     this.toastEl.textContent = text;
     this.toastEl.style.opacity = '1';
-    this.toastTimer = 2;
+    this.toastTimer = 2.2;
+  }
+
+  private callout(text: string): void {
+    if (!this.calloutEl) return;
+    this.calloutEl.textContent = text;
+    this.calloutEl.classList.remove('show');
+    void this.calloutEl.offsetWidth;
+    this.calloutEl.classList.add('show');
+    this.calloutTimer = 1.4;
   }
 
   setVisible(v: boolean): void {
     this.root.style.display = v ? '' : 'none';
   }
 
+  setScale(s: number): void {
+    document.documentElement.style.setProperty('--hud-scale', String(s));
+  }
+
   update(dt: number): void {
     const g = this.game;
-    if (this.renderedVersion !== g.loadout.version) this.rebuild();
-    const e = g.loadout.energy / g.loadout.config.max;
+    const l = g.loadout;
+    if (this.renderedVersion !== l.version) this.rebuild();
+
+    // ---- vitals
+    const e = l.energy / l.config.max;
     if (Math.abs(e - this.lastEnergy) > 0.002) {
-      this.energyFill.style.transform = `scaleX(${e.toFixed(3)})`;
-      this.energyBar.classList.toggle('low', e < 0.2);
+      this.enFill.style.transform = `scaleX(${e.toFixed(3)})`;
+      this.enText.textContent = String(Math.floor(l.energy));
+      this.enBar.classList.toggle('low', e < 0.2);
       this.lastEnergy = e;
     }
-    const defs = [...g.loadout.slots, g.loadout.movement];
+    const hp = g.player.hp / g.player.maxHp;
+    if (Math.abs(hp - this.lastHp) > 0.002) {
+      this.hpFill.style.transform = `scaleX(${hp.toFixed(3)})`;
+      this.hpText.textContent = String(Math.ceil(g.player.hp));
+      this.lastHp = hp;
+    }
+
+    // ---- power slots: cooldown sweep, cost/energy state, held state
+    const held = g.runtime.held;
     for (let i = 0; i < this.slotEls.length; i++) {
-      const def = defs[i];
+      const def = l.slots[i];
       const el = this.slotEls[i]!;
-      const cd = def ? g.loadout.cooldownFraction(def) : 0;
+      const cd = def ? l.cooldownFraction(def) : 0;
       if (Math.abs(cd - (this.lastCd[i] ?? -1)) > 0.01) {
         el.style.setProperty('--cd', cd.toFixed(3));
         this.lastCd[i] = cd;
       }
-      const active = i === 4 ? !!g.runtime.movementActive : !!g.runtime.charging[i];
-      if (active !== this.lastActive[i]) {
-        el.classList.toggle('active', active);
-        this.lastActive[i] = active;
+      let state = '';
+      if (def) {
+        if (held && held.slot === i) state = held.phase;
+        else if (l.swapLock > 0) state = 'swapping';
+        else if (!l.infiniteEnergy && l.energy < l.cost(def)) state = 'noenergy';
+        else if (cd > 0) state = 'cooldown';
+        else state = 'ready';
       }
+      if (state !== this.lastState[i]) {
+        el.dataset.state = state;
+        this.lastState[i] = state;
+      }
+      if (held && held.slot === i && held.phase === 'charging') el.style.setProperty('--charge', held.charge.toFixed(3));
     }
-    const ch = g.runtime.charging.find((c) => c !== null);
-    this.chargeRing.style.opacity = ch ? '1' : '0';
-    if (ch) this.chargeRing.style.setProperty('--p', ch.charge.toFixed(3));
+    if (this.swapTimer > 0) {
+      this.swapTimer -= dt;
+      if (this.swapTimer <= 0) this.clusterEl?.classList.remove('swapping');
+    }
+
+    // ---- crosshair: grows on targets, pulses on hits, charge ring while charging
+    const target = g.cam.aimEntity;
+    const onTarget = target >= 0 && (g.world.dummy.has(target) || g.world.status.has(target));
+    this.crosshair.classList.toggle('target', onTarget);
+    this.hitTimer = Math.max(0, this.hitTimer - dt);
+    this.crosshair.classList.toggle('hit', this.hitTimer > 0);
+    const charging = held !== null && held.phase === 'charging';
+    this.crosshair.classList.toggle('charging', charging);
+    if (charging) this.crosshair.style.setProperty('--p', held.charge.toFixed(3));
+    this.crosshair.style.setProperty('--cc', held ? powerUiColor(held.def) : '#ffffff');
+
+    // ---- overlays
+    if (this.flash > 0) {
+      this.flash = Math.max(0, this.flash - dt * 6);
+      this.flashEl.style.opacity = Math.min(1, this.flash).toFixed(3);
+    }
+    if (this.hurt > 0) {
+      this.hurt = Math.max(0, this.hurt - dt * 1.5);
+      this.hurtEl.style.opacity = this.hurt.toFixed(3);
+    }
     if (this.nameTimer > 0) {
       this.nameTimer -= dt;
       if (this.nameTimer <= 0) this.nameEl.style.opacity = '0';
@@ -146,6 +284,50 @@ export class Hud {
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.toastEl.style.opacity = '0';
+    }
+    if (this.calloutTimer > 0) {
+      this.calloutTimer -= dt;
+      if (this.calloutTimer <= 0) this.calloutEl.classList.remove('show');
+    }
+    this.updateMarkers();
+  }
+
+  /** Status icons above affected targets (projected each frame, pooled DOM). */
+  private updateMarkers(): void {
+    const g = this.game;
+    const cam = g.camera;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    let n = 0;
+    for (const e of g.world.status.entities) {
+      if (n >= MAX_MARKERS) break;
+      const sc = g.world.status.get(e)!;
+      if (sc.set.size === 0) continue;
+      const t = g.world.transform.get(e);
+      if (!t || g.world.breakable.get(e)?.broken) continue;
+      if (t.pos.distanceToSquared(cam.position) > MARKER_RANGE * MARKER_RANGE) continue;
+      _v.copy(t.pos);
+      _v.y += g.world.dummy.has(e) ? 1.35 : 1.1;
+      _v.project(cam);
+      if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) continue;
+      const m = this.markers[n++]!;
+      let key = '';
+      for (const id of sc.set.keys()) key += id + ',';
+      if (key !== m.key) {
+        let markup = '';
+        for (const id of sc.set.keys()) {
+          const def = STATUS_DEFS.get(id);
+          if (def) markup += `<span title="${def.name}">${iconMarkup(def.icon, def.color)}</span>`;
+        }
+        m.el.innerHTML = markup;
+        m.key = key;
+      }
+      m.el.style.display = '';
+      m.el.style.transform = `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-_v.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+    for (let i = n; i < this.markers.length; i++) {
+      const m = this.markers[i]!;
+      if (m.el.style.display !== 'none') m.el.style.display = 'none';
     }
   }
 }

@@ -1,6 +1,7 @@
 import { html, render, nothing, type TemplateResult } from 'lit-html';
 import type { Game } from '../game/Game';
-import { POWERS } from '../content/powers';
+import { CATEGORY_LIST, powersOf } from '../content/powers';
+import { categoryColor, powerUiColor } from './theme';
 import { PROP_ARCHETYPES } from '../content/props';
 import { QUALITY_TIERS } from '../settings/settings';
 import { icon } from './icons';
@@ -13,8 +14,6 @@ export class Menus {
   private readonly root: HTMLElement;
   open: 'none' | 'sandbox' | 'pause' = 'none';
   private tab: Tab = 'powers';
-  /** Selected slot in the loadout editor: 0..3 active, 4 movement. */
-  private selectedSlot = 0;
 
   constructor(
     parent: HTMLElement,
@@ -73,50 +72,37 @@ export class Menus {
   }
 
   private powersTab(): TemplateResult {
-    const l = this.game.loadout;
-    const slotBtn = (i: number) => {
-      const def = i === 4 ? l.movement : l.slots[i];
-      const label = i === 4 ? 'Movement' : `Slot ${i + 1}`;
-      return html`<button
-        class="loadout-slot ${this.selectedSlot === i ? 'selected' : ''}"
-        @click=${() => ((this.selectedSlot = i), this.draw())}
-        aria-label="${label}: ${def?.name ?? 'empty'}"
-      >
-        ${def ? icon(def.icon, def.color) : icon('generic', '#555')}
-        <span>${def?.name ?? 'Empty'}</span>
-        <span style="color:var(--muted);font-size:11px">${label}</span>
-      </button>`;
-    };
-    const wantKind = this.selectedSlot === 4 ? 'movement' : 'active';
-    const assign = (id: string | null) => {
-      const def = id ? POWERS.get(id)! : null;
-      this.game.runtime.cancelAll();
-      this.game.player.setMovementMode('ground', null);
-      if (this.selectedSlot === 4) l.setMovement(def);
-      else l.setSlot(this.selectedSlot, def);
-      this.game.saveLoadout();
-      this.draw();
-    };
+    const g = this.game;
+    const l = g.loadout;
     return html`
-      <h3>Loadout</h3>
-      <div class="loadout-row">${[0, 1, 2, 3, 4].map(slotBtn)}</div>
-      <h3>Pick a ${wantKind === 'movement' ? 'movement mode' : 'power'} for the selected slot</h3>
+      <h3>Primary category (slots 1–3)</h3>
       <div class="power-list">
-        ${[...POWERS.values()]
-          .filter((p) => p.kind === wantKind)
-          .map(
-            (p) => html`<button class="power-card" @click=${() => assign(p.id)}>
-              ${icon(p.icon, p.color)}
+        ${CATEGORY_LIST.map(
+          (c) => html`<button class="power-card ${l.primary.id === c.id ? 'on' : ''}" @click=${() => (g.setCategory(c.id), this.draw())}>
+            ${icon(c.icon, categoryColor(c))}
+            <div>
+              <div>${c.name}</div>
+              <div class="desc">${c.passive.name}: ${c.passive.description}</div>
+            </div>
+          </button>`,
+        )}
+      </div>
+      <h3>Slot 4 (any power from another category)</h3>
+      <div class="power-list">
+        ${CATEGORY_LIST.filter((c) => c.id !== l.primary.id).flatMap((c) =>
+          powersOf(c.id).map(
+            (p) => html`<button
+              class="power-card ${l.secondary?.id === p.id ? 'on' : ''}"
+              @click=${() => (g.runtime.cancelAll(), l.setSecondary(p.id), g.saveLoadout(), this.draw())}
+            >
+              ${icon(p.presentation.icon, powerUiColor(p))}
               <div>
                 <div>${p.name}</div>
                 <div class="desc">${p.description}</div>
               </div>
             </button>`,
-          )}
-        <button class="power-card" @click=${() => assign(null)}>
-          ${icon('generic', '#666')}
-          <div><div>Clear slot</div></div>
-        </button>
+          ),
+        )}
       </div>
     `;
   }
@@ -145,6 +131,7 @@ export class Menus {
       </div>`;
     return html`
       ${toggle('Infinite energy', s.infiniteEnergy, (v) => g.setInfiniteEnergy(v))}
+      ${toggle('No cooldowns', s.noCooldowns, (v) => g.setNoCooldowns(v))}
       ${toggle('Slow motion', s.slowMo, (v) => g.setSlowMo(v))}
       <div class="field">
         <span>Gravity ${s.gravityScale.toFixed(2)}×</span>

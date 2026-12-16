@@ -44,6 +44,17 @@ export const PropArchetypeSchema = z.object({
   capacity: z.number().int().positive().default(64),
   friction: z.number().optional(),
   restitution: z.number().optional(),
+  /**
+   * Material tags read by statuses and the interaction table
+   * (src/content/interactions.ts): flammable, metal, wet, explosive, frozen…
+   */
+  tags: z.array(z.string()).default([]),
+  /** Breakable props take damage and break (shatter / splinter) at 0 hp. */
+  breakable: z.object({ hp: z.number().positive(), debris: z.enum(['wood', 'metal', 'ice']).default('wood') }).optional(),
+  /** 'fixed' bodies never move (summoned ice walls). */
+  body: z.enum(['dynamic', 'fixed']).default('dynamic'),
+  /** Listed in the sandbox spawn menu. */
+  spawnable: z.boolean().default(true),
 });
 export type PropArchetype = z.infer<typeof PropArchetypeSchema>;
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { GameWorld } from '../game/world';
+import { STATUS_DEFS } from '../content/statuses';
 
 const _m = new THREE.Matrix4();
 const _base = new THREE.Matrix4();
@@ -11,6 +12,11 @@ const _flash = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
 const HIT = new THREE.Color(3, 1.2, 0.8);
 const STUN = new THREE.Color(1.3, 1.3, 1.6);
+const _tint = new THREE.Color();
+const _st = new THREE.Color();
+/** Pre-parsed status tints (HDR-boosted so frozen bodies read as icy). */
+const TINTS = new Map([...STATUS_DEFS.values()].filter((d) => d.tint).map((d) => [d.id, { c: new THREE.Color(d.tint).multiplyScalar(1.25), flicker: d.flicker }]));
+let _time = 0;
 
 /** After each physics step: copy body poses into transforms (prev ← cur first). */
 export function syncBodies(world: GameWorld, killY: number): void {
@@ -96,15 +102,32 @@ export function damageDummy(world: GameWorld, e: number, amount: number, stun: n
 }
 
 /** Per frame: interpolate transforms and upload instance matrices. */
-export function renderBodies(world: GameWorld, alpha: number): void {
+export function renderBodies(world: GameWorld, alpha: number, dt = 0): void {
+  _time += dt;
   const vs = world.visual;
   for (let i = 0; i < vs.size; i++) {
     const e = vs.entities[i]!;
     const v = vs.data[i]!;
     const t = world.transform.get(e);
     if (!t) continue;
+    if (world.breakable.get(e)?.broken) continue;
     const dummy = world.dummy.get(e);
-    if (v.settled && !dummy?.flash) continue;
+    const sc = world.status.get(e);
+    const statused = !!sc && sc.set.size > 0;
+    // Tint from active statuses (burning flickers orange, frozen goes icy...).
+    let tinted = false;
+    if (statused) {
+      _tint.copy(WHITE);
+      for (const id of sc.set.keys()) {
+        const tt = TINTS.get(id);
+        if (!tt) continue;
+        _st.copy(tt.c);
+        if (tt.flicker) _st.lerp(WHITE, 0.5 + 0.5 * Math.sin(_time * 31 + e * 1.7));
+        _tint.multiply(_st);
+        tinted = true;
+      }
+    }
+    if (v.settled && !dummy?.flash && !tinted && !v.tinted) continue;
     const b = world.body.get(e);
     _p.lerpVectors(t.prevPos, t.pos, alpha);
     _q.slerpQuaternions(t.prevQuat, t.quat, alpha);
@@ -113,11 +136,13 @@ export function renderBodies(world: GameWorld, alpha: number): void {
       _m.multiplyMatrices(_base, part.local);
       part.pool.set(part.slot, _m);
     }
-    if (dummy) {
-      if (dummy.flash > 0) _flash.copy(WHITE).lerp(HIT, dummy.flash);
-      else if (dummy.stun > 0) _flash.copy(STUN);
+    if (dummy || tinted || v.tinted) {
+      if (dummy && dummy.flash > 0) _flash.copy(WHITE).lerp(HIT, dummy.flash);
+      else if (tinted) _flash.copy(_tint);
+      else if (dummy && dummy.stun > 0) _flash.copy(STUN);
       else _flash.copy(WHITE);
       for (const part of v.parts) part.pool.setColor(part.slot, _flash);
+      v.tinted = tinted;
     }
     if (b && b.body.isSleeping() && world.held !== e) v.settled = true;
   }

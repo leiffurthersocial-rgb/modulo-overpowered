@@ -3,21 +3,20 @@ import type { ButtonAction } from './actions';
 /** Desktop key bindings (KeyboardEvent.code → action). Data, not code. */
 export const KEY_BINDINGS: Record<string, ButtonAction> = {
   Space: 'jump',
-  KeyC: 'descend',
-  ControlLeft: 'descend',
   ShiftLeft: 'sprint',
   ShiftRight: 'sprint',
   Digit1: 'power1',
   Digit2: 'power2',
   Digit3: 'power3',
   Digit4: 'power4',
-  KeyQ: 'power3',
-  KeyE: 'power4',
-  KeyF: 'fly_toggle',
+  KeyE: 'power3',
+  KeyR: 'power4',
+  KeyQ: 'swap_next',
   KeyG: 'grab',
   Escape: 'pause',
   KeyP: 'pause',
-  Tab: 'sandbox_menu',
+  Tab: 'wheel',
+  KeyB: 'sandbox_menu',
   Backquote: 'debug',
 };
 
@@ -37,16 +36,17 @@ export const MOUSE_BINDINGS: Record<number, ButtonAction> = {
 /** Standard Gamepad mapping (https://w3c.github.io/gamepad/#remapping). */
 export const GAMEPAD_BINDINGS: Record<number, ButtonAction> = {
   0: 'jump', // A / Cross
-  1: 'descend', // B / Circle
-  2: 'grab', // X / Square
-  3: 'fly_toggle', // Y / Triangle
-  4: 'power3', // LB
-  5: 'power4', // RB
+  1: 'grab', // B / Circle
+  2: 'power3', // X / Square
+  3: 'power4', // Y / Triangle
+  4: 'swap_prev', // LB
+  5: 'swap_next', // RB
   6: 'power2', // LT
   7: 'power1', // RT
-  8: 'sandbox_menu', // Back / Share
+  8: 'wheel', // Back / Share: tap = Powers screen, hold = wheel
   9: 'pause', // Start / Options
   10: 'sprint', // L3
+  12: 'sandbox_menu', // D-pad up
 };
 
 /** Human-readable hints for the HUD, per device family. */
@@ -54,9 +54,10 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
   desktop: {
     power1: 'LMB',
     power2: 'RMB',
-    power3: 'Q',
-    power4: 'E',
-    fly_toggle: 'F',
+    power3: 'E',
+    power4: 'R',
+    swap_next: 'Q',
+    wheel: 'Tab',
     grab: 'G',
     jump: 'Space',
     sprint: 'Shift',
@@ -64,10 +65,12 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
   gamepad: {
     power1: 'RT',
     power2: 'LT',
-    power3: 'LB',
-    power4: 'RB',
-    fly_toggle: 'Y',
-    grab: 'X',
+    power3: 'X',
+    power4: 'Y',
+    swap_next: 'RB',
+    swap_prev: 'LB',
+    wheel: 'View',
+    grab: 'B',
     jump: 'A',
   },
 };

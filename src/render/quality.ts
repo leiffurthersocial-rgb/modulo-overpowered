@@ -14,14 +14,18 @@ export interface TierConfig {
   particlesDust: number;
   anisotropy: number;
   windLines: boolean;
+  /** Pooled point lights for big effects. */
+  vfxLights: number;
+  /** Emission density multiplier for VFX bursts. */
+  vfxDensity: number;
 }
 
 /** Data table: what each tier scales. */
 export const TIERS: Record<QualityTier, TierConfig> = {
-  low: { pixelRatio: 1, renderScale: 0.8, shadows: false, shadowMapSize: 1024, shadowRadius: 1, bloom: false, particlesGlow: 384, particlesDust: 160, anisotropy: 1, windLines: false },
-  medium: { pixelRatio: 1.5, renderScale: 1, shadows: true, shadowMapSize: 1024, shadowRadius: 2, bloom: false, particlesGlow: 900, particlesDust: 400, anisotropy: 4, windLines: true },
-  high: { pixelRatio: 2, renderScale: 1, shadows: true, shadowMapSize: 2048, shadowRadius: 3, bloom: true, particlesGlow: 1600, particlesDust: 700, anisotropy: 8, windLines: true },
-  ultra: { pixelRatio: 2, renderScale: 1, shadows: true, shadowMapSize: 4096, shadowRadius: 4, bloom: true, particlesGlow: 2048, particlesDust: 1024, anisotropy: 16, windLines: true },
+  low: { pixelRatio: 1, renderScale: 0.8, shadows: false, shadowMapSize: 1024, shadowRadius: 1, bloom: false, particlesGlow: 1024, particlesDust: 320, anisotropy: 1, windLines: false , vfxLights: 0, vfxDensity: 0.45 },
+  medium: { pixelRatio: 1.5, renderScale: 1, shadows: true, shadowMapSize: 1024, shadowRadius: 2, bloom: false, particlesGlow: 2048, particlesDust: 768, anisotropy: 4, windLines: true , vfxLights: 1, vfxDensity: 0.7 },
+  high: { pixelRatio: 2, renderScale: 1, shadows: true, shadowMapSize: 2048, shadowRadius: 3, bloom: true, particlesGlow: 3072, particlesDust: 1152, anisotropy: 8, windLines: true , vfxLights: 2, vfxDensity: 1 },
+  ultra: { pixelRatio: 2, renderScale: 1, shadows: true, shadowMapSize: 4096, shadowRadius: 4, bloom: true, particlesGlow: 4096, particlesDust: 1536, anisotropy: 16, windLines: true , vfxLights: 3, vfxDensity: 1 },
 };
 
 export interface DeviceInfo {

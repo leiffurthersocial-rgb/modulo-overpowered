@@ -1,8 +1,12 @@
-import type { PowerDef } from './schema';
+import type { CategoryDef, PowerDef } from './schema';
 
-export const ACTIVE_SLOTS = 4;
+/** Slots 1–3 hold the primary category's powers, slot 4 one power from a secondary category. */
+export const SLOT_COUNT = 4;
+export const PRIMARY_SLOTS = 3;
+/** Seconds after a category swap during which no power can start. */
+export const SWAP_TIME = 0.3;
 
-export type DenyReason = 'empty' | 'cooldown' | 'energy' | null;
+export type DenyReason = 'empty' | 'cooldown' | 'energy' | 'swapping' | 'busy' | null;
 
 export interface EnergyConfig {
   max: number;
@@ -14,44 +18,121 @@ export interface EnergyConfig {
 
 export const DEFAULT_ENERGY: EnergyConfig = { max: 100, regen: 22, regenDelay: 0.7 };
 
+/** What the loadout needs from the content library (kept as an interface so tests can stub it). */
+export interface PowerLibrary {
+  readonly categories: readonly CategoryDef[];
+  powersOf(categoryId: string): PowerDef[];
+  power(id: string): PowerDef | undefined;
+}
+
+export interface SavedLoadout {
+  primary: string;
+  secondary: string;
+  secondaryPower: string;
+}
+
 /**
- * Loadout: 4 active slots + 1 movement slot, energy meter and per-power cooldowns.
- * Pure logic (no engine deps) so it is unit-testable and reusable by UI.
+ * Loadout: primary category (slots 1–3) + one secondary power (slot 4), energy
+ * meter, per-power cooldowns and the category-swap lock. Pure logic (no engine
+ * deps) so it is unit-testable and shared by the HUD, wheel and Powers screen.
  */
 export class Loadout {
-  readonly slots: (PowerDef | null)[] = new Array<PowerDef | null>(ACTIVE_SLOTS).fill(null);
-  movement: PowerDef | null = null;
+  readonly slots: (PowerDef | null)[] = new Array<PowerDef | null>(SLOT_COUNT).fill(null);
+  primary: CategoryDef;
   energy: number;
   infiniteEnergy = false;
+  noCooldowns = false;
+  /** Seconds left in the swap transition (powers locked). */
+  swapLock = 0;
   private regenWait = 0;
   private readonly cooldowns = new Map<string, number>();
   /** Bumped on any slot change so UI can re-render lazily. */
   version = 0;
 
-  constructor(readonly config: EnergyConfig = DEFAULT_ENERGY) {
+  constructor(
+    readonly library: PowerLibrary,
+    saved?: Partial<SavedLoadout> | null,
+    readonly config: EnergyConfig = DEFAULT_ENERGY,
+  ) {
+    const first = library.categories[0];
+    if (!first) throw new Error('power library has no categories');
+    this.primary = first;
     this.energy = config.max;
+    this.setPrimary(saved?.primary ?? first.id, false);
+    const sec = saved?.secondaryPower ? library.power(saved.secondaryPower) : undefined;
+    if (sec && sec.category !== this.primary.id) this.setSecondary(sec.id);
+    else this.ensureSecondary(saved?.secondary);
   }
 
-  setSlot(index: number, def: PowerDef | null): void {
-    if (index < 0 || index >= ACTIVE_SLOTS) throw new RangeError(`slot ${index}`);
-    if (def && def.kind !== 'active') throw new Error(`${def.id} is not an active power`);
-    // A power lives in one slot at a time: assigning it elsewhere swaps.
-    if (def) {
-      const existing = this.slots.findIndex((s) => s?.id === def.id);
-      if (existing >= 0 && existing !== index) this.slots[existing] = this.slots[index] ?? null;
-    }
-    this.slots[index] = def;
-    this.version++;
+  get secondary(): PowerDef | null {
+    return this.slots[PRIMARY_SLOTS] ?? null;
   }
 
-  setMovement(def: PowerDef | null): void {
-    if (def && def.kind !== 'movement') throw new Error(`${def.id} is not a movement power`);
-    this.movement = def;
+  /** Passive modifiers of the primary category. */
+  get passive(): CategoryDef['passive']['modifiers'] {
+    return this.primary.passive.modifiers;
+  }
+
+  /** Equips a category in slots 1–3. `animate` starts the swap lock. */
+  setPrimary(categoryId: string, animate = true): boolean {
+    const cat = this.library.categories.find((c) => c.id === categoryId);
+    if (!cat) return false;
+    const prev = this.primary;
+    this.primary = cat;
+    const powers = this.library.powersOf(cat.id);
+    for (let i = 0; i < PRIMARY_SLOTS; i++) this.slots[i] = powers[i] ?? null;
+    // Slot 4 must come from another category: if it now duplicates the primary,
+    // hand it the category we just left (keeps both elements one swap away).
+    const sec = this.slots[PRIMARY_SLOTS];
+    if (!sec || sec.category === cat.id) this.ensureSecondary(prev.id !== cat.id ? prev.id : undefined);
+    if (animate && prev.id !== cat.id) this.swapLock = SWAP_TIME;
     this.version++;
+    return true;
+  }
+
+  /** Equips any power from a non-primary category in slot 4. */
+  setSecondary(powerId: string): boolean {
+    const p = this.library.power(powerId);
+    if (!p || p.category === this.primary.id) return false;
+    this.slots[PRIMARY_SLOTS] = p;
+    this.version++;
+    return true;
+  }
+
+  private ensureSecondary(preferCategory?: string): void {
+    const cats = this.library.categories;
+    const pick =
+      (preferCategory && preferCategory !== this.primary.id ? cats.find((c) => c.id === preferCategory) : undefined) ??
+      cats.find((c) => c.id !== this.primary.id);
+    this.slots[PRIMARY_SLOTS] = pick ? (this.library.powersOf(pick.id)[0] ?? null) : null;
+  }
+
+  /** Next/previous category in library order (quick-swap). */
+  cycle(dir: 1 | -1): CategoryDef {
+    const cats = this.library.categories;
+    const i = cats.findIndex((c) => c.id === this.primary.id);
+    const next = cats[(i + dir + cats.length) % cats.length]!;
+    this.setPrimary(next.id);
+    return next;
+  }
+
+  toSaved(): SavedLoadout {
+    const sec = this.secondary;
+    return { primary: this.primary.id, secondary: sec?.category ?? '', secondaryPower: sec?.id ?? '' };
+  }
+
+  slotOf(def: PowerDef): number {
+    return this.slots.findIndex((s) => s?.id === def.id);
   }
 
   cost(def: PowerDef, charge = 0): number {
     return def.energyCost + def.energyCostCharged * Math.min(1, Math.max(0, charge));
+  }
+
+  /** Highest charge (0..1) the current energy can pay for. */
+  affordableCharge(def: PowerDef): number {
+    if (this.infiniteEnergy || def.energyCostCharged <= 0) return 1;
+    return Math.min(1, Math.max(0, (this.energy - def.energyCost) / def.energyCostCharged));
   }
 
   cooldownRemaining(id: string): number {
@@ -66,6 +147,7 @@ export class Loadout {
 
   canActivate(def: PowerDef | null, charge = 0): DenyReason {
     if (!def) return 'empty';
+    if (this.swapLock > 0) return 'swapping';
     if (this.cooldownRemaining(def.id) > 0) return 'cooldown';
     if (!this.infiniteEnergy && this.energy < this.cost(def, charge)) return 'energy';
     return null;
@@ -75,16 +157,24 @@ export class Loadout {
   commit(def: PowerDef, charge = 0): boolean {
     if (this.canActivate(def, charge) !== null) return false;
     this.spend(this.cost(def, charge));
-    if (def.cooldown > 0) this.cooldowns.set(def.id, def.cooldown);
+    if (def.cooldown > 0 && !this.noCooldowns) this.cooldowns.set(def.id, def.cooldown);
     return true;
   }
 
-  /** Continuous drain (e.g. flight boost). Returns false when out of energy. */
+  /** Continuous drain (channels). Returns false when it can't be paid. */
   drain(amount: number): boolean {
-    if (this.infiniteEnergy) return true;
-    if (this.energy <= 0) return false;
+    if (this.infiniteEnergy || amount <= 0) return true;
+    if (this.energy < amount) {
+      this.energy = 0;
+      this.regenWait = this.config.regenDelay;
+      return false;
+    }
     this.spend(amount);
     return true;
+  }
+
+  clearCooldowns(): void {
+    this.cooldowns.clear();
   }
 
   private spend(amount: number): void {
@@ -94,6 +184,8 @@ export class Loadout {
   }
 
   tick(dt: number): void {
+    if (this.swapLock > 0) this.swapLock = Math.max(0, this.swapLock - dt);
+    if (this.noCooldowns) this.cooldowns.clear();
     for (const [id, t] of this.cooldowns) {
       const next = t - dt;
       if (next <= 0) this.cooldowns.delete(id);

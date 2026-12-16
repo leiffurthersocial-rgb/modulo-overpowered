@@ -1,4 +1,5 @@
 import { CategoryDefSchema, PowerDefSchema, type CategoryDef, type CategoryInput, type PowerDef, type PowerInput } from '../../powers/schema';
+import type { PowerLibrary, SavedLoadout } from '../../powers/loadout';
 
 /**
  * Power library. Every file in src/content/powers/<category>/ and
@@ -13,7 +14,7 @@ function parseAll<T>(mods: Record<string, { default: unknown }>, parse: (raw: un
     try {
       return parse(mod.default);
     } catch (err) {
-      throw new Error(`Invalid ${label} in ${path}: ${String(err)}`);
+      throw new Error(`Invalid ${label} in ${path}: ${String(err)}`, { cause: err });
     }
   });
 }
@@ -36,4 +37,15 @@ export function powerColor(p: PowerDef): string {
   return p.presentation.color ?? CATEGORIES.get(p.category)?.palette.primary ?? '#ffffff';
 }
 
-export const DEFAULT_LOADOUT = { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' };
+/** Element of a power (its category's element). */
+export function powerElement(p: PowerDef): string {
+  return CATEGORIES.get(p.category)?.element ?? p.category;
+}
+
+export const LIBRARY: PowerLibrary = {
+  categories: CATEGORY_LIST,
+  powersOf,
+  power: (id) => POWERS.get(id),
+};
+
+export const DEFAULT_LOADOUT: SavedLoadout = { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' };

@@ -1,53 +1,38 @@
-/**
- * Placeholder procedural SFX behind the data-driven `sfx` hook ids. Roadmap
- * phase 1 swaps these for CC0 samples (Kenney); the ids stay the same.
- */
-interface Voice {
-  type: OscillatorType | 'noise';
-  f0: number;
-  f1: number;
-  dur: number;
-  gain: number;
-  filter?: number;
-}
+import { SOUNDS, type SoundDef, type SoundLayer } from '../content/audio';
 
-const VOICES: Record<string, Voice[]> = {
-  whoosh: [{ type: 'noise', f0: 400, f1: 2400, dur: 0.45, gain: 0.25, filter: 1200 }],
-  whoosh_down: [{ type: 'noise', f0: 1600, f1: 300, dur: 0.35, gain: 0.2, filter: 900 }],
-  grab: [{ type: 'square', f0: 140, f1: 90, dur: 0.12, gain: 0.12 }],
-  throw: [{ type: 'noise', f0: 600, f1: 2000, dur: 0.25, gain: 0.25, filter: 1500 }],
-  impact_heavy: [
-    { type: 'sine', f0: 90, f1: 35, dur: 0.4, gain: 0.6 },
-    { type: 'noise', f0: 800, f1: 200, dur: 0.25, gain: 0.3, filter: 700 },
-  ],
-  charge: [{ type: 'sawtooth', f0: 180, f1: 520, dur: 0.9, gain: 0.05 }],
-  blast: [
-    { type: 'sawtooth', f0: 900, f1: 120, dur: 0.22, gain: 0.12 },
-    { type: 'noise', f0: 3000, f1: 500, dur: 0.15, gain: 0.15, filter: 2500 },
-  ],
-  explode: [
-    { type: 'sine', f0: 120, f1: 30, dur: 0.5, gain: 0.6 },
-    { type: 'noise', f0: 1500, f1: 200, dur: 0.45, gain: 0.35, filter: 1000 },
-  ],
-  leap: [{ type: 'noise', f0: 300, f1: 1200, dur: 0.3, gain: 0.2, filter: 800 }],
-  dive: [{ type: 'sawtooth', f0: 500, f1: 120, dur: 0.4, gain: 0.08 }],
-  slam: [
-    { type: 'sine', f0: 70, f1: 25, dur: 0.8, gain: 0.8 },
-    { type: 'noise', f0: 900, f1: 100, dur: 0.7, gain: 0.45, filter: 600 },
-  ],
-  dash: [{ type: 'noise', f0: 2500, f1: 600, dur: 0.25, gain: 0.25, filter: 3000 }],
-  hit: [
-    { type: 'square', f0: 220, f1: 60, dur: 0.18, gain: 0.2 },
-    { type: 'noise', f0: 2000, f1: 400, dur: 0.15, gain: 0.25, filter: 1800 },
-  ],
-  deny: [{ type: 'square', f0: 160, f1: 150, dur: 0.08, gain: 0.06 }],
-};
+/**
+ * Data-driven SFX player. Sound ids come from power/feedback data and UI code;
+ * src/content/audio.ts maps each id to sample and synth layers.
+ *
+ * Mix chain: voice → bus gain (sfx | ui) → master → limiter (DynamicsCompressor)
+ * → output. Per-id voice caps and retrigger gaps keep stacked casts from
+ * piling up and clipping.
+ */
+interface Playing {
+  id: string;
+  start: number;
+  nodes: AudioScheduledSourceNode[];
+}
 
 export class Sfx {
   private ctx: AudioContext | null = null;
   private noise: AudioBuffer | null = null;
   private master: GainNode | null = null;
-  volume = 0.6;
+  private buses: Record<'sfx' | 'ui', GainNode> | null = null;
+  private readonly buffers = new Map<string, AudioBuffer[]>();
+  private readonly lastStart = new Map<string, number>();
+  private readonly playing: Playing[] = [];
+  private urls: Record<string, string[]> = {};
+  private baseUrl = '';
+  private loading = false;
+  volume = 0.7;
+
+  /** Sample URLs from the asset manifest; decoded after the first user gesture. */
+  setSamples(baseUrl: string, urls: Record<string, string[]> | undefined): void {
+    this.baseUrl = baseUrl;
+    this.urls = urls ?? {};
+    if (this.ctx) void this.loadSamples();
+  }
 
   /** Must be called from a user gesture (Safari). */
   unlock(): void {
@@ -58,52 +43,142 @@ export class Sfx {
     try {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctor) return;
-      this.ctx = new Ctor();
-      this.master = this.ctx.createGain();
+      const ctx = (this.ctx = new Ctor());
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.15;
+      limiter.connect(ctx.destination);
+      this.master = ctx.createGain();
       this.master.gain.value = this.volume;
-      this.master.connect(this.ctx.destination);
-      const len = this.ctx.sampleRate;
-      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      this.master.connect(limiter);
+      const sfx = ctx.createGain();
+      sfx.gain.value = 0.85;
+      const ui = ctx.createGain();
+      ui.gain.value = 0.6;
+      sfx.connect(this.master);
+      ui.connect(this.master);
+      this.buses = { sfx, ui };
+      const len = ctx.sampleRate;
+      this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      void this.loadSamples();
     } catch {
       this.ctx = null;
     }
   }
 
-  /** `distance` attenuates remote events. */
+  setVolume(v: number): void {
+    this.volume = v;
+    if (this.master) this.master.gain.value = v;
+  }
+
+  private async loadSamples(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx || this.loading) return;
+    this.loading = true;
+    await Promise.all(
+      Object.entries(this.urls).map(async ([fam, list]) => {
+        try {
+          const bufs = await Promise.all(
+            list.map(async (u) => {
+              const r = await fetch(this.baseUrl + u);
+              if (!r.ok) throw new Error(`${r.status} ${u}`);
+              return ctx.decodeAudioData(await r.arrayBuffer());
+            }),
+          );
+          this.buffers.set(fam, bufs);
+        } catch (err) {
+          console.warn('sfx sample failed', fam, err);
+        }
+      }),
+    );
+  }
+
+  get loadedSamples(): number {
+    return this.buffers.size;
+  }
+
+  /** `distance` (m) attenuates remote events. Unknown ids are ignored. */
   play(id: string, distance = 0): void {
     const ctx = this.ctx;
-    const voices = VOICES[id];
-    if (!ctx || !voices || !this.master || ctx.state !== 'running') return;
-    const att = 1 / (1 + distance * 0.05);
+    const def = SOUNDS.get(id);
+    if (!ctx || !def || !this.buses || ctx.state !== 'running') return;
     const t = ctx.currentTime;
-    for (const v of voices) {
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(v.gain * att, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + v.dur);
-      let src: AudioScheduledSourceNode;
-      if (v.type === 'noise') {
-        const b = ctx.createBufferSource();
-        b.buffer = this.noise;
-        const f = ctx.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.setValueAtTime(v.f0, t);
-        f.frequency.exponentialRampToValueAtTime(v.f1, t + v.dur);
-        f.Q.value = 0.8;
-        b.connect(f).connect(g);
-        src = b;
-      } else {
-        const o = ctx.createOscillator();
-        o.type = v.type;
-        o.frequency.setValueAtTime(v.f0, t);
-        o.frequency.exponentialRampToValueAtTime(v.f1, t + v.dur);
-        o.connect(g);
-        src = o;
-      }
-      g.connect(this.master);
-      src.start(t);
-      src.stop(t + v.dur + 0.05);
+    if (t - (this.lastStart.get(id) ?? -1) < def.minGap) return;
+    this.lastStart.set(id, t);
+    this.enforceVoices(id, def, t);
+    const att = 1 / (1 + distance * 0.045);
+    const out = this.buses[def.bus];
+    const voice: Playing = { id, start: t, nodes: [] };
+    for (const l of def.layers) {
+      const n = this.layer(ctx, l, att, out, t);
+      if (n) voice.nodes.push(n);
     }
+    this.playing.push(voice);
+  }
+
+  private enforceVoices(id: string, def: SoundDef, t: number): void {
+    // Drop finished voices (generous 3 s lifetime) and cut the oldest beyond the cap.
+    for (let i = this.playing.length - 1; i >= 0; i--) if (t - this.playing[i]!.start > 3) this.playing.splice(i, 1);
+    let count = 0;
+    for (const p of this.playing) if (p.id === id) count++;
+    while (count >= def.maxVoices) {
+      const i = this.playing.findIndex((p) => p.id === id);
+      if (i < 0) break;
+      for (const n of this.playing[i]!.nodes) {
+        try {
+          n.stop(t + 0.02);
+        } catch {
+          /* already stopped */
+        }
+      }
+      this.playing.splice(i, 1);
+      count--;
+    }
+  }
+
+  private layer(ctx: AudioContext, l: SoundLayer, att: number, out: AudioNode, t0: number): AudioScheduledSourceNode | null {
+    const t = t0 + l.delay;
+    const g = ctx.createGain();
+    g.connect(out);
+    if ('sample' in l) {
+      const bufs = this.buffers.get(l.sample);
+      if (!bufs || bufs.length === 0) return null;
+      const src = ctx.createBufferSource();
+      src.buffer = bufs[Math.floor(Math.random() * bufs.length)]!;
+      src.playbackRate.value = l.rate[0] + Math.random() * (l.rate[1] - l.rate[0]);
+      g.gain.value = l.gain * att;
+      src.connect(g);
+      src.start(t);
+      return src;
+    }
+    g.gain.setValueAtTime(l.gain * att, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + l.dur);
+    let src: AudioScheduledSourceNode;
+    if (l.synth === 'noise') {
+      const b = ctx.createBufferSource();
+      b.buffer = this.noise;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(l.f0, t);
+      f.frequency.exponentialRampToValueAtTime(l.f1, t + l.dur);
+      f.Q.value = l.q;
+      b.connect(f).connect(g);
+      src = b;
+    } else {
+      const o = ctx.createOscillator();
+      o.type = l.synth;
+      o.frequency.setValueAtTime(l.f0, t);
+      o.frequency.exponentialRampToValueAtTime(l.f1, t + l.dur);
+      o.connect(g);
+      src = o;
+    }
+    src.start(t);
+    src.stop(t + l.dur + 0.05);
+    return src;
   }
 }

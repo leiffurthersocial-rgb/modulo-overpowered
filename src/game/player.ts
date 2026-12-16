@@ -69,6 +69,14 @@ export class Player {
   spawnYaw = 0;
   /** Seconds since the player last touched ground (for animation). */
   airTime = 0;
+  /** Health (explosions, your own Thunder Strike). Regenerates after a delay. */
+  maxHp = 100;
+  hp = 100;
+  private regenWait = 0;
+  /** Movement speed multiplier (Lightning passive). */
+  speedMul = 1;
+  /** Seconds since the last damage (HUD pulse). */
+  sinceHurt = 10;
 
   constructor(private readonly physics: Physics) {
     const R = physics.R;
@@ -104,6 +112,28 @@ export class Player {
     else this.kcc.enableSnapToGround(0.35);
   }
 
+  /** Velocity change from explosions etc. (already scaled by knockback resistance). */
+  knock(x: number, y: number, z: number): void {
+    if (this.override.active) return;
+    this.velocity.x += x;
+    this.velocity.y = Math.max(this.velocity.y, 0) + y;
+    this.velocity.z += z;
+    if (y > 0) this.grounded = false;
+  }
+
+  /** Returns true if this knocked the player out (they respawn at full health). */
+  damage(amount: number): boolean {
+    if (amount <= 0 || this.hasStatus('invulnerable')) return false;
+    this.hp = Math.max(0, this.hp - amount);
+    this.regenWait = 3;
+    this.sinceHurt = 0;
+    if (this.hp > 0) return false;
+    this.hp = this.maxHp;
+    this.teleport(this.spawn, this.spawnYaw);
+    this.addStatus('invulnerable', 1.5);
+    return true;
+  }
+
   hasStatus(s: string): boolean {
     return (this.statuses.get(s) ?? 0) > 0;
   }
@@ -129,11 +159,14 @@ export class Player {
     return out.normalize();
   }
 
-  fixedUpdate(dt: number, input: ActionState, loadout: Loadout): void {
+  fixedUpdate(dt: number, input: ActionState, loadout: Pick<Loadout, 'drain'>): void {
     this.prevPos.copy(this.pos);
     this.prevYaw = this.yaw;
     this.events.landed = 0;
     this.events.apex = false;
+    this.sinceHurt += dt;
+    if (this.regenWait > 0) this.regenWait -= dt;
+    else if (this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + 12 * dt);
     for (const [k, t] of this.statuses) {
       if (t - dt <= 0) this.statuses.delete(k);
       else this.statuses.set(k, t - dt);
@@ -171,7 +204,7 @@ export class Player {
       this.boosting = false;
       // Ground / air movement.
       const slamming = this.hasStatus('slamming');
-      const maxSpeed = input.isDown('sprint') ? T.sprintSpeed : T.walkSpeed;
+      const maxSpeed = (input.isDown('sprint') ? T.sprintSpeed : T.walkSpeed) * this.speedMul;
       _wish.copy(_fwd).multiplyScalar(input.moveY).addScaledVector(_right, input.moveX);
       _wish.multiplyScalar(maxSpeed * (slamming ? 0.3 : 1));
       const accel = (this.grounded ? T.groundAccel : T.airAccel) * dt;

@@ -1,9 +1,10 @@
 import * as THREE from 'three/webgpu';
 import type { Entity } from '../core/ecs';
 import type { FixedStepClock } from '../core/clock';
-import { GROUPS, type Physics } from '../physics/physics';
+import { GROUPS, type Physics, type RayHit } from '../physics/physics';
 import type { GameWorld } from '../game/world';
 import type { Player } from '../game/player';
+import type { CombatSystem, HitSpec } from '../combat/combat';
 import type { Effect, EffectOf, EffectType } from './schema';
 import type { PowerInstance, PowerRuntime } from './runtime';
 
@@ -17,12 +18,18 @@ export interface AbilityServices {
   world: GameWorld;
   player: Player;
   clock: FixedStepClock;
+  combat: CombatSystem;
   /** Aim ray from the camera (crosshair). */
   aim: { dir: THREE.Vector3; point: THREE.Vector3 };
   handPosition(out: THREE.Vector3): THREE.Vector3;
+  /** Ground point under the crosshair, clamped to `range` from the player. */
+  groundTarget(range: number, out: THREE.Vector3): THREE.Vector3;
   spawnProjectile(inst: PowerInstance, fx: EffectOf<'projectile'>, origin: THREE.Vector3, dir: THREE.Vector3): void;
   grab(inst: PowerInstance, fx: EffectOf<'grab_throw'>, runtime: PowerRuntime): void;
-  damage(e: Entity, amount: number, stun: number): void;
+  spawnZone(inst: PowerInstance, fx: EffectOf<'zone'>, center: THREE.Vector3): void;
+  summon(inst: PowerInstance, fx: EffectOf<'summon_prop'>, at: THREE.Vector3, yaw: number): Entity | -1;
+  /** Visual-only beam / arc segment. */
+  beam(from: THREE.Vector3, to: THREE.Vector3, style: EffectOf<'beam'>['style'], color: string, width: number): void;
   input: { moveDir(out: THREE.Vector3): THREE.Vector3 };
 }
 
@@ -31,7 +38,11 @@ type Executor<T extends EffectType> = (fx: EffectOf<T>, inst: PowerInstance, svc
 const _v = new THREE.Vector3();
 const _o = new THREE.Vector3();
 const _w = new THREE.Vector3();
+const _d = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
 const _hits: Entity[] = [];
+const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 
 export function lerpCharge(charge: number, scale: number): number {
   return 1 + (scale - 1) * charge;
@@ -60,6 +71,34 @@ export function resolveDirection(dir: EffectOf<'impulse'>['direction'], svc: Abi
   return out.set(fx * z + -fz * x, y, fz * z + fx * x).normalize();
 }
 
+/** Where an effect happens. Feet height for 'self' so areas and zones sit on the ground. */
+function originOf(origin: EffectOf<'area_effect'>['origin'], inst: PowerInstance, svc: AbilityServices, out: THREE.Vector3): THREE.Vector3 {
+  switch (origin) {
+    case 'impact':
+      return out.copy(inst.impactPoint);
+    case 'contact':
+      return out.copy(inst.contactPoint);
+    case 'target':
+      return out.copy(inst.targetPoint);
+    case 'hand':
+      return svc.handPosition(out);
+    default:
+      return out.copy(svc.player.pos).setY(svc.player.pos.y - 0.8);
+  }
+}
+
+/** Scratch hit description (combat never keeps a reference to it). */
+const _spec: HitSpec = { damage: 0, stun: 0, applies: undefined, element: '', kinetic: false, inst: null };
+function hitSpec(fx: { damage: number; stun: number; applies?: HitSpec['applies'] }, inst: PowerInstance, scale: number): HitSpec {
+  _spec.damage = fx.damage * scale;
+  _spec.stun = fx.stun;
+  _spec.applies = fx.applies;
+  _spec.element = inst.element;
+  _spec.kinetic = inst.element === 'kinetic';
+  _spec.inst = inst;
+  return _spec;
+}
+
 const impulse: Executor<'impulse'> = (fx, inst, svc) => {
   const p = svc.player;
   resolveDirection(fx.direction, svc, _v).multiplyScalar(fx.strength * lerpCharge(inst.charge, fx.chargeScale));
@@ -81,46 +120,126 @@ const impulse: Executor<'impulse'> = (fx, inst, svc) => {
 const projectile: Executor<'projectile'> = (fx, inst, svc) => {
   svc.handPosition(_o);
   // Aim from the hand at whatever the crosshair hits.
-  _v.copy(svc.aim.point).sub(_o);
-  if (_v.lengthSq() < 4) _v.copy(svc.aim.dir);
-  _v.normalize();
-  inst.pending++;
-  svc.spawnProjectile(inst, fx, _o, _v);
+  _d.copy(svc.aim.point).sub(_o);
+  if (_d.lengthSq() < 4) _d.copy(svc.aim.dir);
+  _d.normalize();
+  const spread = (fx.spreadDeg * Math.PI) / 180;
+  for (let i = 0; i < fx.count; i++) {
+    // Volleys fan out horizontally around the aim.
+    const a = (i - (fx.count - 1) / 2) * spread;
+    _v.copy(_d).applyAxisAngle(_up, a);
+    inst.pending++;
+    svc.spawnProjectile(inst, fx, _o, _v);
+  }
 };
 
 const areaEffect: Executor<'area_effect'> = (fx, inst, svc) => {
-  if (fx.origin === 'impact') _o.copy(inst.impactPoint);
-  else if (fx.origin === 'contact') _o.copy(inst.contactPoint);
-  else _o.copy(svc.player.pos).setY(svc.player.pos.y - 0.8);
+  originOf(fx.origin, inst, svc, _o);
   const radius = fx.radius * lerpCharge(inst.charge, fx.radiusChargeScale);
   const force = fx.force * lerpCharge(inst.charge, fx.chargeScale);
+  const cone = fx.shape === 'cone';
+  const cosHalf = Math.cos(((fx.coneDeg / 2) * Math.PI) / 180);
+  if (cone) _d.copy(svc.aim.dir).normalize();
   const n = svc.physics.overlapSphere(_o.x, _o.y, _o.z, radius, GROUPS.queryBodies, _hits);
-  inst.areaHits.length = 0;
+  // Copy targets first: combat reactions may run their own queries.
+  const hits = inst.areaHits;
+  hits.length = 0;
   for (let i = 0; i < n; i++) {
     const e = _hits[i]!;
-    if (e === inst.source || e === svc.world.held) continue;
-    const b = svc.world.body.get(e);
-    const t = svc.world.transform.get(e);
-    if (!b || !t) continue;
-    _v.copy(t.pos).sub(_o);
-    const d = _v.length();
-    const fall = fx.falloff === 'linear' ? Math.max(0, 1 - d / radius) : 1;
-    if (fall <= 0) continue;
-    if (d > 1e-3) _v.divideScalar(d);
-    else _v.set(0, 1, 0);
-    // Velocity-change semantics: light and heavy props both visibly react,
-    // heavy ones less (sqrt mass damping keeps cars from flying like crates).
-    const massFactor = Math.min(1, Math.sqrt(150 / b.mass));
-    const dv = force * fall * massFactor;
-    const up = fx.upward * fall * massFactor;
-    b.body.applyImpulse({ x: _v.x * dv * b.mass, y: (_v.y * dv + up) * b.mass, z: _v.z * dv * b.mass }, true);
-    if (fx.spin > 0) {
-      const s = fx.spin * fall * b.mass * 0.3;
-      b.body.applyTorqueImpulse({ x: (Math.random() - 0.5) * s, y: (Math.random() - 0.5) * s, z: (Math.random() - 0.5) * s }, true);
-    }
-    if (fx.damage > 0) svc.damage(e, fx.damage * fall, 0.6);
-    inst.areaHits.push(e);
+    if (e !== inst.source && e !== svc.world.held) hits.push(e);
   }
+  let w = 0;
+  for (let i = 0; i < hits.length; i++) {
+    const e = hits[i]!;
+    const t = svc.world.transform.get(e);
+    if (!t) continue;
+    _v.copy(t.pos).sub(_o);
+    const dist = _v.length();
+    if (cone && dist > 0.5 && _v.divideScalar(dist).dot(_d) < cosHalf) continue;
+    const fall = fx.falloff === 'linear' ? Math.max(0, 1 - dist / radius) : 1;
+    if (fall <= 0) continue;
+    hits[w++] = e;
+    svc.combat.hit(e, hitSpec(fx, inst, fall));
+    svc.combat.push(e, _o, force, fx.upward, fall, fx.spin);
+  }
+  hits.length = w;
+  if (fx.affectsPlayer) {
+    const pd = svc.player.pos.distanceTo(_o);
+    if (pd < radius) {
+      const fall = 1 - pd / radius;
+      svc.combat.hitPlayer(fx.damage * 0.3 * fall, _o, force * 0.5 * fall, fx.upward * 0.6 * fall);
+    }
+  }
+};
+
+const beam: Executor<'beam'> = (fx, inst, svc, rt) => {
+  svc.handPosition(_o);
+  _d.copy(svc.aim.point).sub(_o);
+  if (_d.lengthSq() < 1) _d.copy(svc.aim.dir);
+  _d.normalize();
+  const p = svc.player;
+  const hit = svc.physics.raycast(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, fx.range, GROUPS.queryAim, _ray, p.body);
+  _p.copy(_o).addScaledVector(_d, hit ? _ray.distance : fx.range);
+  svc.beam(_o, _p, fx.style, inst.color, fx.width);
+  if (!hit) return;
+  inst.impactPoint.copy(_p);
+  inst.impactEntity = _ray.entity;
+  inst.source = _ray.entity;
+  if (_ray.entity !== -1) svc.combat.hit(_ray.entity, hitSpec(fx, inst, 1));
+  rt.trigger(inst, 'impact');
+};
+
+const chain: Executor<'chain'> = (fx, inst, svc) => {
+  const visited = inst.chainHits;
+  visited.length = 0;
+  let current = inst.impactEntity;
+  if (current !== -1) visited.push(current);
+  _o.copy(inst.impactPoint);
+  let dmg = fx.damage;
+  for (let j = 0; j < fx.jumps; j++) {
+    const radius = fx.radius * (current !== -1 ? svc.combat.chainRadiusMul(current, inst.element) : 1);
+    const n = svc.physics.overlapSphere(_o.x, _o.y, _o.z, radius, GROUPS.queryBodies, _hits);
+    let best: Entity | -1 = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < n; i++) {
+      const e = _hits[i]!;
+      if (visited.includes(e) || e === svc.world.held || !svc.world.status.has(e)) continue;
+      const t = svc.world.transform.get(e);
+      if (!t) continue;
+      // Prefer dummies (living targets) over props at similar distance.
+      const d = t.pos.distanceTo(_o) - (svc.world.dummy.has(e) ? 1.5 : 0);
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    }
+    if (best === -1) break;
+    const t = svc.world.transform.get(best)!;
+    svc.beam(_o, t.pos, fx.style, inst.color, 0.08);
+    visited.push(best);
+    const spec = hitSpec(fx, inst, 1);
+    spec.damage = dmg;
+    svc.combat.hit(best, spec);
+    svc.combat.push(best, _o, 4, 2, 1, 3);
+    _o.copy(t.pos);
+    current = best;
+    dmg *= fx.falloff;
+  }
+  // The first entry is the beam's own target, not a chain hit.
+  if (inst.impactEntity !== -1) visited.shift();
+};
+
+const zone: Executor<'zone'> = (fx, inst, svc) => {
+  originOf(fx.origin, inst, svc, _o);
+  svc.spawnZone(inst, fx, _o);
+};
+
+const summonProp: Executor<'summon_prop'> = (fx, inst, svc) => {
+  originOf(fx.origin, inst, svc, _o);
+  const p = svc.player.pos;
+  const yaw = fx.orient === 'face_player' ? Math.atan2(_o.x - p.x, _o.z - p.z) : Math.random() * Math.PI * 2;
+  const e = svc.summon(inst, fx, _o, yaw);
+  if (e !== -1) inst.impactEntity = e;
 };
 
 const movementMode: Executor<'movement_mode'> = (fx, _inst, svc) => {
@@ -140,16 +259,23 @@ const statusEffect: Executor<'status_effect'> = (fx, inst, svc) => {
     svc.player.addStatus(fx.status, fx.duration);
     return;
   }
-  const targets = fx.target === 'area' ? inst.areaHits : [...inst.contactHits];
-  for (const e of targets) {
-    if (fx.status === 'stun') svc.damage(e, 0, fx.duration);
+  const app = { status: fx.status, magnitude: fx.magnitude, duration: fx.duration };
+  if (fx.target === 'impact') {
+    if (inst.impactEntity !== -1) svc.combat.applyStatus(inst.impactEntity, app, inst.element);
+    return;
   }
+  const list = fx.target === 'area' ? inst.areaHits : fx.target === 'chain' ? inst.chainHits : inst.contactHits;
+  for (const e of list) svc.combat.applyStatus(e, app, inst.element);
 };
 
 const EXECUTORS: { [T in EffectType]: Executor<T> } = {
   impulse,
   projectile,
   area_effect: areaEffect,
+  beam,
+  chain,
+  zone,
+  summon_prop: summonProp,
   movement_mode: movementMode,
   grab_throw: grabThrow,
   time_scale: timeScale,
