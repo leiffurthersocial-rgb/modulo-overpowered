@@ -21,7 +21,7 @@ class ParticlePool {
   private readonly drag: Float32Array;
   private readonly grav: Float32Array;
   private readonly col: Float32Array;
-  private cursor = 0;
+  cursor = 0;
   limit: number;
   alive = 0;
 
@@ -44,11 +44,8 @@ class ParticlePool {
     this.drag = new Float32Array(capacity);
     this.grav = new Float32Array(capacity);
     this.col = new Float32Array(capacity * 3);
-    _m.makeScale(0, 0, 0);
-    for (let i = 0; i < capacity; i++) {
-      this.mesh.setMatrixAt(i, _m);
-      if (useColor) this.mesh.setColorAt(i, _c.setRGB(1, 1, 1));
-    }
+    this.mesh.count = 0;
+    if (useColor) this.mesh.setColorAt(0, _c.setRGB(1, 1, 1)); // allocates instanceColor
   }
 
   emit(
@@ -90,12 +87,7 @@ class ParticlePool {
       if (this.life[i]! <= 0) continue;
       const i3 = i * 3;
       this.life[i]! -= dt;
-      if (this.life[i]! <= 0) {
-        _m.makeScale(0, 0, 0);
-        this.mesh.setMatrixAt(i, _m);
-        continue;
-      }
-      alive++;
+      if (this.life[i]! <= 0) continue;
       const d = Math.exp(-this.drag[i]! * dt);
       this.vel[i3]! *= d;
       this.vel[i3 + 1] = this.vel[i3 + 1]! * d - this.grav[i]! * dt;
@@ -108,13 +100,16 @@ class ParticlePool {
       _p.set(this.pos[i3]!, this.pos[i3 + 1]!, this.pos[i3 + 2]!);
       _s.setScalar(s);
       _m.compose(_p, _q, _s);
-      this.mesh.setMatrixAt(i, _m);
+      // Live particles are packed into the first `alive` instances so only those are drawn.
+      this.mesh.setMatrixAt(alive, _m);
       if (this.useColor) {
         _c.setRGB(this.col[i3]! * t, this.col[i3 + 1]! * t, this.col[i3 + 2]! * t);
-        this.mesh.setColorAt(i, _c);
+        this.mesh.setColorAt(alive, _c);
       }
+      alive++;
     }
     this.alive = alive;
+    this.mesh.count = alive;
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
     this.mesh.visible = alive > 0;
@@ -153,7 +148,7 @@ export class VfxSystem {
     this.glow.mesh.name = 'vfx:glow';
     // Dust: constant soft color, alpha-blended; fades by shrinking (no per-instance color).
     const dustMat = new THREE.MeshStandardNodeMaterial({ color: 0xb9b2a6, roughness: 1, transparent: true, opacity: 0.42, depthWrite: false });
-    this.dust = new ParticlePool(1024, dustMat, new THREE.IcosahedronGeometry(1, 2), false);
+    this.dust = new ParticlePool(1024, dustMat, new THREE.IcosahedronGeometry(1, 1), false);
     this.dust.mesh.castShadow = false;
     this.dust.mesh.name = 'vfx:dust';
     scene.add(this.glow.mesh, this.dust.mesh);
@@ -207,6 +202,8 @@ export class VfxSystem {
   setBudget(glow: number, dust: number): void {
     this.glow.limit = Math.min(this.glow.capacity, glow);
     this.dust.limit = Math.min(this.dust.capacity, dust);
+    this.glow.cursor %= this.glow.limit;
+    this.dust.cursor %= this.dust.limit;
   }
 
   get particleCount(): number {
