@@ -396,42 +396,106 @@ button.on {
 }
 .tbtns {
   position: absolute;
-  right: calc(18px + var(--safe-r));
-  bottom: calc(18px + var(--safe-b));
-  width: calc(280px * var(--touch));
-  height: calc(280px * var(--touch));
+  right: var(--safe-r);
+  bottom: var(--safe-b);
+  width: 0;
+  height: 0;
   pointer-events: none;
 }
 .tbtn {
+  --s: 64px;
   position: absolute;
-  width: calc(var(--s, 64px) * var(--touch));
-  height: calc(var(--s, 64px) * var(--touch));
+  width: calc(var(--s) * var(--touch));
+  height: calc(var(--s) * var(--touch));
   border-radius: 50%;
-  background: rgba(10, 13, 18, 0.55);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, rgba(34, 40, 52, 0.72), rgba(8, 10, 14, 0.72));
+  border: 2px solid color-mix(in srgb, var(--c, #fff) 70%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  display: grid;
+  place-items: center;
   pointer-events: auto;
-  font-weight: 800;
-  font-size: 12px;
-  text-transform: uppercase;
-  overflow: hidden;
   padding: 0;
+  overflow: hidden;
+  transition: transform 90ms var(--ease), background 90ms;
 }
 .tbtn svg {
-  width: 55%;
-  height: 55%;
+  width: 50%;
+  height: 50%;
+  position: relative;
+  z-index: 1;
 }
-.tbtn.pressed {
-  background: rgba(255, 184, 0, 0.35);
-  border-color: var(--accent);
+.tbtn .lbl {
+  font: 800 15px/1 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.tbtn .cost {
+  position: absolute;
+  bottom: 9%;
+  z-index: 3;
+  font: 800 11px/1 var(--display);
+  color: color-mix(in srgb, var(--energy) 80%, #fff);
+}
+.tbtn[data-state='noenergy'] svg {
+  filter: grayscale(1) brightness(0.55);
+}
+.tbtn[data-state='noenergy'] .cost {
+  color: #ff4d5e;
+}
+.tbtn.pressed,
+.tbtn[data-state='held'] {
+  transform: scale(0.92);
+  background: color-mix(in srgb, var(--c, #fff) 38%, rgba(8, 10, 14, 0.7));
+  border-color: #fff;
 }
 .tbtn .cd {
   position: absolute;
   inset: 0;
-  background: conic-gradient(rgba(0, 0, 0, 0.7) calc(var(--cd, 0) * 1turn), transparent 0);
+  z-index: 2;
+  background: conic-gradient(rgba(0, 0, 0, 0.72) calc(var(--cd, 0) * 1turn), transparent 0);
   pointer-events: none;
+}
+.tbtn.t-attack {
+  border-width: 3px;
+}
+.tbtn.t-attack svg {
+  width: 46%;
+  height: 46%;
+}
+.tbtn.t-cat {
+  border-style: dashed;
+}
+.tbtn .cat-dots {
+  position: absolute;
+  bottom: 12%;
+  display: flex;
+  gap: 3px;
+}
+.tbtn .cat-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.tbtn .cat-dots i.on {
+  background: var(--c);
+}
+.tbtns.editing .tbtn {
+  animation: wiggle 0.5s ease-in-out infinite alternate;
+  border-style: dashed;
+}
+.tbtns.editing .tbtn.selected {
+  animation: none;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px var(--accent);
+}
+@keyframes wiggle {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
 }
 
 @media (max-height: 520px) {

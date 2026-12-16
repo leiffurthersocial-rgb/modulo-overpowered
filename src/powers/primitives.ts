@@ -99,9 +99,45 @@ function hitSpec(fx: { damage: number; stun: number; applies?: HitSpec['applies'
   return _spec;
 }
 
+/** Nearest dummy / status-bearing body in front of the player (melee lunge assist), or -1. */
+function assistTarget(range: number, coneDeg: number, svc: AbilityServices): Entity | -1 {
+  const p = svc.player.pos;
+  const yaw = svc.player.viewYaw;
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  const cosHalf = Math.cos(((coneDeg / 2) * Math.PI) / 180);
+  let best: Entity | -1 = -1;
+  let bestD = range;
+  const consider = (e: Entity): void => {
+    const t = svc.world.transform.get(e);
+    if (!t || svc.world.breakable.get(e)?.broken || e === svc.world.held) return;
+    const dx = t.pos.x - p.x;
+    const dz = t.pos.z - p.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= bestD || Math.abs(t.pos.y - p.y) > 2.5) return;
+    if (d > 0.3 && (dx * fx + dz * fz) / d < cosHalf) return;
+    best = e;
+    bestD = d;
+  };
+  for (const e of svc.world.dummy.entities) consider(e);
+  if (best === -1) for (const e of svc.world.status.entities) if (!svc.world.summon.has(e)) consider(e);
+  return best;
+}
+
 const impulse: Executor<'impulse'> = (fx, inst, svc) => {
   const p = svc.player;
-  resolveDirection(fx.direction, svc, _v).multiplyScalar(fx.strength * lerpCharge(inst.charge, fx.chargeScale));
+  const target = fx.assist && fx.sustain > 0 ? assistTarget(fx.assist.range, fx.assist.coneDeg, svc) : -1;
+  if (target !== -1 && fx.assist) {
+    const t = svc.world.transform.get(target)!;
+    _v.set(t.pos.x - p.pos.x, 0, t.pos.z - p.pos.z);
+    const d = _v.length();
+    // Velocity that covers (distance - stop) during the sustain, never slower than the base lunge.
+    const speed = Math.min(fx.strength * 4, Math.max(0, (d - fx.assist.stop) / fx.sustain));
+    _v.divideScalar(Math.max(d, 1e-4)).multiplyScalar(Math.max(speed, d > fx.assist.stop ? fx.strength : 0));
+    // Face the target (body only; the camera keeps the player's view).
+    p.yaw = Math.atan2(-_v.x, -_v.z);
+    p.aimFacing = 0;
+  } else resolveDirection(fx.direction, svc, _v).multiplyScalar(fx.strength * lerpCharge(inst.charge, fx.chargeScale));
   if (fx.sustain > 0) {
     p.override.active = true;
     p.override.remaining = fx.sustain;

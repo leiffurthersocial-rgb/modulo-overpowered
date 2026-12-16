@@ -33,17 +33,25 @@ export interface MeleeOptions {
 }
 
 export function meleeCombo(o: MeleeOptions): PowerInput {
+  // The lunge closes the gap first; the hit lands when the lunge ends (delay = sustain).
+  const lunge = (step: number, strength: number, sustain: number) => ({
+    on: 'activate' as const,
+    step,
+    effects: [{ type: 'impulse' as const, direction: 'forward' as const, strength, mode: 'set' as const, sustain, assist: { range: 7, coneDeg: 80, stop: 1.4 } }],
+    feedback: { sfx: 'swing' },
+  });
   const jab = (step: number, damage: number) => ({
     on: 'activate' as const,
     step,
+    delay: 0.09,
     effects: [
-      { type: 'impulse' as const, direction: 'forward' as const, strength: 8, mode: 'set' as const, sustain: 0.07 },
       {
         type: 'area_effect' as const,
         origin: 'self' as const,
         shape: 'cone' as const,
         coneDeg: 110,
         radius: 3,
+        falloff: 'none' as const,
         force: 6,
         upward: 2,
         spin: 3,
@@ -52,7 +60,6 @@ export function meleeCombo(o: MeleeOptions): PowerInput {
         applies: o.hitApplies,
       },
     ],
-    feedback: { sfx: 'swing' },
   });
   return {
     id: o.id,
@@ -68,13 +75,16 @@ export function meleeCombo(o: MeleeOptions): PowerInput {
     recovery: 0.2,
     combo: { steps: 3, window: 0.7 },
     stages: [
+      lunge(0, 8, 0.09),
       jab(0, 9),
+      lunge(1, 8, 0.09),
       jab(1, 10),
+      lunge(2, 11, 0.1),
       {
         on: 'activate',
         step: 2,
+        delay: 0.1,
         effects: [
-          { type: 'impulse', direction: 'forward', strength: 11, mode: 'set', sustain: 0.09 },
           {
             type: 'area_effect',
             origin: 'self',
@@ -87,7 +97,7 @@ export function meleeCombo(o: MeleeOptions): PowerInput {
             applies: o.finisherApplies,
           },
         ],
-        feedback: { sfx: 'swing', fovKick: 2 },
+        feedback: { fovKick: 2 },
       },
       {
         on: 'hit',

@@ -15,7 +15,7 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'impulse', direction: 'move', strength: 26, mode: 'set', sustain: 0.42, gravity: true, contactRadius: 1.4 },
+        { type: 'impulse', direction: 'move', strength: 28, mode: 'set', sustain: 0.45, gravity: true, contactRadius: 1.4 },
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.42 },
       ],
       feedback: { shake: 0.1, fovKick: 8, blur: 0.35, vfx: { id: 'ice_muzzle', at: 'self', scale: 1.2 }, decal: { id: 'frost', at: 'self', radius: 1.6, life: 6 }, sfx: 'ice_slide' },

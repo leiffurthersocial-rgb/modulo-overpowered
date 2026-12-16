@@ -66,6 +66,11 @@ export const ImpulseSchema = z.object({
   gravity: z.boolean().default(true),
   /** While sustained, overlapping bodies within this radius fire 'contact'. */
   contactRadius: z.number().nonnegative().default(0),
+  /**
+   * Melee lunge assist: if a target is within `range` and `coneDeg` of the view
+   * direction, lunge toward it instead, stopping `stop` metres short.
+   */
+  assist: z.object({ range: z.number().positive(), coneDeg: z.number().positive().max(180).default(70), stop: z.number().nonnegative().default(1.4) }).optional(),
 });
 
 export const ProjectileSchema = z.object({
