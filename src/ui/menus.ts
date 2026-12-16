@@ -6,6 +6,7 @@ import { PROP_ARCHETYPES } from '../content/props';
 import { QUALITY_TIERS } from '../settings/settings';
 import { icon } from './icons';
 import { CREDITS } from './credits';
+import type { DebugOverlay, FpsCounter } from './debugOverlay';
 
 type Tab = 'powers' | 'spawn' | 'world';
 
@@ -13,6 +14,8 @@ type Tab = 'powers' | 'spawn' | 'world';
 export class Menus {
   /** Opens the Power Lab (set by main). */
   onLab?: () => void;
+  /** Debug widgets driven by the Debug section of the pause menu (set by main). */
+  debug?: { overlay: DebugOverlay; fps: FpsCounter };
   private readonly root: HTMLElement;
   open: 'none' | 'sandbox' | 'pause' = 'none';
   private tab: Tab = 'powers';
@@ -84,7 +87,6 @@ export class Menus {
             ${icon(c.icon, categoryColor(c))}
             <div>
               <div>${c.name}</div>
-              <div class="desc">${c.passive.name}: ${c.passive.description}</div>
             </div>
           </button>`,
         )}
@@ -203,6 +205,17 @@ export class Menus {
         st.touchScale = v;
         this.onTouchScale(v);
       })}
+      <h3>Debug</h3>
+      <div class="field">
+        <span>Debug overlay</span>
+        <button class=${st.debugOverlay ? 'on' : ''} aria-pressed=${st.debugOverlay}
+          @click=${() => set(() => ((st.debugOverlay = !st.debugOverlay), this.debug?.overlay.setVisible(st.debugOverlay)))}>${st.debugOverlay ? 'On' : 'Off'}</button>
+      </div>
+      <div class="field">
+        <span>FPS counter</span>
+        <button class=${st.showFps ? 'on' : ''} aria-pressed=${st.showFps}
+          @click=${() => set(() => ((st.showFps = !st.showFps), this.debug?.fps.setVisible(st.showFps)))}>${st.showFps ? 'On' : 'Off'}</button>
+      </div>
       <h3>Credits</h3>
       <div class="credits">${CREDITS.map((c) => html`<div>${c}</div>`)}</div>
     `;

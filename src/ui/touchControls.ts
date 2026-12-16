@@ -3,7 +3,6 @@ import type { Game } from '../game/Game';
 import { InputSource, type ButtonAction } from '../input/actions';
 import { icon } from './icons';
 import { categoryColor, powerUiColor } from './theme';
-import { costLabel } from './hud';
 import { SLOT_ACTIONS } from '../powers/runtime';
 import { CATEGORY_LIST } from '../content/powers';
 
@@ -162,8 +161,7 @@ export class TouchControls {
               aria-label=${label}
               @pointerdown=${(e: PointerEvent) => this.btnDown(e, b)}
             >
-              ${def ? icon(def.presentation.icon, color) : html`<span class="lbl">${b.label}</span>`}
-              ${def && def.energyCost > 0 ? html`<span class="cost">${costLabel(def)}</span>` : ''}
+              <span class="lbl ${b.slot !== undefined && b.slot < 4 ? 'num' : ''}">${b.slot !== undefined && b.slot < 4 ? b.slot + 1 : b.action === 'attack' ? 'ATK' : b.action === 'movement' ? 'MOVE' : b.label}</span>
               ${def ? html`<div class="cd"></div>` : ''}
             </button>`;
           })}

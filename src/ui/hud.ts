@@ -1,28 +1,12 @@
 import { html, render } from 'lit-html';
-import * as THREE from 'three/webgpu';
 import type { Game } from '../game/Game';
-import { icon, iconMarkup } from './icons';
+import { icon } from './icons';
 import { BUTTON_HINTS } from '../input/bindings';
 import { SLOT_ACTIONS } from '../powers/runtime';
-import { STATUS_DEFS } from '../content/statuses';
 import { categoryColor, powerUiColor } from './theme';
 import { CATEGORY_LIST } from '../content/powers';
 import type { PowerDef } from '../powers/schema';
 
-const MAX_MARKERS = 16;
-
-/** Energy cost readout: per cast, or per second for channels. */
-export function costLabel(def: PowerDef): string {
-  if (def.input === 'hold_channel') return `${def.drainPerSecond}/s`;
-  return String(def.energyCost);
-}
-const MARKER_RANGE = 45;
-const _v = new THREE.Vector3();
-
-interface Marker {
-  el: HTMLElement;
-  key: string;
-}
 
 /**
  * In-game HUD. lit-html renders structure only when the loadout changes;
@@ -39,15 +23,11 @@ export class Hud {
   private slotEls: HTMLElement[] = [];
   private clusterEl!: HTMLElement;
   private crosshair!: HTMLElement;
-  private nameEl!: HTMLElement;
   private toastEl!: HTMLElement;
   private calloutEl!: HTMLElement;
   private flashEl!: HTMLElement;
   private hurtEl!: HTMLElement;
-  private markerRoot!: HTMLElement;
-  private readonly markers: Marker[] = [];
   private renderedVersion = -1;
-  private nameTimer = 0;
   private toastTimer = 0;
   private calloutTimer = 0;
   private flash = 0;
@@ -68,7 +48,6 @@ export class Hud {
     this.root = document.createElement('div');
     this.root.className = 'hud';
     parent.appendChild(this.root);
-    game.events.on('powerActivated', (inst) => this.showName(inst.def.name, powerUiColor(inst.def)));
     game.events.on('powerDenied', ({ def, reason }) => {
       const el = this.slotEls.find((x) => x.dataset.slot === String(game.loadout.slotOf(def)));
       if (el) {
@@ -76,14 +55,13 @@ export class Hud {
         void el.offsetWidth;
         el.classList.add('denied');
       }
-      if (reason === 'energy') this.showName('Not enough energy', '#ff4d5e');
+      if (reason === 'energy') this.toast('Not enough energy');
     });
     game.events.on('toast', (msg) => this.toast(msg));
     game.events.on('loadoutChanged', () => (this.renderedVersion = -1));
-    game.events.on('categoryChanged', (c) => {
+    game.events.on('categoryChanged', () => {
       this.renderedVersion = -1;
       this.swapTimer = 0.3;
-      this.showName(c.name, categoryColor(c));
     });
     game.events.on('interaction', ({ rule }) => this.callout(rule.name));
     game.events.on('flash', ({ strength, color }) => {
@@ -101,9 +79,8 @@ export class Hud {
     const kind = i === 3 ? 'secondary' : i === 4 ? 'movement' : '';
     return html`<div class="slot ${kind}" style="--c:${color}" data-slot=${i}>
       <div class="cd"></div>
-      ${def ? icon(def.presentation.icon, color) : ''}
+      <span class="num">${i === 4 ? 'MOVE' : i + 1}</span>
       <span class="key">${key}</span>
-      <span class="cost">${def ? costLabel(def) : ''}</span>
     </div>`;
   }
 
@@ -117,7 +94,6 @@ export class Hud {
       html`
         <div class="flash"></div>
         <div class="hurt"></div>
-        <div class="markers"></div>
         <div class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
         <div class="callout"></div>
         <div class="toast" role="status"></div>
@@ -130,7 +106,6 @@ export class Hud {
           <button @click=${this.actions.sandbox} aria-label="Sandbox">${icon('sandbox')}<span>Sandbox</span></button>
           <button @click=${this.actions.pause} aria-label="Pause">${icon('pause')}</button>
         </div>
-        <div class="power-name"></div>
         ${this.touchMode
           ? ''
           : html`<div class="cluster" style="--c:${color}">
@@ -139,7 +114,6 @@ export class Hud {
                   ${icon(cat.icon, color, 2.4)}
                   <div class="cat-text">
                     <span class="cat-name">${cat.name}</span>
-                    <span class="cat-passive">${cat.passive.name}</span>
                   </div>
                 </div>
                 <div class="cat-pips">
@@ -166,36 +140,18 @@ export class Hud {
     this.enText = q('.en .val');
     this.enBar = q('.en');
     this.crosshair = q('.crosshair');
-    this.nameEl = q('.power-name');
     this.toastEl = q('.toast');
     this.calloutEl = q('.callout');
     this.flashEl = q('.flash');
     this.hurtEl = q('.hurt');
-    this.markerRoot = q('.markers');
     this.clusterEl = this.root.querySelector('.cluster') as HTMLElement;
     this.slotEls = [...this.root.querySelectorAll<HTMLElement>('.slot')];
-    this.markers.length = 0;
-    for (let i = 0; i < MAX_MARKERS; i++) {
-      const el = document.createElement('div');
-      el.className = 'marker';
-      el.style.display = 'none';
-      this.markerRoot.appendChild(el);
-      this.markers.push({ el, key: '' });
-    }
     this.renderedVersion = l.version;
     this.lastEnergy = -1;
     this.lastHp = -1;
     this.lastCd.length = 0;
     this.lastState.length = 0;
     if (this.swapTimer > 0 && this.clusterEl) this.clusterEl.classList.add('swapping');
-  }
-
-  showName(text: string, color: string): void {
-    if (!this.nameEl) return;
-    this.nameEl.textContent = text;
-    this.nameEl.style.color = color;
-    this.nameEl.style.opacity = '1';
-    this.nameTimer = 1.1;
   }
 
   toast(text: string): void {
@@ -293,10 +249,6 @@ export class Hud {
       this.hurt = Math.max(0, this.hurt - dt * 1.5);
       this.hurtEl.style.opacity = this.hurt.toFixed(3);
     }
-    if (this.nameTimer > 0) {
-      this.nameTimer -= dt;
-      if (this.nameTimer <= 0) this.nameEl.style.opacity = '0';
-    }
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.toastEl.style.opacity = '0';
@@ -305,45 +257,6 @@ export class Hud {
       this.calloutTimer -= dt;
       if (this.calloutTimer <= 0) this.calloutEl.classList.remove('show');
     }
-    this.updateMarkers();
   }
 
-  /** Status icons above affected targets (projected each frame, pooled DOM). */
-  private updateMarkers(): void {
-    const g = this.game;
-    const cam = g.camera;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    let n = 0;
-    for (const e of g.world.status.entities) {
-      if (n >= MAX_MARKERS) break;
-      const sc = g.world.status.get(e)!;
-      if (sc.set.size === 0) continue;
-      const t = g.world.transform.get(e);
-      if (!t || g.world.breakable.get(e)?.broken) continue;
-      if (t.pos.distanceToSquared(cam.position) > MARKER_RANGE * MARKER_RANGE) continue;
-      _v.copy(t.pos);
-      _v.y += g.world.dummy.has(e) ? 1.35 : 1.1;
-      _v.project(cam);
-      if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) continue;
-      const m = this.markers[n++]!;
-      let key = '';
-      for (const id of sc.set.keys()) key += id + ',';
-      if (key !== m.key) {
-        let markup = '';
-        for (const id of sc.set.keys()) {
-          const def = STATUS_DEFS.get(id);
-          if (def) markup += `<span title="${def.name}">${iconMarkup(def.icon, def.color)}</span>`;
-        }
-        m.el.innerHTML = markup;
-        m.key = key;
-      }
-      m.el.style.display = '';
-      m.el.style.transform = `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-_v.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -100%)`;
-    }
-    for (let i = n; i < this.markers.length; i++) {
-      const m = this.markers[i]!;
-      if (m.el.style.display !== 'none') m.el.style.display = 'none';
-    }
-  }
 }

@@ -3,7 +3,7 @@ import { html, render, nothing } from 'lit-html';
 import { PowerLabPanel } from './ui/powerLab';
 import { Game } from './game/Game';
 import { Hud } from './ui/hud';
-import { DebugOverlay } from './ui/debugOverlay';
+import { DebugOverlay, FpsCounter } from './ui/debugOverlay';
 import { Menus } from './ui/menus';
 import { TouchControls } from './ui/touchControls';
 import { QUALITY_TIERS, type QualityTier } from './settings/settings';
@@ -58,6 +58,7 @@ async function boot(): Promise<void> {
   hud.setScale(game.settings.hudScale);
   setColorblind(game.settings.colorblind);
   const debug = new DebugOverlay(uiRoot, game);
+  const fpsCounter = new FpsCounter(uiRoot, game);
   const menus = new Menus(
     uiRoot,
     game,
@@ -67,6 +68,7 @@ async function boot(): Promise<void> {
     },
     (s) => touch.setScale(s),
   );
+  menus.debug = { overlay: debug, fps: fpsCounter };
   const enableTouch = () => {
     if (touch.active) return;
     hud.touchMode = true;
@@ -91,7 +93,8 @@ async function boot(): Promise<void> {
     },
     { passive: true },
   );
-  if (params.has('debug')) debug.toggle();
+  debug.setVisible(game.settings.debugOverlay || params.has('debug'));
+  fpsCounter.setVisible(game.settings.showFps);
 
   game.onFrame = (dt) => {
     const input = game.input;
@@ -105,6 +108,7 @@ async function boot(): Promise<void> {
     hud.update(dt);
     lab.update(dt);
     debug.update(dt);
+    fpsCounter.update(dt);
     touch.update();
   };
 

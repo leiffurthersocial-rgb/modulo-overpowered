@@ -1,4 +1,5 @@
 import type { Game } from '../game/Game';
+import { saveSettings } from '../settings/settings';
 
 /** FPS, frame-time graph, draw calls, physics bodies, power state, backend. Toggle: ` or 3-finger tap. */
 export class DebugOverlay {
@@ -26,8 +27,15 @@ export class DebugOverlay {
   }
 
   toggle(): void {
-    this.visible = !this.visible;
-    this.el.style.display = this.visible ? '' : 'none';
+    this.setVisible(!this.visible);
+    this.game.settings.debugOverlay = this.visible;
+    saveSettings(this.game.settings);
+  }
+
+  setVisible(v: boolean): void {
+    this.visible = v;
+    this.el.style.display = v ? '' : 'none';
+    this.timer = 0;
   }
 
   update(dt: number): void {
@@ -74,6 +82,43 @@ export class DebugOverlay {
       ctx.fillStyle = v > 33.4 ? '#ff4d5e' : v > 17.5 ? '#ffb800' : '#34e0ff';
       const bh = Math.min(h, (v / 50) * h);
       ctx.fillRect(i * bw, h - bh, Math.max(1, bw - 0.5), bh);
+    }
+  }
+}
+
+/** Small corner FPS readout, refreshed at ~4 Hz (text only written when it changes). */
+export class FpsCounter {
+  private readonly el: HTMLElement;
+  private timer = 0;
+  private last = -1;
+  visible = false;
+
+  constructor(
+    parent: HTMLElement,
+    private readonly game: Game,
+  ) {
+    this.el = document.createElement('div');
+    this.el.className = 'fps-counter';
+    this.el.style.display = 'none';
+    parent.appendChild(this.el);
+  }
+
+  setVisible(v: boolean): void {
+    this.visible = v;
+    this.el.style.display = v ? '' : 'none';
+    this.last = -1;
+    this.timer = 0;
+  }
+
+  update(dt: number): void {
+    if (!this.visible) return;
+    this.timer -= dt;
+    if (this.timer > 0) return;
+    this.timer = 0.25;
+    const fps = Math.round(this.game.stats.fps);
+    if (fps !== this.last) {
+      this.last = fps;
+      this.el.textContent = `${fps} FPS`;
     }
   }
 }

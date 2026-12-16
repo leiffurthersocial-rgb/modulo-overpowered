@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const QUALITY_TIERS = ['low', 'medium', 'high', 'ultra'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
 
-export const SETTINGS_VERSION = 3;
+export const SETTINGS_VERSION = 4;
 const KEY = 'modulo-overpowered:settings';
 
 export const SettingsSchema = z.object({
@@ -27,6 +27,10 @@ export const SettingsSchema = z.object({
   colorblind: z.boolean().default(false),
   /** First-launch hints were shown (or dismissed). */
   onboarded: z.boolean().default(false),
+  /** Full debug overlay (backtick / 3-finger tap). */
+  debugOverlay: z.boolean().default(false),
+  /** Small FPS readout in a corner. */
+  showFps: z.boolean().default(false),
   /** Touch layout overrides per control id: offset (px) and scale. */
   touchLayout: z.record(z.string(), z.object({ dx: z.number(), dy: z.number(), scale: z.number().min(0.6).max(1.8) })).default({}),
 });
@@ -51,6 +55,8 @@ export function migrate(raw: unknown): Settings {
     delete obj.loadout;
     obj.version = 3;
   }
+  // v4 added debugOverlay + showFps (defaults apply).
+  if (obj.version === 3) obj.version = 4;
   const parsed = SettingsSchema.safeParse(obj);
   return parsed.success ? parsed.data : defaultSettings();
 }

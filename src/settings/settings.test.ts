@@ -30,6 +30,14 @@ describe('settings', () => {
     expect(s.invertY).toBe(true);
   });
 
+  it('migrates v3 data and adds debug defaults', () => {
+    const s = migrate({ version: 3, invertY: true });
+    expect(s.version).toBe(SETTINGS_VERSION);
+    expect(s.invertY).toBe(true);
+    expect(s.debugOverlay).toBe(false);
+    expect(s.showFps).toBe(false);
+  });
+
   it('falls back to defaults on garbage', () => {
     expect(migrate('nope')).toEqual(defaultSettings());
     expect(migrate({ version: 2, sensitivity: 999 })).toEqual(defaultSettings());
