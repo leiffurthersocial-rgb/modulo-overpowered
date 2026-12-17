@@ -20,7 +20,6 @@ export const KEY_BINDINGS: Record<string, ButtonAction> = {
   KeyP: 'pause',
   Tab: 'wheel',
   KeyB: 'sandbox_menu',
-  Backquote: 'debug',
 };
 
 export const MOVE_KEYS = {

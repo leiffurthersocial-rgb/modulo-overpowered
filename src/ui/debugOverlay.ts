@@ -1,7 +1,7 @@
 import type { Game } from '../game/Game';
 import { saveSettings } from '../settings/settings';
 
-/** FPS, frame-time graph, draw calls, physics bodies, power state, backend. Toggle: ` or 3-finger tap. */
+/** FPS, frame-time graph, draw calls, physics bodies, power state, backend. Toggled from Pause → Debug (or ?debug). */
 export class DebugOverlay {
   private readonly el: HTMLElement;
   private readonly text: HTMLElement;
@@ -35,6 +35,8 @@ export class DebugOverlay {
   setVisible(v: boolean): void {
     this.visible = v;
     this.el.style.display = v ? '' : 'none';
+    // Lets the FPS counter step aside instead of covering the overlay's corner.
+    document.documentElement.classList.toggle('debug-on', v);
     this.timer = 0;
   }
 

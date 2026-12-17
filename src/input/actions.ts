@@ -25,7 +25,6 @@ export const BUTTON_ACTIONS = [
   'wheel',
   'pause',
   'sandbox_menu',
-  'debug',
 ] as const;
 
 export type ButtonAction = (typeof BUTTON_ACTIONS)[number];

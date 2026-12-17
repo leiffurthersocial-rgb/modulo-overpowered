@@ -19,7 +19,7 @@ Stack: Vite + TypeScript, three.js `WebGPURenderer` (automatic WebGL2 fallback, 
 | Super Speed Dash | E / 4 | Short burst with afterimages; slow-mo on hit |
 | Flight | F | Toggle flight: hover, boost and fly |
 
-Powers and slots can be swapped in the **Sandbox** menu.
+Pick powers and slots on the **Powers** screen (top-right button, Tab tap, or View on a gamepad). Settings, including the **Debug** tab with the debug overlay and FPS counter, are in the pause menu.
 
 ## Controls
 
@@ -28,30 +28,35 @@ Powers and slots can be swapped in the **Sandbox** menu.
 | Action | Key |
 | --- | --- |
 | Move / look | WASD or arrows / mouse |
-| Jump (fly up while flying) | Space |
-| Sprint (boost while flying) | Shift |
-| Descend while flying | C or Ctrl |
-| Powers | LMB, RMB, Q, E (or 1–4), F for flight, G for grab |
-| Sandbox menu / pause / debug overlay | Tab / Esc or P / \` |
+| Jump / sprint | Space / Shift (jump at a wall to wall-run, climb or mantle) |
+| Basic attack (3-hit combo) | Left mouse |
+| Powers 1–4 | Right mouse, E, R, F (or 1–4) |
+| Movement power | C (or 5) |
+| Grab / throw (when equipped) | G |
+| Swap element category | Q / mouse wheel; hold Tab for the quick-swap wheel |
+| Powers screen / sandbox / pause | tap Tab / B / Esc or P |
 
 **iPad:** touch controls appear automatically.
 
 * Left half: a floating move stick appears where your thumb lands. Push it all the way to sprint.
 * Right side: drag anywhere to look. Drag from a power button to aim while holding it.
-* Thumb buttons: Jump, the four power slots, Flight, Boost and Down.
-* Top right: Sandbox and Pause. Tap with three fingers for the debug overlay.
+* Thumb cluster: attack, jump, the four power slots and the movement power. Swipe on the cluster to swap category; long-press for the wheel.
+* Top right: Powers, Sandbox and Pause. Pause → Controls lets you move and resize the buttons.
 
 **Gamepad (standard mapping):**
 
 | Button | Action |
 | --- | --- |
 | Sticks | Move / look |
-| RT / LT / LB / RB | Powers 1–4 |
-| Y | Flight |
-| X | Grab |
-| A / B | Jump / down |
+| RT / LT / Y / R3 or D-pad up | Powers 1–4 |
+| X / A / B | Attack / jump / movement power |
+| LB / RB | Previous / next category |
+| D-pad down / left | Grab / sandbox menu |
 | L3 | Sprint |
-| Start / Back | Pause / sandbox |
+| View (tap / hold) | Powers screen / quick-swap wheel |
+| Start | Pause |
+
+In menus the D-pad or left stick moves between buttons, A selects and B closes.
 
 ## Running it
 

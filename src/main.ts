@@ -74,6 +74,7 @@ async function boot(): Promise<void> {
     (s) => touch.setScale(s),
   );
   menus.debug = { overlay: debug, fps: fpsCounter };
+  menus.onHudScale = (v) => hud.setScale(v);
   const enableTouch = () => {
     if (touch.active) return;
     hud.touchMode = true;
@@ -102,20 +103,11 @@ async function boot(): Promise<void> {
   };
   if (params.has('lab')) lab.open();
 
-  // Three-finger tap toggles the debug overlay on touch devices.
-  window.addEventListener(
-    'touchstart',
-    (e) => {
-      if (e.touches.length === 3) debug.toggle();
-    },
-    { passive: true },
-  );
   debug.setVisible(game.settings.debugOverlay || params.has('debug'));
   fpsCounter.setVisible(game.settings.showFps);
 
   game.onFrame = (dt) => {
     const input = game.input;
-    if (input.takePress('debug')) debug.toggle();
     if (input.takePress('pause')) {
       if (menus.open !== 'none') menus.show('none');
       else menus.show('pause');
@@ -194,7 +186,6 @@ async function boot(): Promise<void> {
             <b>Right side drag</b><span>Look</span>
             <b>Buttons</b><span>Powers and jump</span>
             <b>Swap button</b><span>Next element category</span>
-            <b>3-finger tap</b><span>Debug overlay</span>
           </div>`
         : html`<div class="controls-hint">
             <b>WASD / Mouse</b><span>Move / look</span>
@@ -204,7 +195,7 @@ async function boot(): Promise<void> {
             <b>C</b><span>Movement power</span>
             <b>Q / mouse wheel</b><span>Swap element category</span>
             <b>G</b><span>Grab / throw (when equipped)</span>
-            <b>B / Esc / \`</b><span>Sandbox / pause / debug</span>
+            <b>Tab / B / Esc</b><span>Powers / sandbox / pause</span>
           </div>`}
     </div>`,
     screenRoot,

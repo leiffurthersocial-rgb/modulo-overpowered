@@ -61,7 +61,7 @@ export class KeyboardMouseDevice {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const down = e.type === 'keydown';
     const action = KEY_BINDINGS[e.code];
-    if (action === 'sandbox_menu' || action === 'debug' || action === 'pause' || action === 'wheel') {
+    if (action === 'sandbox_menu' || action === 'pause' || action === 'wheel') {
       // Meta actions work even while menus are open.
       if (down && !e.repeat) this.state.setButton(action, InputSource.Keyboard, true);
       if (!down) this.state.setButton(action, InputSource.Keyboard, false);

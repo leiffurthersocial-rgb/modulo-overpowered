@@ -29,7 +29,7 @@ export const SettingsSchema = z.object({
   colorblind: z.boolean().default(false),
   /** First-launch hints were shown (or dismissed). */
   onboarded: z.boolean().default(false),
-  /** Full debug overlay (backtick / 3-finger tap). */
+  /** Full debug overlay (Pause → Debug). */
   debugOverlay: z.boolean().default(false),
   /** Small FPS readout in a corner. */
   showFps: z.boolean().default(false),

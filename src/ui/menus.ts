@@ -1,6 +1,7 @@
 import { html, render, nothing, type TemplateResult } from 'lit-html';
 import type { Game } from '../game/Game';
 import { powersScreen, type PowersScreenState } from './powersScreen';
+import { setColorblind } from './theme';
 import { PROP_ARCHETYPES } from '../content/props';
 import { QUALITY_TIERS } from '../settings/settings';
 import { CREDITS } from './credits';
@@ -8,6 +9,7 @@ import type { DebugOverlay, FpsCounter } from './debugOverlay';
 
 type Tab = 'spawn' | 'world';
 type Open = 'none' | 'sandbox' | 'pause' | 'powers';
+type SettingsTab = 'graphics' | 'controls' | 'access' | 'debug' | 'credits';
 
 /** Powers screen, sandbox menu (spawn, world toggles) and pause menu (settings). */
 export class Menus {
@@ -21,6 +23,9 @@ export class Menus {
   onEditTouch?: () => void;
   open: Open = 'none';
   private tab: Tab = 'spawn';
+  private settingsTab: SettingsTab = 'graphics';
+  /** HUD scale hook (set by main). */
+  onHudScale?: (s: number) => void;
   private readonly powersState: PowersScreenState = { category: '', power: '' };
 
   constructor(
@@ -186,49 +191,84 @@ export class Menus {
         <input type="range" min=${min} max=${max} step=${step} .value=${String(value)} aria-label=${label}
           @input=${(e: Event) => set(() => fn(Number((e.target as HTMLInputElement).value)))} />
       </div>`;
+    const toggle = (label: string, on: boolean, fn: () => void) =>
+      html`<div class="field">
+        <span>${label}</span>
+        <button class=${on ? 'on' : ''} aria-pressed=${on} @click=${() => set(fn)}>${on ? 'On' : 'Off'}</button>
+      </div>`;
+    const tabBtn = (t: SettingsTab, label: string) =>
+      html`<button class=${this.settingsTab === t ? 'on' : ''} aria-pressed=${this.settingsTab === t} @click=${() => ((this.settingsTab = t), this.draw())}>${label}</button>`;
+    let body: TemplateResult;
+    switch (this.settingsTab) {
+      case 'graphics':
+        body = html`
+          <div class="field">
+            <span>Quality (now ${g.tier})</span>
+            <div class="seg">${(['auto', ...QUALITY_TIERS] as const).map(qualityBtn)}</div>
+          </div>
+          ${slider(`Field of view ${st.fov}°`, st.fov, 55, 100, 1, (v) => (st.fov = v))}
+          ${toggle('Motion blur on dashes and big hits', st.motionBlur, () => (st.motionBlur = !st.motionBlur))}
+          ${slider(`Camera shake ${Math.round(st.cameraShake * 100)}%`, st.cameraShake, 0, 1, 0.05, (v) => (st.cameraShake = v))}
+        `;
+        break;
+      case 'controls':
+        body = html`
+          ${slider(`Look sensitivity ${st.sensitivity.toFixed(2)}×`, st.sensitivity, 0.2, 3, 0.05, (v) => (st.sensitivity = v))}
+          ${toggle('Invert Y', st.invertY, () => (st.invertY = !st.invertY))}
+          ${slider(`Touch controls size ${st.touchScale.toFixed(2)}×`, st.touchScale, 0.7, 1.5, 0.05, (v) => {
+            st.touchScale = v;
+            this.onTouchScale(v);
+          })}
+          ${this.touchActive?.()
+            ? html`<div class="field">
+                <span>Touch button layout</span>
+                <div class="seg">
+                  <button @click=${() => this.onEditTouch?.()}>Edit touch layout</button>
+                  <button @click=${() => set(() => this.resetTouchLayout())}>Reset layout</button>
+                </div>
+              </div>`
+            : nothing}
+        `;
+        break;
+      case 'access':
+        body = html`
+          ${slider(`HUD size ${st.hudScale.toFixed(2)}×`, st.hudScale, 0.8, 1.4, 0.05, (v) => {
+            st.hudScale = v;
+            this.onHudScale?.(v);
+          })}
+          ${toggle('Colorblind-safe element colors', st.colorblind, () => {
+            st.colorblind = !st.colorblind;
+            setColorblind(st.colorblind);
+          })}
+          <p class="hint">Elements also differ by icon and effect shape, so color is never the only cue.</p>
+        `;
+        break;
+      case 'debug':
+        body = html`
+          ${toggle('Debug overlay', st.debugOverlay, () => {
+            st.debugOverlay = !st.debugOverlay;
+            this.debug?.overlay.setVisible(st.debugOverlay);
+          })}
+          ${toggle('FPS counter', st.showFps, () => {
+            st.showFps = !st.showFps;
+            this.debug?.fps.setVisible(st.showFps);
+          })}
+          <p class="hint">The overlay shows frame time, draw calls, triangles, physics bodies, particles, the renderer backend and the active power state.</p>
+        `;
+        break;
+      default:
+        body = html`<div class="credits">${CREDITS.map((c) => html`<div>${c}</div>`)}</div>`;
+    }
     return html`
       <div class="panel-head">
         <h2>Paused</h2>
         <button class="primary" @click=${this.close}>Resume</button>
       </div>
-      <h3>Graphics</h3>
-      <div class="field">
-        <span>Quality (now ${g.tier})</span>
-        <div class="seg">${(['auto', ...QUALITY_TIERS] as const).map(qualityBtn)}</div>
+      <div class="tabs">
+        ${tabBtn('graphics', 'Graphics')} ${tabBtn('controls', 'Controls')} ${tabBtn('access', 'Accessibility')} ${tabBtn('debug', 'Debug')}
+        ${tabBtn('credits', 'Credits')}
       </div>
-      ${slider(`Field of view ${st.fov}°`, st.fov, 55, 100, 1, (v) => (st.fov = v))}
-      <h3>Controls</h3>
-      ${slider(`Look sensitivity ${st.sensitivity.toFixed(2)}×`, st.sensitivity, 0.2, 3, 0.05, (v) => (st.sensitivity = v))}
-      <div class="field">
-        <span>Invert Y</span>
-        <button class=${st.invertY ? 'on' : ''} @click=${() => set(() => (st.invertY = !st.invertY))}>${st.invertY ? 'On' : 'Off'}</button>
-      </div>
-      ${slider(`Touch controls size ${st.touchScale.toFixed(2)}×`, st.touchScale, 0.7, 1.5, 0.05, (v) => {
-        st.touchScale = v;
-        this.onTouchScale(v);
-      })}
-      ${this.touchActive?.()
-        ? html`<div class="field">
-            <span>Touch button layout</span>
-            <div class="seg">
-              <button @click=${() => this.onEditTouch?.()}>Edit touch layout</button>
-              <button @click=${() => set(() => this.resetTouchLayout())}>Reset layout</button>
-            </div>
-          </div>`
-        : nothing}
-      <h3>Debug</h3>
-      <div class="field">
-        <span>Debug overlay</span>
-        <button class=${st.debugOverlay ? 'on' : ''} aria-pressed=${st.debugOverlay}
-          @click=${() => set(() => ((st.debugOverlay = !st.debugOverlay), this.debug?.overlay.setVisible(st.debugOverlay)))}>${st.debugOverlay ? 'On' : 'Off'}</button>
-      </div>
-      <div class="field">
-        <span>FPS counter</span>
-        <button class=${st.showFps ? 'on' : ''} aria-pressed=${st.showFps}
-          @click=${() => set(() => ((st.showFps = !st.showFps), this.debug?.fps.setVisible(st.showFps)))}>${st.showFps ? 'On' : 'Off'}</button>
-      </div>
-      <h3>Credits</h3>
-      <div class="credits">${CREDITS.map((c) => html`<div>${c}</div>`)}</div>
+      ${body}
     `;
   }
 }

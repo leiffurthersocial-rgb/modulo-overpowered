@@ -81,7 +81,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [x] Input abstraction: keyboard/mouse (pointer lock), touch, gamepad
 - [x] Quality tiers: auto-detect + 3 s warmup benchmark + player override
 - [x] Settings (versioned localStorage, never throws)
-- [x] Debug overlay (` key / 3-finger tap)
+- [x] Debug overlay and FPS counter, toggled in Pause → Debug (the ` key and 3-finger tap were removed at the owner's request)
 
 ## Content & gameplay
 - [x] Level data file + builder (merged static meshes, instanced props)
