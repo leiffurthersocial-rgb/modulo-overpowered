@@ -15,5 +15,11 @@ Judge:
 3. **Post-processing**: bloom washing out the scene or emissive powers, AO halos, aliasing, color grading consistency, vignette strength.
 4. **VFX readability**: can you tell fire, lightning, frost and kinetic apart by shape alone (imagine grayscale)? Do effects read against the scene, or vanish into bright sky / busy ground? Over-saturated additive blobs?
 5. **Art-direction consistency**: anything that looks like leftover greybox, mismatched styles, scale problems, empty areas.
+6. **Spectacle**: does each power look as cool as its fantasy (a car hurled by telekinesis, a lightning strike, a
+   frozen shatter, jet-speed flight)? Does the hero's pose sell it (flight pose, casting hand, flip), or does the
+   character look stiff, T-posed or hidden by its own effect?
 
-Do not edit files. Return concrete fixes ranked by severity (high, medium, low). Each finding: severity, which screenshot(s), what is wrong, the likely cause (file:line when you can find it) and a specific fix with numbers where possible (e.g. "bloom threshold 0.85 → 1.1", "paving tile 3 m → 1.5 m"). No general praise.
+Score against the quality bar in `docs/POWER_DESIGN.md` (8/10 = shippable in a commercial superhero game).
+Give a 1–10 score for: materials, lighting, post, each element's VFX, character/pose, and overall.
+
+Do not edit files. Return concrete fixes ranked by severity (high, medium, low). Each finding: severity, which screenshot(s), what is wrong, the likely cause (file:line when you can find it) and a specific fix with numbers where possible (e.g. "bloom threshold 0.85 → 1.1", "paving tile 3 m → 1.5 m"). For every score under 8, name the 2–3 changes that would make it an 8. No general praise.

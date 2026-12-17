@@ -68,7 +68,6 @@ A mode on the same map: waves of enemies around the plaza, score and a simple en
 
 ## Phase 4: More powers
 Each should be pure data plus at most one new primitive:
-* Telekinesis (`grab_throw` with range + float hold)
 * Shield (`status_effect` invulnerable + reflect)
 * Time stop (`time_scale` 0 with player exempt)
 * Size change (new `scale` primitive)
@@ -78,3 +77,10 @@ Each should be pure data plus at most one new primitive:
 * AI enemies on a navmesh (recast-navigation-js).
 * A light story/mission layer.
 * Maybe online leaderboards.
+
+## Next for powers (planned with the owner)
+* More sub-powers per category (6–8 each) so there is more to test; the Powers screen already picks 4 of N.
+* An "ultimate" per category and cross-category combo moves (e.g. Frost Nova → Sonic Dash shatter bonus).
+* More movement: grapple/zip to a surface, ledge-run on rooftops, glide (Fire updraft, Frost ice-surf rail).
+* Telekinesis: shield made of debris, multi-object volley, lift a car and ride it.
+* Enemies that resist or are weak to elements; the arena returns once the powers are at the bar.

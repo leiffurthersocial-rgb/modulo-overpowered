@@ -18,7 +18,7 @@ export default {
         { type: 'impulse', direction: 'aim', strength: 34, mode: 'set', sustain: 0.24, gravity: false, contactRadius: 1.6 },
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.35 },
       ],
-      feedback: { anim: 'dash', shake: 0.12, fovKick: 12, blur: 0.45, vfx: { id: 'gravity_pulse', at: 'self', scale: 0.45 }, sfx: 'zero_g' },
+      feedback: { anim: 'dash', shake: 0.12, fovKick: 12, blur: 0.45, vfx: { id: 'force_wave', at: 'self', scale: 0.45 }, sfx: 'zero_g' },
     },
     {
       on: 'contact',

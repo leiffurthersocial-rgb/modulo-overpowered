@@ -60,16 +60,21 @@ roles), then open the **Power Lab** (`?lab`, or Sandbox → Power Lab) and equip
 Powers screen. `src/powers/schema.ts` is the source of truth for every field; your editor
 autocompletes it through `satisfies PowerInput`.
 
-Because Fire already has 3 actives, the schema test will fail on the role count: a 4th
-active means either replacing one or giving it `role: 'movement'`/`'basic'`. That's on
-purpose, so a category's button layout never silently changes.
+Categories can have more than 4 actives: the player picks which 4 fill slots 1–4 on the
+Powers screen, the rest stay in the library. Before adding one, read `docs/POWER_DESIGN.md`
+(one job per power, a combo partner, readable by shape) and add a scenario to
+`src/content/scenarios.ts` if the power needs a specific setup to shine.
 
 ## Rules
 
 * **Roles.** Each category has at least 4 `active` powers (the player picks which 4 fill
-  slots 1–4 on the Powers screen), 1 `movement` power (its own button) and 1 `basic` attack
-  (free, no cooldown). The schema test enforces this.
-* **Flight is out for Milestone 2**: no power may use `movement_mode` (tested).
+  slots 1–4 on the Powers screen), exactly 1 `movement` power (C / B / touch MOVE), 1 `dash`
+  (V / LB / touch DASH) and 1 `basic` attack (free, no cooldown). The schema test enforces this.
+* **Flight** is a `movement_mode` with `mode: 'toggle'` on a `movement` power, so the same
+  button always lands you (tested). Touching down slowly or with Descend also lands.
+* **Hurl at the crosshair.** `area_effect.pushFrom: 'aim'` pushes every target toward the aim
+  point (Maelstrom). `grab_throw.carry: 'telekinesis'` + a low `pullSpeed` turns grab into a
+  ranged telekinetic pull with a floating carry (Launch).
 * **Combos.** `combo: { steps, window }` advances a step on each press inside the window;
   stages with `step: n` only run on that step. See `src/content/powers/melee.ts`.
 * **Hit confirm.** An `on: 'hit'` stage runs once per activation when an `area_effect` hits

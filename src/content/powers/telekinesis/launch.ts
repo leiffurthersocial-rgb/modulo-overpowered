@@ -16,7 +16,7 @@ export default {
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'grab_throw', range: 34, coneDeg: 28, maxMass: 3000, holdOffset: [1.05, 2.55, 0.35], throwSpeed: 62, pullSpeed: 2.6, carry: 'telekinesis' }],
+      effects: [{ type: 'grab_throw', range: 34, coneDeg: 28, maxMass: 3000, holdOffset: [1.9, 2.2, 1.1], throwSpeed: 62, pullSpeed: 2.6, carry: 'telekinesis' }],
     },
     {
       on: 'grab',

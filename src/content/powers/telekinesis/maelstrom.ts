@@ -30,7 +30,7 @@ export default {
           applies: { status: 'weightless', magnitude: 1, duration: 3.5 },
         },
       ],
-      feedback: { anim: 'shove', shake: 0.3, fovKick: 4, vfx: { id: 'gravity_pulse', at: 'self', scale: 1.4 }, light: { at: 'self', intensity: 50, radius: 12, duration: 0.4 }, sfx: 'uplift', rumble: { strong: 0.3, weak: 0.5, duration: 0.25 } },
+      feedback: { anim: 'shove', shake: 0.3, fovKick: 4, vfx: { id: 'impact_ripple', at: 'self', scale: 1.6 }, light: { at: 'self', intensity: 50, radius: 12, duration: 0.4 }, sfx: 'uplift', rumble: { strong: 0.3, weak: 0.5, duration: 0.25 } },
     },
     {
       on: 'activate',

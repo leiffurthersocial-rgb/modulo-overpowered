@@ -61,3 +61,11 @@ The owner asked to keep the yellow mannequin and a greybox look, but "insanely q
 * **Bloom threshold 1.8** so only emissive VFX, lamp heads and the sun glint bloom, not sunlit concrete.
 * **Contact shadows everywhere**: a generated "skirt" mesh (one draw call) darkens the ground around everything standing on it, and wall shaders darken toward the ground. That's the AO on medium/low, where GTAO is off.
 * **Fog**: exponential, matched to the HDRI horizon color (density 0.0016) for aerial perspective on the towers.
+
+### ADR-018: Two movement buttons, flight returns, Telekinesis replaces Gravity (owner, 2026-12-17)
+Every category gets a `movement` power and a `dash` (slot 7, V / LB / touch DASH), plus a universal double jump.
+Flight comes back as Kinetic's movement power: a `movement_mode` toggle (same button lands you; settling onto the
+ground also lands) with a pose driven by the flight path instead of swim clips. Gravity becomes Telekinesis
+(the owner wanted a "really cool" telekinesis): category id `telekinesis`, element still `gravity` internally so
+statuses, VFX and SFX banks are shared. Arena mode stays in the code but is hidden; the sandbox gets data-driven
+combo scenarios instead. Saved loadouts with `primary: 'gravity'` fall back to the first category.

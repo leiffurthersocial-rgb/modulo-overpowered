@@ -158,3 +158,14 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
   - Capture note: the software renderer needs ~1 s per screenshot while the sim keeps running, so short effects were dead by the time they were captured. `shot.cjs` now freezes the sim (hit-stop) during each screenshot
 - [x] Code-review round 1 fixes: enemy step allocations, mantle retrigger, arena spawn ground check, pause while editing touch layout
 
+
+## Milestone 3: movement, Telekinesis, combo playground (owner feedback 2026-12-17)
+- [x] Research: what makes powers and superhero movement feel great → `docs/POWER_DESIGN.md` (rules + quality bar)
+- [x] Double jump with a front flip (refills on ground and walls); wall-run/jump/climb/mantle kept
+- [x] Second movement slot (Dash: V / LB / touch) and a movement + dash pair per category
+- [x] Kinetic Flight: toggle, touch down to land, Ctrl/Z descend, Sprint boost; pose follows the flight path (no swim clips)
+- [x] Telekinesis replaces Gravity: Launch, Maelstrom, Crush, Vortex, Rift Grenade, Psi Lash, Levitate, Psi Dash, Psi Strikes
+- [x] New movement powers: Blaze Dash, Skybolt, Avalanche, Sonic Dash
+- [x] Arena hidden; Sandbox → Spawn → Combo playground (Crowd, Car park, Powder keg, Storm drain, Crate tower, Firing line)
+- [x] Reviewer agents: gameplay-reviewer added; visual-reviewer scores spectacle; both score against the 8/10 bar
+- [ ] Review round 1 (visual + gameplay), fixes

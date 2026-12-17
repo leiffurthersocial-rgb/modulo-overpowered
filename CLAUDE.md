@@ -24,8 +24,10 @@ Quick visual checks: `window.__MO__` exposes `game`, `press(action, down)`, `mov
 URL params: `?webgl ?quality=low|medium|high|ultra ?debug ?touch ?procedural ?autostart`.
 Container game time runs ~6x slower than wall time (software GL): in scripted captures skip waits by poking state
 (e.g. `game.startArena(); game.arena.status.timer = 0.01`) and hold channels/charges several wall seconds.
-Arena: `game.startArena()/stopArena()`; enemies are dummy archetypes plus an `enemy` component (`src/content/enemies.ts`).
-Movement tuning (`GROUND_TUNING`, `WALL_TUNING`: wall-run/climb/mantle) is covered by Rapier-backed tests in `player.test.ts`.
+Arena (hidden from menus for now): `game.startArena()/stopArena()`; enemies are dummy archetypes plus an `enemy` component (`src/content/enemies.ts`).
+Combo playground: `game.spawnScenario(id)` with setups from `src/content/scenarios.ts` (Sandbox → Spawn).
+Movement tuning (`GROUND_TUNING` incl. air jump, `WALL_TUNING`: wall-run/climb/mantle, flight landing) is covered by Rapier-backed tests in `player.test.ts`.
+Power design rules + the reviewers' quality bar: `docs/POWER_DESIGN.md`. Reviewers: `.claude/agents/` (gameplay-reviewer judges fun/coolness).
 VFX preset `scale` for area presets is the radius in metres: never multiply it into a radius twice.
 
 ## Architecture invariants
