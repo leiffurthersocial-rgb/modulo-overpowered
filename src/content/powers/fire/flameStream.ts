@@ -12,6 +12,7 @@ export default {
   drainPerSecond: 20,
   cooldown: 0.6,
   channel: { tickInterval: 0.1, maxDuration: 3.5 },
+  recovery: 0.15,
   stages: [
     { on: 'activate', feedback: { sfx: 'fire_stream', anim: 'cast_enter' } },
     {
@@ -30,7 +31,7 @@ export default {
           applies: { status: 'burning', magnitude: 0.25, duration: 3 },
         },
       ],
-      feedback: { vfx: { id: 'flame_cone', at: 'hand' }, shake: 0.02 },
+      feedback: { vfx: { id: 'flame_cone', at: 'hand' }, shake: 0.04 },
     },
     { on: 'release', feedback: { sfx: 'fire_stream_end' } },
   ],

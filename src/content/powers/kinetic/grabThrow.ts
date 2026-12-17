@@ -9,7 +9,7 @@ export default {
   order: 1,
   input: 'tap',
   energyCost: 6,
-  cooldown: 0.25,
+  cooldown: 0.5,
   stages: [
     {
       on: 'activate',

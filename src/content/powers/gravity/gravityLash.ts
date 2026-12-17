@@ -15,7 +15,7 @@ export default {
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'beam', range: 30, style: 'force', width: 0.1, damage: 6, applies: { status: 'weightless', duration: 2.5 } }],
+      effects: [{ type: 'beam', range: 30, style: 'force', width: 0.1, damage: 12, applies: { status: 'weightless', duration: 2.5 } }],
       feedback: { anim: 'cast', shake: 0.15, vfx: { id: 'gravity_pulse', at: 'hand', scale: 0.5 }, sfx: 'zero_g' },
     },
     {
@@ -25,5 +25,5 @@ export default {
     },
   ],
   maxDuration: 0.6,
-  presentation: { icon: 'gravity_lash', anim: 'cast', stats: { damage: '6 + weightless', range: '30 m' } },
+  presentation: { icon: 'gravity_lash', anim: 'cast', stats: { damage: '12 + weightless', range: '30 m' } },
 } satisfies PowerInput;

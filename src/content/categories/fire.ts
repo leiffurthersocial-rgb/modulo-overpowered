@@ -12,7 +12,7 @@ export default {
   order: 0,
   passive: {
     name: 'Kindling',
-    description: 'Every hit you land has a 15% chance to set the target on fire.',
-    modifiers: { onHitStatus: { status: 'burning', magnitude: 0.5, duration: 3, chance: 0.15 } },
+    description: 'Every hit you land has a 22% chance to set the target on fire.',
+    modifiers: { onHitStatus: { status: 'burning', magnitude: 0.5, duration: 3, chance: 0.22 } },
   },
 } satisfies CategoryInput;

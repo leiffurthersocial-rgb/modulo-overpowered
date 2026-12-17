@@ -39,7 +39,7 @@ export default {
           type: 'zone',
           origin: 'self',
           radius: 4.5,
-          duration: 4,
+          duration: 2.5,
           tickInterval: 0.5,
           damage: 4,
           applies: { status: 'burning', magnitude: 0.4, duration: 2 },

@@ -8,12 +8,12 @@ export default {
   category: 'frost',
   order: 2,
   input: 'tap',
-  energyCost: 22,
-  cooldown: 4,
-  castTime: 0.12,
+  energyCost: 26,
+  cooldown: 6,
+  castTime: 0.2,
   recovery: 0.25,
   stages: [
-    { on: 'windup', feedback: { vfx: { id: 'ice_muzzle', at: 'self', scale: 1.4 }, sfx: 'frost_windup' } },
+    { on: 'windup', feedback: { vfx: { id: 'ice_muzzle', at: 'self', scale: 2 }, sfx: 'frost_windup' } },
     {
       on: 'activate',
       effects: [

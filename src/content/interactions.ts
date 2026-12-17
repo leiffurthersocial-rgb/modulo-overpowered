@@ -38,10 +38,26 @@ const RAW = [
   {
     id: 'freefall',
     name: 'Freefall',
-    description: 'A physical hit on a weightless target launches it for 50% bonus damage.',
+    description: 'A physical hit on a weightless target launches it for 80% bonus damage.',
     when: { kinetic: true },
     target: ['weightless'],
-    effects: { damageMul: 1.5 },
+    effects: { damageMul: 1.8, bonusDamage: 12 },
+  },
+  {
+    id: 'topple',
+    name: 'Topple',
+    description: 'A physical hit on a staggered target knocks it off balance for bonus damage.',
+    when: { kinetic: true },
+    target: ['staggered'],
+    effects: { bonusDamage: 10 },
+  },
+  {
+    id: 'melt',
+    name: 'Melt',
+    description: 'Fire on a chilled target melts the frost into water: it ends up wet.',
+    when: { element: 'fire' },
+    target: ['chilled'],
+    effects: { removeStatus: ['chilled'], addStatus: [{ status: 'wet', magnitude: 1, duration: 5 }], vfx: { id: 'steam', radius: 1.4, duration: 0.8, blocksVision: false } },
   },
   {
     id: 'extinguish',

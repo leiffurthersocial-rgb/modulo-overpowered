@@ -22,7 +22,7 @@ export default {
         {
           type: 'zone',
           origin: 'target',
-          radius: 8,
+          radius: 7,
           duration: 2,
           tickInterval: 0.1,
           force: -1.6,

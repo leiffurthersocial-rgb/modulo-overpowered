@@ -8,7 +8,7 @@ export default {
   category: 'frost',
   order: 1,
   input: 'tap',
-  energyCost: 9,
+  energyCost: 10,
   cooldown: 0.35,
   castTime: 0.05,
   stages: [
@@ -28,7 +28,7 @@ export default {
           spin: 1,
           falloff: 'none',
           damage: 9,
-          applies: { status: 'chilled', magnitude: 0.36, duration: 4 },
+          applies: { status: 'chilled', magnitude: 0.14, duration: 4 },
         },
       ],
       feedback: { shake: 0.06, vfx: { id: 'ice_burst', at: 'impact', scale: 0.5 }, decal: { id: 'frost', at: 'impact', radius: 0.7 }, sfx: 'frost_impact' },

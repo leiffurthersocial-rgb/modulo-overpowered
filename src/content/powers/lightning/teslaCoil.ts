@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'tesla_coil',
   name: 'Tesla Coil',
-  description: 'Plant a tesla coil. For ten seconds it arcs lightning into anything within 7 m, shocking and chaining off metal and wet targets.',
+  description: 'Plant a tesla coil. For seven seconds it arcs lightning into anything within 7 m, shocking and chaining off metal and wet targets.',
   category: 'lightning',
   order: 5,
   input: 'aim_release',
@@ -16,15 +16,15 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'summon_prop', archetype: 'tesla_coil', origin: 'target', lifetime: 10, orient: 'random' },
+        { type: 'summon_prop', archetype: 'tesla_coil', origin: 'target', lifetime: 7, orient: 'random' },
         {
           type: 'zone',
           origin: 'target',
           radius: 7,
-          duration: 10,
+          duration: 7,
           tickInterval: 0.6,
           arcHeight: 2.9,
-          damage: 7,
+          damage: 5,
           stun: 0.25,
           applies: { status: 'shocked', duration: 0.8 },
           style: 'static_field',
@@ -42,5 +42,5 @@ export default {
     },
   ],
   maxDuration: 0.6,
-  presentation: { icon: 'tesla_coil', anim: 'cast', stats: { damage: '7 per arc + shock', lasts: '10 s', radius: '7 m' } },
+  presentation: { icon: 'tesla_coil', anim: 'cast', stats: { damage: '5 per arc + shock', lasts: '7 s', radius: '7 m' } },
 } satisfies PowerInput;

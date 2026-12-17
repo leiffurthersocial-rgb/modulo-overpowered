@@ -64,7 +64,7 @@ describe('status math', () => {
     const dots = out.filter((e) => e.type === 'dot');
     expect(dots).toHaveLength(2);
     const total = dots.reduce((a, e) => a + (e.type === 'dot' ? e.damage : 0), 0);
-    expect(total).toBeCloseTo(8);
+    expect(total).toBeCloseTo(defs.get('burning')!.dot!.damagePerSecond);
   });
 
   it('spread uses the injected rng', () => {

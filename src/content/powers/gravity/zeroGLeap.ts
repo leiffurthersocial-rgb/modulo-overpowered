@@ -16,7 +16,7 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'impulse', direction: [0, 0.7, 1], strength: 12, mode: 'set' },
+        { type: 'impulse', direction: [0, 0.7, 1], strength: 15, mode: 'set' },
         { type: 'status_effect', target: 'self', status: 'weightless', duration: 1.4 },
         { type: 'area_effect', origin: 'self', radius: 3.5, force: 2, upward: 5, damage: 0, spin: 2, applies: { status: 'weightless', magnitude: 1, duration: 1.5 } },
       ],

@@ -9,7 +9,7 @@ export default {
   order: 5,
   input: 'tap',
   energyCost: 12,
-  cooldown: 1.6,
+  cooldown: 1.2,
   castTime: 0.1,
   recovery: 0.2,
   stages: [
@@ -23,7 +23,7 @@ export default {
           shape: 'cone',
           coneDeg: 50,
           radius: 22,
-          force: -15,
+          force: -20,
           upward: 3.5,
           falloff: 'none',
           pushFrom: 'caster',

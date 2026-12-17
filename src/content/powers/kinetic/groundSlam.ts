@@ -9,7 +9,7 @@ export default {
   order: 2,
   input: 'tap',
   energyCost: 25,
-  cooldown: 2.2,
+  cooldown: 3,
   stages: [
     {
       on: 'activate',
@@ -29,7 +29,7 @@ export default {
       on: 'land',
       once: true,
       effects: [
-        { type: 'area_effect', origin: 'self', radius: 13, force: 18, upward: 9, damage: 40, spin: 6, applies: { status: 'staggered', duration: 1.5 } },
+        { type: 'area_effect', origin: 'self', radius: 10, force: 18, upward: 9, damage: 40, spin: 6, applies: { status: 'staggered', duration: 1.5 } },
       ],
       feedback: {
         anim: 'land_heavy',
@@ -47,5 +47,5 @@ export default {
   ],
   endOn: ['land'],
   maxDuration: 5,
-  presentation: { icon: 'slam', anim: 'none', stats: { damage: '40', radius: '13 m' } },
+  presentation: { icon: 'slam', anim: 'none', stats: { damage: '40', radius: '10 m' } },
 } satisfies PowerInput;

@@ -120,14 +120,14 @@ export const ARENA = {
   /** Spawn ring around the plaza centre (m). */
   spawnRadius: 30,
   /** Seconds between waves. */
-  intermission: 3.5,
+  intermission: 2.5,
   /** Enemies alive at once; the rest queue. */
   maxAlive: 10,
   /** Extra enemies per loop through the wave list (fraction of each count). */
   loopGrowth: 0.35,
   waves: [
     { enemies: [{ id: 'brawler', count: 3 }] },
-    { enemies: [{ id: 'brawler', count: 5 }] },
+    { enemies: [{ id: 'brawler', count: 4 }, { id: 'cinder', count: 1 }] },
     { enemies: [{ id: 'brawler', count: 3 }, { id: 'cinder', count: 2 }] },
     { enemies: [{ id: 'brawler', count: 3 }, { id: 'glacier', count: 2 }, { id: 'cinder', count: 1 }] },
     { enemies: [{ id: 'heavy', count: 1 }, { id: 'brawler', count: 4 }] },

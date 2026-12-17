@@ -12,7 +12,7 @@ export default {
   order: 4,
   passive: {
     name: 'Event Horizon',
-    description: 'Your hits have a 15% chance to make the target weightless for a moment.',
-    modifiers: { onHitStatus: { status: 'weightless', magnitude: 1, duration: 1.5, chance: 0.15 } },
+    description: 'Your hits have a 25% chance to make the target weightless for a moment.',
+    modifiers: { onHitStatus: { status: 'weightless', magnitude: 1, duration: 1.5, chance: 0.25 } },
   },
 } satisfies CategoryInput;

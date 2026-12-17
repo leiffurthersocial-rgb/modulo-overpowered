@@ -16,7 +16,7 @@ const RAW = [
     color: '#ff6a1f',
     maxMagnitude: 2,
     stacking: 'add',
-    dot: { interval: 0.5, damagePerSecond: 8 },
+    dot: { interval: 0.5, damagePerSecond: 11 },
     spread: { interval: 0.75, radius: 2.6, chance: 0.35, toTags: ['flammable'], magnitude: 0.6, duration: 4 },
   },
   {
@@ -44,7 +44,7 @@ const RAW = [
     stacking: 'add',
     decayPerSecond: 0.12,
     slowPerMagnitude: 0.6,
-    becomes: { at: 1, status: 'frozen', duration: 3.5 },
+    becomes: { at: 1, status: 'frozen', duration: 2.8 },
   },
   {
     id: 'frozen',

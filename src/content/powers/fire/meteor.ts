@@ -9,9 +9,9 @@ export default {
   order: 4,
   input: 'aim_release',
   energyCost: 34,
-  cooldown: 7,
+  cooldown: 6,
   recovery: 0.35,
-  aim: { range: 34, radius: 5, shape: 'circle' },
+  aim: { range: 34, radius: 6, shape: 'circle' },
   stages: [
     { on: 'activate', feedback: { anim: 'cast', vfx: { id: 'fire_ring', at: 'target', scale: 5 }, sfx: 'fire_charge', fovKick: -2 } },
     {

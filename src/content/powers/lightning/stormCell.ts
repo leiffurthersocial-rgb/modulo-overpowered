@@ -33,10 +33,10 @@ export default {
   category: 'lightning',
   order: 4,
   input: 'aim_release',
-  energyCost: 30,
+  energyCost: 26,
   cooldown: 6,
   recovery: 0.3,
-  aim: { range: 30, radius: 4, shape: 'circle' },
+  aim: { range: 30, radius: 5, shape: 'circle' },
   stages: [
     {
       on: 'activate',

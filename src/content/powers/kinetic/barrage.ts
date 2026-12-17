@@ -12,6 +12,7 @@ export default {
   drainPerSecond: 20,
   cooldown: 0.7,
   channel: { tickInterval: 0.13, maxDuration: 3 },
+  recovery: 0.15,
   stages: [
     { on: 'activate', feedback: { sfx: 'force_windup', anim: 'cast_enter' } },
     {

@@ -10,6 +10,6 @@ export default meleeCombo({
   hitVfx: 'ice_muzzle',
   finisherVfx: 'ice_burst',
   finisherSfx: 'frost_impact',
-  hitApplies: { status: 'chilled', magnitude: 0.35, duration: 3 },
-  finisherApplies: { status: 'chilled', magnitude: 0.8, duration: 4 },
+  hitApplies: { status: 'chilled', magnitude: 0.22, duration: 3 },
+  finisherApplies: { status: 'chilled', magnitude: 0.5, duration: 4 },
 });
