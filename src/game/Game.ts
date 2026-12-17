@@ -24,7 +24,7 @@ import { ZoneSystem } from '../systems/zones';
 import { EnemySystem } from '../systems/enemies';
 import { PROP_ARCHETYPES } from '../content/props';
 import { Arena, type ArenaStatus } from './arena';
-import type { EnemyDef } from '../content/enemies';
+import { ENEMY_DEFS, type EnemyDef } from '../content/enemies';
 import { GROUPS, type RayHit } from '../physics/physics';
 import type { InteractionRule } from '../status/schema';
 import { PowerRuntime, type PowerInstance } from '../powers/runtime';
@@ -77,6 +77,7 @@ const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
 const _fbAt = new THREE.Vector3();
 const _tint = new THREE.Color();
+const _fbTo = new THREE.Vector3();
 const _summonAt = new THREE.Vector3();
 const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 /** Seconds between status ambience bursts per entity. */
@@ -381,16 +382,26 @@ export class Game {
     });
     this.zones = new ZoneSystem(this.physics, this.world, this.combat);
     this.enemies = new EnemySystem(this.world, this.player, {
-      onWindup: (_e, at, def) => {
-        // Telegraph: a ring growing to the strike radius over the wind-up.
-        _fbAt.set(at.x, at.y - 0.85, at.z);
+      onWindup: (_e, at, def, target) => {
+        // Telegraph: a ring growing to the strike radius over the wind-up (on the marked
+        // spot for bolts, so the player can see where to step out of).
+        if (def.attack.kind === 'bolt') _fbAt.set(target.x, target.y - 0.85, target.z);
+        else _fbAt.set(at.x, at.y - 0.85, at.z);
         this.vfx.ring(_fbAt, def.attack.radius, _tint.set(def.color).multiplyScalar(2.2), def.windup);
         this.sfx.play('force_windup', at.distanceTo(this.player.pos));
       },
-      onAttack: (_e, at, def, hit) => {
-        _fbAt.set(at.x, at.y - 0.8, at.z);
-        this.vfx.play('shockwave', _fbAt, def.color, def.attack.radius / 4);
-        this.sfx.play('impact_heavy', at.distanceTo(this.player.pos));
+      onAttack: (_e, at, def, hit, target) => {
+        if (def.attack.kind === 'bolt') {
+          _fbAt.set(at.x, at.y + 0.7, at.z);
+          _fbTo.set(target.x, target.y - 0.85, target.z);
+          this.vfx.beam(_fbAt, _fbTo, 'lightning', def.color, 0.08);
+          this.vfx.play('spark_burst', _fbTo, def.color, 0.8);
+          this.sfx.play('lightning_impact', target.distanceTo(this.player.pos));
+        } else {
+          _fbAt.set(at.x, at.y - 0.8, at.z);
+          this.vfx.play('shockwave', _fbAt, def.color, def.attack.radius / 4);
+          this.sfx.play('impact_heavy', at.distanceTo(this.player.pos));
+        }
         if (hit) this.clock.addHitStop(0.05);
       },
       onDeath: (e, at, def) => {
@@ -644,6 +655,16 @@ export class Game {
     }
   }
 
+  /** Debug / Power Lab: an arena enemy `distance` m ahead (works outside the arena too). */
+  spawnEnemyInFront(id: string, distance = 12): boolean {
+    const def = ENEMY_DEFS.get(id);
+    if (!def) return false;
+    const yaw = this.player.viewYaw;
+    // y is the standing height above the ground under that point (spawnEnemy raycasts down).
+    const at = new THREE.Vector3(this.player.pos.x - Math.sin(yaw) * distance, 1, this.player.pos.z - Math.cos(yaw) * distance);
+    return this.spawnEnemy(def, at);
+  }
+
   spawnCrateStack(): void {
     const yaw = this.player.viewYaw;
     const fx = -Math.sin(yaw);
@@ -718,7 +739,7 @@ export class Game {
       d.hp = def.hp;
       d.maxHp = def.hp;
     }
-    this.world.enemy.add(e, { def, state: 'chase', t: 0, cooldown: 1, dead: false });
+    this.world.enemy.add(e, { def, state: 'chase', t: 0, cooldown: 1, aim: new THREE.Vector3(), dead: false });
     _fbAt.set(at.x, at.y - 1, at.z);
     this.vfx.ring(_fbAt, 2, _tint.set(def.color).multiplyScalar(2), 0.5);
     this.vfx.play('dust', _fbAt, '#9a948a', 0.8);

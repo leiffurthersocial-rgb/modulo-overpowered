@@ -59,6 +59,8 @@ export interface Enemy {
   /** Seconds left in the current state. */
   t: number;
   cooldown: number;
+  /** Bolt attacks: where the strike will land (set at wind-up start; owned per enemy). */
+  aim: THREE.Vector3;
   /** Set once dead so the death is handled exactly once. */
   dead: boolean;
 }

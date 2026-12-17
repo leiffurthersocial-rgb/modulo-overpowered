@@ -22,7 +22,15 @@ export const EnemyDefSchema = z.object({
   recover: z.number().nonnegative(),
   /** Seconds between attacks. */
   cooldown: z.number().nonnegative(),
+  /** Stays at least this far away (backs off when closer): ranged archetypes kite. */
+  minRange: z.number().nonnegative().default(0),
   attack: z.object({
+    /**
+     * melee: lunge, hits everything within `radius` of the enemy.
+     * bolt: marks the player's position at wind-up start and strikes it when the
+     * wind-up ends; `radius` is the strike radius there, so moving away dodges it.
+     */
+    kind: z.enum(['melee', 'bolt']).default('melee'),
     damage: z.number().nonnegative(),
     /** Hit radius around the enemy (m). */
     radius: z.number().positive(),
@@ -90,6 +98,24 @@ const RAW: EnemyDefInput[] = [
     score: 150,
   },
   {
+    // Ranged: keeps 9-18 m away and calls a dodgeable bolt on where you stood.
+    id: 'arcer',
+    label: 'Arcer',
+    archetype: 'enemy_arcer',
+    hp: 45,
+    speed: 4.4,
+    accel: 5,
+    attackRange: 18,
+    minRange: 9,
+    windup: 0.9,
+    recover: 0.5,
+    cooldown: 2.2,
+    attack: { kind: 'bolt', damage: 10, radius: 1.8, force: 6, upward: 4 },
+    resist: { lightning: 0.25, kinetic: 1.3 },
+    color: '#59c8ff',
+    score: 175,
+  },
+  {
     id: 'heavy',
     label: 'Heavy',
     archetype: 'enemy_heavy',
@@ -128,9 +154,9 @@ export const ARENA = {
   waves: [
     { enemies: [{ id: 'brawler', count: 3 }] },
     { enemies: [{ id: 'brawler', count: 4 }, { id: 'cinder', count: 1 }] },
-    { enemies: [{ id: 'brawler', count: 3 }, { id: 'cinder', count: 2 }] },
-    { enemies: [{ id: 'brawler', count: 3 }, { id: 'glacier', count: 2 }, { id: 'cinder', count: 1 }] },
-    { enemies: [{ id: 'heavy', count: 1 }, { id: 'brawler', count: 4 }] },
-    { enemies: [{ id: 'heavy', count: 2 }, { id: 'cinder', count: 2 }, { id: 'glacier', count: 2 }] },
+    { enemies: [{ id: 'brawler', count: 3 }, { id: 'cinder', count: 1 }, { id: 'arcer', count: 1 }] },
+    { enemies: [{ id: 'brawler', count: 3 }, { id: 'glacier', count: 2 }, { id: 'arcer', count: 1 }] },
+    { enemies: [{ id: 'heavy', count: 1 }, { id: 'brawler', count: 3 }, { id: 'arcer', count: 2 }] },
+    { enemies: [{ id: 'heavy', count: 2 }, { id: 'cinder', count: 2 }, { id: 'glacier', count: 2 }, { id: 'arcer', count: 2 }] },
   ].map((w) => ArenaWaveSchema.parse(w)),
 };

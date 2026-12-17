@@ -128,6 +128,27 @@ const RAW: unknown[] = [
     tags: ['metal'],
   },
   {
+    // Arcer: slimmer ranged shell with a cyan visor and a raised coil on the back.
+    id: 'enemy_arcer',
+    label: 'Arcer',
+    collider: { shape: 'capsule', size: [0.36, 1.86] },
+    mass: 70,
+    parts: [
+      { geometry: 'capsule', size: [0.36, 1.5, 0], material: 'enemyArcer', offset: [0, -0.2, 0] },
+      { geometry: 'sphere', size: [0.26, 0, 0], material: 'enemyArcer', offset: [0, 0.68, 0] },
+      { geometry: 'box', size: [0.4, 0.07, 0.12], material: 'visorCyan', offset: [0, 0.7, -0.21] },
+      { geometry: 'box', size: [0.78, 0.2, 0.46], material: 'enemyArcer', offset: [0, 0.32, 0] },
+      { geometry: 'cylinder', size: [0.09, 0.9, 0], material: 'enemyArcer', offset: [0, 0.75, 0.28] },
+      { geometry: 'sphere', size: [0.15, 0, 0], material: 'teslaGlow', offset: [0, 1.25, 0.28] },
+    ],
+    dummy: true,
+    grabbable: true,
+    spawnable: false,
+    capacity: 16,
+    friction: 0.6,
+    tags: ['metal'],
+  },
+  {
     id: 'enemy_cinder',
     label: 'Cinder',
     collider: { shape: 'capsule', size: [0.42, 1.99] },

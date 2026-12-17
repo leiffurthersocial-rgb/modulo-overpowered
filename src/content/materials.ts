@@ -134,6 +134,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   // Arena enemies: dark armour shells with a glowing visor in the threat colour.
   { key: 'enemyShell', color: '#5a6270', roughness: 0.32, metalness: 0.7 },
   { key: 'enemyHeavy', color: '#6a4a4e', roughness: 0.38, metalness: 0.7 },
+  { key: 'enemyArcer', color: '#4a5a6e', roughness: 0.3, metalness: 0.75 },
   { key: 'enemyCinder', color: '#6b4a3a', roughness: 0.55, metalness: 0.35, emissive: '#ff6a1a', emissiveIntensity: 0.12 },
   { key: 'enemyGlacier', color: '#9fc4d6', roughness: 0.2, metalness: 0.1, emissive: '#5fd0ff', emissiveIntensity: 0.1 },
   { key: 'visorRed', color: '#ff3b2f', roughness: 0.3, metalness: 0, emissive: '#ff2a1a', emissiveIntensity: 2.2 },

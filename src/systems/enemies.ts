@@ -6,10 +6,10 @@ import type { EnemyDef } from '../content/enemies';
 
 /** Engine-side reactions (telegraph VFX, hit feedback, kill feed). */
 export interface EnemyEvents {
-  /** An attack started winding up: show the telegraph. */
-  onWindup(e: Entity, at: THREE.Vector3, def: EnemyDef): void;
+  /** An attack started winding up: show the telegraph (`target` = bolt strike point). */
+  onWindup(e: Entity, at: THREE.Vector3, def: EnemyDef, target: THREE.Vector3): void;
   /** The attack landed (hitPlayer = the player was inside its radius). */
-  onAttack(e: Entity, at: THREE.Vector3, def: EnemyDef, hitPlayer: boolean): void;
+  onAttack(e: Entity, at: THREE.Vector3, def: EnemyDef, hitPlayer: boolean, target: THREE.Vector3): void;
   onDeath(e: Entity, at: THREE.Vector3, def: EnemyDef): void;
   /** Damage the player from `origin` (goes through combat so passives/invulnerability apply). */
   hitPlayer(amount: number, origin: THREE.Vector3, force: number, upward: number): void;
@@ -81,21 +81,31 @@ export class EnemySystem {
       const def = en.def;
       let speed = 0;
       if (en.state === 'chase') {
-        if (dist < def.attackRange && en.cooldown <= 0 && Math.abs(p.y - t.pos.y) < 2.5) {
+        const bolt = def.attack.kind === 'bolt';
+        if (dist < def.attackRange && en.cooldown <= 0 && (bolt || Math.abs(p.y - t.pos.y) < 2.5)) {
           en.state = 'windup';
           en.t = def.windup;
-          this.events.onWindup(e, t.pos, def);
-        } else speed = dist > def.attackRange * 0.8 ? def.speed : 0;
+          en.aim.copy(p);
+          this.events.onWindup(e, t.pos, def, en.aim);
+        } else if (dist < def.minRange) speed = -def.speed * 0.7;
+        else speed = dist > def.attackRange * 0.8 ? def.speed : 0;
       } else if (en.state === 'windup') {
         if (en.t <= 0) {
-          // Lunge into the strike so it reads physically, then resolve the hit.
-          _vel.x = _to.x * 6;
-          _vel.y = 2.5;
-          _vel.z = _to.z * 6;
-          b.body.setLinvel(_vel, true);
-          const hit = Math.hypot(p.x - t.pos.x, p.y - t.pos.y, p.z - t.pos.z) < def.attack.radius;
-          if (hit) this.events.hitPlayer(def.attack.damage, t.pos, def.attack.force, def.attack.upward);
-          this.events.onAttack(e, t.pos, def, hit);
+          let hit: boolean;
+          if (def.attack.kind === 'bolt') {
+            // Strike the marked spot: the player dodges by leaving the telegraph ring.
+            hit = Math.hypot(p.x - en.aim.x, p.y - en.aim.y, p.z - en.aim.z) < def.attack.radius;
+            if (hit) this.events.hitPlayer(def.attack.damage, en.aim, def.attack.force, def.attack.upward);
+          } else {
+            // Lunge into the strike so it reads physically, then resolve the hit.
+            _vel.x = _to.x * 6;
+            _vel.y = 2.5;
+            _vel.z = _to.z * 6;
+            b.body.setLinvel(_vel, true);
+            hit = Math.hypot(p.x - t.pos.x, p.y - t.pos.y, p.z - t.pos.z) < def.attack.radius;
+            if (hit) this.events.hitPlayer(def.attack.damage, t.pos, def.attack.force, def.attack.upward);
+          }
+          this.events.onAttack(e, t.pos, def, hit, en.aim);
           en.state = 'recover';
           en.t = def.recover;
           en.cooldown = def.cooldown;
