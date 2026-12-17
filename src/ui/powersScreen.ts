@@ -14,8 +14,8 @@ export interface PowersScreenState {
   power: string;
 }
 
-const ROLE_LABEL: Record<PowerDef['role'], string> = { active: 'Power', movement: 'Movement', basic: 'Basic attack' };
-const ROLE_ORDER: Record<PowerDef['role'], number> = { active: 0, movement: 1, basic: 2 };
+const ROLE_LABEL: Record<PowerDef['role'], string> = { active: 'Power', movement: 'Movement', dash: 'Dash', basic: 'Basic attack' };
+const ROLE_ORDER: Record<PowerDef['role'], number> = { active: 0, movement: 1, dash: 2, basic: 3 };
 
 /** Statuses a power can apply (first one per stage effect), for the stat table. */
 function statusesOf(p: PowerDef): string[] {
@@ -134,7 +134,7 @@ export function powersScreen(game: Game, s: PowersScreenState, redraw: () => voi
             </div>
             <span class="ps-hint">${sel.category === l.primary.id ? 'Equipping swaps it with the power in that slot.' : `Equipping switches you to ${cat.name}.`}</span>
           </div>`
-        : html`<p class="ps-hint">${sel.role === 'movement' ? 'Always equipped while this category is active.' : 'Your basic attack while this category is active.'}</p>`}
+        : html`<p class="ps-hint">${sel.role === 'movement' || sel.role === 'dash' ? 'Always equipped while this category is active.' : 'Your basic attack while this category is active.'}</p>`}
     </section>
     <footer class="ps-foot">
       <div class="ps-loadout">${Array.from({ length: PRIMARY_SLOTS }, (_, i) => slotChip(i))}</div>

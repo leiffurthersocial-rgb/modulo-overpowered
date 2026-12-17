@@ -212,7 +212,11 @@ const areaEffect: Executor<'area_effect'> = (fx, inst, svc, rt) => {
     hits[w++] = e;
     if (fx.requiresStatus && fx.consumesStatus) svc.combat.clearStatus(e, fx.requiresStatus);
     svc.combat.hit(e, hitSpec(fx, inst, fall));
-    svc.combat.push(e, fx.pushFrom === 'caster' ? svc.player.pos : _o, force, fx.upward, fall, fx.spin);
+    if (fx.pushFrom === 'aim') {
+      // Push away from the mirror of the aim point, i.e. straight at the crosshair.
+      _p.copy(t.pos).multiplyScalar(2).sub(svc.aim.point);
+      svc.combat.push(e, _p, force, fx.upward, fall, fx.spin);
+    } else svc.combat.push(e, fx.pushFrom === 'caster' ? svc.player.pos : _o, force, fx.upward, fall, fx.spin);
   }
   hits.length = w;
   if (fx.explodeEach) {
@@ -317,7 +321,8 @@ const summonProp: Executor<'summon_prop'> = (fx, inst, svc) => {
 };
 
 const movementMode: Executor<'movement_mode'> = (fx, _inst, svc) => {
-  svc.player.setMovementMode(fx.mode, fx);
+  const mode = fx.mode === 'toggle' ? (svc.player.mode === 'flight' ? 'ground' : 'flight') : fx.mode;
+  svc.player.setMovementMode(mode, fx);
 };
 
 const grabThrow: Executor<'grab_throw'> = (fx, inst, svc, rt) => {

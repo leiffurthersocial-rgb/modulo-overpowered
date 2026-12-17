@@ -1,10 +1,11 @@
 import type { CategoryDef, PowerDef } from './schema';
 
-/** Slots: 0–3 the equipped category's powers, 4 its movement power, 5 its basic attack. */
-export const SLOT_COUNT = 6;
+/** Slots: 0–3 the equipped category's powers, 4 its movement power, 5 its basic attack, 6 its dash. */
+export const SLOT_COUNT = 7;
 export const PRIMARY_SLOTS = 4;
 export const MOVEMENT_SLOT = 4;
 export const BASIC_SLOT = 5;
+export const DASH_SLOT = 6;
 /** Seconds after a category swap during which no power can start. */
 export const SWAP_TIME = 0.3;
 
@@ -94,6 +95,7 @@ export class Loadout {
     this.fillPrimary(cat.id);
     this.slots[MOVEMENT_SLOT] = all.find((p) => p.role === 'movement') ?? null;
     this.slots[BASIC_SLOT] = all.find((p) => p.role === 'basic') ?? null;
+    this.slots[DASH_SLOT] = all.find((p) => p.role === 'dash') ?? null;
     if (animate && prev.id !== cat.id) this.swapLock = SWAP_TIME;
     this.version++;
     return true;

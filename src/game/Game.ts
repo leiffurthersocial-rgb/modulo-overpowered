@@ -23,6 +23,7 @@ import { CombatSystem } from '../combat/combat';
 import { ZoneSystem } from '../systems/zones';
 import { EnemySystem } from '../systems/enemies';
 import { PROP_ARCHETYPES } from '../content/props';
+import { SCENARIOS } from '../content/scenarios';
 import { Arena, type ArenaStatus } from './arena';
 import { ENEMY_DEFS, type EnemyDef } from '../content/enemies';
 import { GROUPS, type RayHit } from '../physics/physics';
@@ -72,6 +73,8 @@ export interface GameEvents {
 }
 
 const _renderPos = new THREE.Vector3();
+/** Seconds for the air-jump front flip. */
+const AIR_FLIP_TIME = 0.42;
 const _v = new THREE.Vector3();
 const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
@@ -158,6 +161,11 @@ export class Game {
   private spawned: Entity[] = [];
   private lastSinceHurt = 0;
   private wallLean = 0;
+  private flightPitch = 0;
+  private flightRoll = 0;
+  private flipT = 0;
+  private seenAirJumps = 0;
+  private seenModeChanges = 0;
   private seenWallJumps = 0;
   private seenMantles = 0;
   private hdriLoaded = false;
@@ -556,6 +564,9 @@ export class Game {
 
   private onCategoryChanged(c: CategoryDef): void {
     this.sfx.play('swap');
+    // Flight belongs to its category's power: swapping away lands you (gently: you keep your momentum).
+    if (this.player.mode === 'flight') this.player.setMovementMode('ground', null);
+    if (this.grab.holding) this.grab.release();
     this.player.speedMul = this.loadout.passive.moveSpeed ?? 1;
     this.saveLoadout();
     this.events.emit('categoryChanged', c);
@@ -672,6 +683,30 @@ export class Game {
     // y is the standing height above the ground under that point (spawnEnemy raycasts down).
     const at = new THREE.Vector3(this.player.pos.x - Math.sin(yaw) * distance, 1, this.player.pos.z - Math.cos(yaw) * distance);
     return this.spawnEnemy(def, at);
+  }
+
+  /** Combo playground: spawns a scenario (src/content/scenarios.ts) in front of the player. */
+  spawnScenario(id: string): boolean {
+    const sc = SCENARIOS.find((s) => s.id === id);
+    if (!sc) return false;
+    const yaw = this.player.viewYaw;
+    const fx = -Math.sin(yaw);
+    const fz = -Math.cos(yaw);
+    const feet = this.player.pos.y - 0.9;
+    for (const it of sc.items) {
+      const arch = PROP_ARCHETYPES.get(it.prop);
+      if (!arch) continue;
+      const [x, y, z] = it.at;
+      const pos = new THREE.Vector3(this.player.pos.x + fx * z - fz * x, feet + y + arch.collider.size[1]! / 2 + 0.12, this.player.pos.z + fz * z + fx * x);
+      const e = this.level.spawnProp(it.prop, pos, ((yaw * 180) / Math.PI + it.yaw) % 360, false);
+      if (e === -1) {
+        this.events.emit('toast', 'Spawn limit reached');
+        return false;
+      }
+      this.spawned.push(e);
+    }
+    this.events.emit('toast', sc.hint);
+    return true;
   }
 
   spawnCrateStack(): void {
@@ -977,7 +1012,8 @@ export class Game {
     if (held?.phase === 'channeling') overlay = 'channel';
     else if (held?.phase === 'aiming') overlay = 'aim';
     else if (charging) overlay = 'charge';
-    else if (this.grab.holding) overlay = 'hold';
+    else if (this.grab.holding) overlay = this.grab.carry === 'telekinesis' ? 'charge' : 'hold';
+    else if (p.mode === 'flight' && p.boosting) overlay = 'channel'; // fists forward: the classic flying pose
     else if (p.aimFacing > 0.3 && this.rig.action.weight < 0.5) overlay = 'punch';
     if (p.sinceHurt < this.lastSinceHurt) this.rig.playAction(p.hp < p.maxHp * 0.5 ? 'knockback' : 'hurt');
     this.lastSinceHurt = p.sinceHurt;
@@ -987,7 +1023,48 @@ export class Game {
     // Lean away from the wall while running on it, back a little while climbing.
     const leanTarget = p.wall.mode === 'run' ? p.wall.side * 0.42 : 0;
     this.wallLean += (leanTarget - this.wallLean) * Math.min(1, dt * 12);
-    this.rig.root.rotation.set(0, yaw, this.wallLean, 'YXZ');
+    // Flight: the body follows the flight path (upright hover, horizontal cruise, head-first
+    // dive) and banks into turns. Air jumps: a quick front flip around the hips.
+    let pitchTarget = 0;
+    let rollTarget = 0;
+    if (p.mode === 'flight') {
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const fwd = v.x * fx + v.z * fz;
+      const lat = v.x * -fz + v.z * fx;
+      const sp = v.length();
+      if (sp > 2.5) {
+        const elev = Math.atan2(v.y, Math.max(0, fwd) + 0.5);
+        pitchTarget = Math.max(-2.5, -(Math.PI / 2 - elev) * Math.min(1, sp / 14) * 0.92);
+      }
+      rollTarget = Math.max(-0.6, Math.min(0.6, -lat / 22));
+    }
+    this.flightPitch += (pitchTarget - this.flightPitch) * Math.min(1, dt * 6);
+    this.flightRoll += (rollTarget - this.flightRoll) * Math.min(1, dt * 5);
+    if (p.airJumpCount !== this.seenAirJumps) {
+      this.seenAirJumps = p.airJumpCount;
+      this.flipT = AIR_FLIP_TIME;
+      this.rig.playAction('leap');
+      _fbAt.set(_renderPos.x, _renderPos.y - 0.9, _renderPos.z);
+      this.vfx.play('impact_ripple', _fbAt, this.loadout.primary.palette.primary, 0.45);
+      this.vfx.play('dust', _fbAt, '#cfc6b8', 0.4);
+      this.sfx.play('swing', 0);
+    }
+    let flip = 0;
+    if (this.flipT > 0) {
+      this.flipT = Math.max(0, this.flipT - dt);
+      const u = 1 - this.flipT / AIR_FLIP_TIME;
+      // Ease in-out: tuck fast in the middle, open up at the end.
+      flip = -Math.PI * 2 * (u * u * (3 - 2 * u));
+    }
+    if (p.modeChanges !== this.seenModeChanges) {
+      this.seenModeChanges = p.modeChanges;
+      _fbAt.set(_renderPos.x, _renderPos.y - 0.9, _renderPos.z);
+      this.vfx.play(p.mode === 'flight' ? 'impact_ripple' : 'dust', _fbAt, this.loadout.primary.palette.primary, p.mode === 'flight' ? 0.8 : 0.6);
+      this.cam.addTrauma(0.12 * this.settings.cameraShake);
+      this.sfx.play(p.mode === 'flight' ? 'leap' : 'land', 0);
+    }
+    this.rig.root.rotation.set(this.flightPitch + flip, yaw, this.wallLean + this.flightRoll, 'YXZ');
     if (p.wall.mode === 'run' && Math.random() < dt * 14) {
       _fbAt.set(_renderPos.x - p.wall.nx * 0.4, _renderPos.y - 0.6, _renderPos.z - p.wall.nz * 0.4);
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.35);

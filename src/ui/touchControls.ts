@@ -48,6 +48,7 @@ export const TOUCH_LAYOUT: readonly TouchButtonDef[] = [
   { id: 'p3', action: 'power3', x: 2, y: 122, size: 74, slot: 2 },
   { id: 'jump', action: 'jump', x: 218, y: -4, size: 78, label: 'Jump' },
   { id: 'move', action: 'movement', x: 196, y: 104, size: 66, slot: 4 },
+  { id: 'dash', action: 'dash', x: 300, y: 40, size: 64, slot: 6 },
   { id: 'p4', action: 'power4', x: 26, y: 220, size: 64, slot: 3 },
   { id: 'cat', action: 'category', x: 128, y: 196, size: 64 },
 ];
@@ -217,7 +218,7 @@ export class TouchControls {
               aria-label=${label}
               @pointerdown=${(e: PointerEvent) => this.btnDown(e, b)}
             >
-              <span class="lbl ${b.slot !== undefined && b.slot < 4 ? 'num' : ''}">${b.slot !== undefined && b.slot < 4 ? b.slot + 1 : b.action === 'attack' ? 'ATK' : b.action === 'movement' ? 'MOVE' : b.label}</span>
+              <span class="lbl ${b.slot !== undefined && b.slot < 4 ? 'num' : ''}">${b.slot !== undefined && b.slot < 4 ? b.slot + 1 : b.action === 'attack' ? 'ATK' : b.action === 'movement' ? 'MOVE' : b.action === 'dash' ? 'DASH' : b.label}</span>
               ${def ? html`<div class="cd"></div>` : ''}
             </button>`;
           })}

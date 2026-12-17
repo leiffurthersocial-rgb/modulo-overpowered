@@ -70,7 +70,7 @@ export interface PowerEvents {
 }
 
 /** Button per loadout slot: 3 category powers, the secondary, the movement power, the basic attack. */
-export const SLOT_ACTIONS: readonly ButtonAction[] = ['power1', 'power2', 'power3', 'power4', 'movement', 'attack'];
+export const SLOT_ACTIONS: readonly ButtonAction[] = ['power1', 'power2', 'power3', 'power4', 'movement', 'attack', 'dash'];
 /** Seconds a press made while busy (recovery, swap) is remembered. */
 const BUFFER_TIME = 0.25;
 const _tmp: Entity[] = [];

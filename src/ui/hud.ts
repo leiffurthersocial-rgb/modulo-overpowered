@@ -76,10 +76,10 @@ export class Hud {
     const hints = BUTTON_HINTS.desktop;
     const key = hints[SLOT_ACTIONS[i]!] ?? String(i + 1);
     const color = powerUiColor(def);
-    const kind = i === 4 ? 'movement' : '';
+    const kind = i === 4 || i === 6 ? 'movement' : '';
     return html`<div class="slot ${kind}" style="--c:${color}" data-slot=${i}>
       <div class="cd"></div>
-      <span class="num">${i === 4 ? 'MOVE' : i + 1}</span>
+      <span class="num">${i === 4 ? 'MOVE' : i === 6 ? 'DASH' : i + 1}</span>
       <span class="key">${key}</span>
     </div>`;
   }
@@ -126,7 +126,7 @@ export class Hud {
               <div class="slots">
                 ${l.slots.slice(0, 3).map((d, i) => this.slot(d, i))}
                 <div class="slot-sep"></div>
-                ${this.slot(l.slots[3] ?? null, 3)} ${this.slot(l.movement, 4)}
+                ${this.slot(l.slots[3] ?? null, 3)} ${this.slot(l.movement, 4)} ${l.slots[6] ? this.slot(l.slots[6], 6) : ''}
               </div>
               <div class="attack-hint"><span class="key">${hints.attack ?? 'LMB'}</span>${l.basic?.name ?? 'Attack'}</div>
             </div>`}

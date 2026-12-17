@@ -3,6 +3,7 @@ import type { Game } from '../game/Game';
 import { powersScreen, type PowersScreenState } from './powersScreen';
 import { setColorblind } from './theme';
 import { PROP_ARCHETYPES } from '../content/props';
+import { SCENARIOS } from '../content/scenarios';
 import { QUALITY_TIERS } from '../settings/settings';
 import { CREDITS } from './credits';
 import type { DebugOverlay, FpsCounter } from './debugOverlay';
@@ -121,6 +122,10 @@ export class Menus {
         <button @click=${() => g.spawnInFront('dummy', 3)}>3 dummies</button>
         <button @click=${() => g.spawnCrateStack()}>Crate pyramid</button>
       </div>
+      <h3>Combo playground</h3>
+      <div class="grid-buttons">
+        ${SCENARIOS.map((s) => html`<button class="primary" title=${s.hint} @click=${() => (g.spawnScenario(s.id), this.close())}>${s.name}</button>`)}
+      </div>
     `;
   }
 
@@ -151,9 +156,7 @@ export class Menus {
       <h3>Level</h3>
       <div class="grid-buttons">
         <button @click=${() => (g.resetLevel(), this.close())}>Reset level</button>
-        ${g.arena.active
-          ? html`<button @click=${() => (g.stopArena(), this.close())}>Leave Arena</button>`
-          : html`<button class="primary" @click=${() => (g.startArena(), this.close())}>Start Arena</button>`}
+        ${g.arena.active ? html`<button @click=${() => (g.stopArena(), this.close())}>Leave Arena</button>` : ''}
         <button @click=${() => this.onLab?.()}>Power Lab</button>
       </div>
     `;

@@ -16,7 +16,9 @@ export const BUTTON_ACTIONS = [
   'movement',
   /** Basic attack (always available). */
   'attack',
-  /** Kept for the movement_mode primitive (flight returns in a later milestone); unbound for now. */
+  /** The category's second movement power (a dash or burst). */
+  'dash',
+  /** Unbound: flight is toggled by its own movement power. */
   'fly_toggle',
   'grab',
   'swap_next',

@@ -3,10 +3,10 @@ import type { PowerInput } from '../../../powers/schema';
 /** Lob a dense orb: on landing it drags everything in, then blows it apart. */
 export default {
   id: 'graviton_grenade',
-  name: 'Graviton Grenade',
+  name: 'Rift Grenade',
   description: 'Lob a dense orb. Where it lands it drags everything into a tight knot, then blows the knot apart.',
-  category: 'gravity',
-  order: 4,
+  category: 'telekinesis',
+  order: 5,
   input: 'hold_charge',
   energyCost: 22,
   cooldown: 4,

@@ -6,7 +6,7 @@ export default {
   name: 'Static Dash',
   description: 'Dash a short distance as a bolt, shocking everything you pass through.',
   category: 'lightning',
-  role: 'movement',
+  role: 'dash',
   order: 1,
   input: 'tap',
   energyCost: 14,

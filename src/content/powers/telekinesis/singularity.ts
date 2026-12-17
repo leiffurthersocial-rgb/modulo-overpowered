@@ -6,10 +6,10 @@ import type { PowerInput } from '../../../powers/schema';
  */
 export default {
   id: 'singularity',
-  name: 'Singularity',
+  name: 'Vortex',
   description: 'Open a black hole where you aim. It drags everything nearby into its core for two seconds, then implodes and hurls it all outward.',
-  category: 'gravity',
-  order: 1,
+  category: 'telekinesis',
+  order: 4,
   input: 'aim_release',
   energyCost: 26,
   cooldown: 6,

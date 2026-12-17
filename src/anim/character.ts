@@ -91,6 +91,7 @@ export class GltfCharacter implements CharacterView {
   readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly states = new Map<LocoState, Slot>();
+  private readonly preparedClips = new Set<THREE.AnimationClip>();
   private readonly overlays = new Map<Overlay, Slot>();
   private readonly hand: THREE.Object3D;
   private readonly arms: Arm[] = [];
@@ -112,6 +113,7 @@ export class GltfCharacter implements CharacterView {
     model.rotation.y = def.yawOffset;
     this.root.add(model);
     this.mixer = new THREE.AnimationMixer(model);
+    this.preparedClips.clear();
     const byName = new Map(clips.map((c) => [c.name, c] as const));
 
     const upper = new Set<string>();
@@ -222,6 +224,10 @@ export class GltfCharacter implements CharacterView {
   }
 
   private prepare(clip: THREE.AnimationClip, b: ClipBinding): THREE.AnimationAction {
+    // The mixer caches one action per clip: two states bound to the same clip would share
+    // (and fight over) one weight, leaving the bind pose. Give each binding its own copy.
+    if (this.preparedClips.has(clip)) clip = clip.clone();
+    this.preparedClips.add(clip);
     const a = this.mixer.clipAction(clip);
     if (b.once) {
       a.setLoop(THREE.LoopOnce, 1);

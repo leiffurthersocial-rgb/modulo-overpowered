@@ -22,6 +22,11 @@ export const GROUND_TUNING = {
   coyoteTime: 0.12,
   jumpBuffer: 0.12,
   turnRate: 14,
+  /** Extra jumps in the air (reset on ground and on walls). */
+  airJumps: 1,
+  airJumpSpeed: 10.5,
+  /** Horizontal speed an air jump can redirect to (at least walk speed). */
+  airJumpSteer: 9,
 };
 
 /** Wall-run / wall-climb tuning (parkour available to every category). */
@@ -58,6 +63,8 @@ export const WALL_TUNING = {
 };
 
 export type MovementMode = 'ground' | 'flight';
+/** Below this horizontal speed (m/s), touching the ground in flight lands you. */
+export const FLIGHT_LAND_SPEED = 6;
 export type FlightParams = EffectOf<'movement_mode'>;
 
 export interface PlayerEvents {
@@ -140,6 +147,12 @@ export class Player {
   knockouts = 0;
   /** Wall jumps so far; the frame loop compares it to fire VFX/SFX exactly once each. */
   wallJumps = 0;
+  /** Air jumps so far (the frame loop fires VFX/SFX on a change). */
+  airJumpCount = 0;
+  /** Flight on/off changes so far (frame loop: takeoff / landing feedback). */
+  modeChanges = 0;
+  private flightGrace = 0;
+  private airJumpsLeft = 0;
   /** Mantles so far (same pattern as wallJumps). */
   mantles = 0;
 
@@ -263,6 +276,7 @@ export class Player {
     this.wall.coyote = 0;
     this.jumpBuffer = 0;
     this.wallJumps++;
+    this.airJumpsLeft = GROUND_TUNING.airJumps;
   }
 
   /**
@@ -315,6 +329,7 @@ export class Player {
         const sameWall = w.regrab > 0 && _ray.nx * w.lastNx + _ray.nz * w.lastNz > 0.9;
         if (along < 0.82 && !sameWall) {
           w.mode = 'run';
+          this.airJumpsLeft = GROUND_TUNING.airJumps;
           w.t = 0;
           w.nx = _ray.nx;
           w.nz = _ray.nz;
@@ -328,6 +343,7 @@ export class Player {
         this.moveDirection(input, _h);
         if (this.wallAhead(_h.x, _h.z) && _h.x * _ray.nx + _h.z * _ray.nz < -0.82) {
           w.mode = 'climb';
+          this.airJumpsLeft = GROUND_TUNING.airJumps;
           w.t = 0;
           w.nx = _ray.nx;
           w.nz = _ray.nz;
@@ -400,10 +416,20 @@ export class Player {
   }
 
   setMovementMode(mode: MovementMode, params: FlightParams | null): void {
+    const was = this.mode;
     this.mode = mode;
     this.flight = mode === 'flight' ? params : null;
-    if (mode === 'flight') this.kcc.disableSnapToGround();
-    else this.kcc.enableSnapToGround(0.35);
+    if (mode === 'flight') {
+      this.kcc.disableSnapToGround();
+      if (was !== 'flight') {
+        // Take off: a hop so touching the ground doesn't land you again straight away.
+        this.velocity.y = Math.max(this.velocity.y, 7);
+        this.flightGrace = 0.45;
+        this.grounded = false;
+        this.leaveWall();
+      }
+    } else this.kcc.enableSnapToGround(0.35);
+    if (was !== mode) this.modeChanges++;
   }
 
   /** Velocity change from explosions etc. (already scaled by knockback resistance). */
@@ -559,7 +585,20 @@ export class Player {
         this.jumpBuffer = 0;
         this.coyote = 0;
         this.grounded = false;
+      } else if (this.jumpBuffer > 0 && !this.grounded && this.airJumpsLeft > 0 && !slamming) {
+        // Air jump: a fresh upward kick that can also change direction.
+        this.airJumpsLeft--;
+        this.airJumpCount++;
+        this.jumpBuffer = 0;
+        v.y = Math.max(v.y, T.airJumpSpeed);
+        if (_wish.lengthSq() > 0.01) {
+          const h = Math.max(Math.hypot(v.x, v.z), T.airJumpSteer * this.speedMul);
+          _h.copy(_wish).setY(0).normalize();
+          v.x = _h.x * h;
+          v.z = _h.z * h;
+        }
       }
+      if (this.grounded) this.airJumpsLeft = T.airJumps;
       v.y = Math.max(-T.maxFall, v.y - g * dt);
     }
 
@@ -595,6 +634,17 @@ export class Player {
         v.z -= n.z * into;
       }
     }
+    // Flight ends when you settle onto the ground: descend onto it, or drift down onto it
+    // slowly. Skimming the ground at speed keeps you flying.
+    this.flightGrace = Math.max(0, this.flightGrace - dt);
+    if (
+      this.mode === 'flight' &&
+      this.grounded &&
+      this.flightGrace <= 0 &&
+      !input.isDown('jump') &&
+      (input.isDown('descend') || Math.hypot(v.x, v.z) < FLIGHT_LAND_SPEED)
+    )
+      this.setMovementMode('ground', null);
     if (this.grounded && v.y < 0) v.y = 0;
     else if (_desired.y > 0 && m.y < _desired.y * 0.5) v.y = 0; // ceiling bonk
     if (this.override.active && this.override.vel.y < 0 && this.grounded) this.override.active = false;

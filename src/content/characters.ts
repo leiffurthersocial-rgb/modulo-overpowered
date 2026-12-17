@@ -55,8 +55,10 @@ export const HERO: CharacterDef = {
     jump: { clip: 'Jump_Start', once: true, rate: 1.4 },
     fall: { clip: 'Jump_Loop' },
     land: { clip: 'Jump_Land', once: true, rate: 1.6 },
-    fly_hover: { clip: 'Swim_Idle_Loop', rate: 0.8 },
-    fly_forward: { clip: 'Swim_Fwd_Loop', rate: 0.7 },
+    // Flight is a pose, not a swim: an upright, loose hover and a straight-bodied cruise.
+    // Game.animate pitches the whole body along the flight path and banks it into turns.
+    fly_hover: { clip: 'Idle_Loop', rate: 0.55 },
+    fly_forward: { clip: 'Idle_Loop', rate: 0.3 },
     dash: { clip: 'Shield_Dash', once: true, rate: 1.8 },
     slam: { clip: 'NinjaJump_Idle_Loop' },
   },

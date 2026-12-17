@@ -9,7 +9,7 @@ export default {
   name: 'Ice Slide',
   description: 'Surf across the ground on a sheet of ice, bowling over and chilling anything in your path. Leaves a frost trail.',
   category: 'frost',
-  role: 'movement',
+  role: 'dash',
   order: 1,
   input: 'tap',
   energyCost: 12,

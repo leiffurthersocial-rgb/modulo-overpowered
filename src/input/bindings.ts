@@ -5,6 +5,8 @@ export const KEY_BINDINGS: Record<string, ButtonAction> = {
   Space: 'jump',
   ShiftLeft: 'sprint',
   ShiftRight: 'sprint',
+  ControlLeft: 'descend',
+  KeyZ: 'descend',
   Digit1: 'power1',
   Digit2: 'power2',
   Digit3: 'power3',
@@ -14,6 +16,8 @@ export const KEY_BINDINGS: Record<string, ButtonAction> = {
   KeyR: 'power3',
   KeyF: 'power4',
   KeyC: 'movement',
+  KeyV: 'dash',
+  AltLeft: 'dash',
   KeyQ: 'swap_next',
   KeyG: 'grab',
   Escape: 'pause',
@@ -33,7 +37,7 @@ export const MOVE_KEYS = {
 export const MOUSE_BINDINGS: Record<number, ButtonAction> = {
   0: 'attack',
   2: 'power1',
-  3: 'movement', // back thumb button
+  3: 'dash', // back thumb button
   4: 'power4', // forward thumb button
 };
 
@@ -43,7 +47,7 @@ export const GAMEPAD_BINDINGS: Record<number, ButtonAction> = {
   1: 'movement', // B / Circle
   2: 'attack', // X / Square
   3: 'power3', // Y / Triangle
-  4: 'swap_prev', // LB
+  4: 'dash', // LB
   5: 'swap_next', // RB
   6: 'power2', // LT
   7: 'power1', // RT
@@ -54,6 +58,7 @@ export const GAMEPAD_BINDINGS: Record<number, ButtonAction> = {
   12: 'power4', // D-pad up
   13: 'grab', // D-pad down
   14: 'sandbox_menu', // D-pad left
+  15: 'swap_prev', // D-pad right
 };
 
 /** Human-readable hints for the HUD, per device family. */
@@ -65,6 +70,7 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     power3: 'R',
     power4: 'F',
     movement: 'C',
+    dash: 'V',
     swap_next: 'Q',
     wheel: 'Tab',
     grab: 'G',
@@ -78,8 +84,9 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     power3: 'Y',
     power4: 'R3',
     movement: 'B',
+    dash: 'LB',
     swap_next: 'RB',
-    swap_prev: 'LB',
+    swap_prev: 'D-pad right',
     wheel: 'View',
     grab: 'D-pad down',
     jump: 'A',

@@ -79,4 +79,15 @@ describe('area_effect', () => {
     executeEffect(area({ force: 8 }), inst, svc, rt);
     expect(log.pushes[0]!.origin.equals(player.pos)).toBe(false);
   });
+
+  it("pushFrom 'aim' pushes each target straight at the crosshair point", () => {
+    const { svc, inst, rt, log } = setup(1, () => false);
+    svc.aim.point.set(1, 0, -20); // target 1 sits at (1, 0, 0)
+    executeEffect(area({ pushFrom: 'aim', force: 30 }), inst, svc, rt);
+    const o = log.pushes[0]!.origin;
+    // Push direction = target - origin: must point from (1,0,0) toward (1,0,-20).
+    const dir = new THREE.Vector3(1, 0, 0).sub(o).normalize();
+    expect(dir.z).toBeCloseTo(-1);
+    expect(Math.abs(dir.x)).toBeLessThan(1e-6);
+  });
 });

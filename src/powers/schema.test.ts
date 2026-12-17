@@ -5,12 +5,13 @@ import { PROP_ARCHETYPES } from '../content/props';
 import { HERO } from '../content/characters';
 
 describe('power library', () => {
-  it('loads 5 categories, each with at least 3 slottable powers, a movement power and a basic attack', () => {
-    expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['fire', 'frost', 'gravity', 'kinetic', 'lightning']);
+  it('loads 5 categories, each with 4+ slottable powers, a movement power, a dash and a basic attack', () => {
+    expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['fire', 'frost', 'kinetic', 'lightning', 'telekinesis']);
     for (const c of CATEGORY_LIST) {
       const ps = powersOf(c.id);
       expect(ps.filter((p) => p.role === 'active').length, c.id).toBeGreaterThanOrEqual(4);
       expect(ps.filter((p) => p.role === 'movement'), c.id).toHaveLength(1);
+      expect(ps.filter((p) => p.role === 'dash'), c.id).toHaveLength(1);
       expect(ps.filter((p) => p.role === 'basic'), c.id).toHaveLength(1);
     }
     expect(POWERS.size).toBeGreaterThanOrEqual(CATEGORY_LIST.length * 5);
@@ -32,8 +33,14 @@ describe('power library', () => {
     for (const a of used) expect(Object.keys(HERO.actions)).toContain(a);
   });
 
-  it('uses no movement_mode effect (flight is out this milestone)', () => {
-    for (const p of POWERS.values()) for (const s of p.stages) for (const fx of s.effects) expect(fx.type).not.toBe('movement_mode');
+  it('flight is a toggle on a movement power, so the same button always lands you', () => {
+    for (const p of POWERS.values())
+      for (const s of p.stages)
+        for (const fx of s.effects)
+          if (fx.type === 'movement_mode') {
+            expect(fx.mode, p.id).toBe('toggle');
+            expect(p.role, p.id).toBe('movement');
+          }
   });
 
   it('references only known statuses and prop archetypes', () => {
@@ -69,5 +76,13 @@ describe('charge scaling fields', () => {
     expect(fx.type === 'area_effect' && fx.damageChargeScale).toBe(1);
     expect(def.stages[0]!.feedback?.chargeGrow).toBe(0);
     expect(def.charge.delay).toBe(0);
+  });
+});
+
+describe('combo playground scenarios', () => {
+  it('spawn only known props, with unique ids', async () => {
+    const { SCENARIOS } = await import('../content/scenarios');
+    expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
+    for (const s of SCENARIOS) for (const it of s.items) expect(PROP_ARCHETYPES.has(it.prop), `${s.id} → ${it.prop}`).toBe(true);
   });
 });

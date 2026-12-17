@@ -119,8 +119,11 @@ export const AreaEffectSchema = z.object({
   requiresStatus: z.string().optional(),
   /** Removes `requiresStatus` from each target it hits. */
   consumesStatus: z.boolean().default(false),
-  /** Push direction: away from the effect origin, or away from the caster (negative force = pull to the caster). */
-  pushFrom: z.enum(['origin', 'caster']).default('origin'),
+  /**
+   * Push direction: away from the effect origin, away from the caster (negative force =
+   * pull to the caster), or toward the crosshair point (hurl everything at what you aim at).
+   */
+  pushFrom: z.enum(['origin', 'caster', 'aim']).default('origin'),
   /** Each target hit erupts in its own explosion (detonators). */
   explodeEach: z
     .object({
@@ -191,7 +194,8 @@ export const SummonPropSchema = z.object({
 
 export const MovementModeSchema = z.object({
   type: z.literal('movement_mode'),
-  mode: z.enum(['ground', 'flight']),
+  /** 'toggle' enters flight from the ground and lands from flight. */
+  mode: z.enum(['ground', 'flight', 'toggle']),
   speed: z.number().positive().default(16),
   boostSpeed: z.number().positive().default(45),
   verticalSpeed: z.number().positive().default(12),
@@ -209,6 +213,10 @@ export const GrabThrowSchema = z.object({
   /** Hold offset in aim-yaw frame (x right, y up, z forward) from player center. */
   holdOffset: vec3,
   throwSpeed: z.number().positive(),
+  /** How fast the object travels to the hold point (1/s): low values read as a telekinetic pull. */
+  pullSpeed: z.number().positive().default(7),
+  /** 'hands' carries overhead with arm IK; 'telekinesis' floats it beside you, hand raised. */
+  carry: z.enum(['hands', 'telekinesis']).default('hands'),
 });
 
 export const TimeScaleSchema = z.object({
@@ -300,7 +308,7 @@ export const INPUT_TYPES = ['tap', 'hold_charge', 'hold_channel', 'aim_release']
 export type InputType = (typeof INPUT_TYPES)[number];
 
 /** Upper-body animation overlay used while casting. */
-export const POWER_ROLES = ['active', 'movement', 'basic'] as const;
+export const POWER_ROLES = ['active', 'movement', 'dash', 'basic'] as const;
 export type PowerRole = (typeof POWER_ROLES)[number];
 
 export const CAST_ANIMS = ['cast', 'charge', 'channel', 'throw', 'push', 'none'] as const;

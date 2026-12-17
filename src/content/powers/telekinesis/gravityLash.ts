@@ -3,10 +3,10 @@ import type { PowerInput } from '../../../powers/schema';
 /** Tap: a gravity tether that rips one target off the ground and hauls it to you, weightless. */
 export default {
   id: 'gravity_lash',
-  name: 'Gravity Lash',
-  description: 'Lash a single target with a gravity tether: it loses its weight and gets hauled toward you. Weightless targets take bonus damage from physical hits.',
-  category: 'gravity',
-  order: 5,
+  name: 'Psi Lash',
+  description: 'Seize a single target with your mind: it loses its weight and gets hauled toward you. Weightless targets take bonus damage from physical hits.',
+  category: 'telekinesis',
+  order: 6,
   input: 'tap',
   energyCost: 14,
   cooldown: 2.2,

@@ -63,6 +63,38 @@ describe('player ground movement', () => {
   });
 });
 
+describe('air jump and flight', () => {
+  it('double-jumps once in the air, then needs the ground again', () => {
+    const { p, input } = setup(-40, 20, 0);
+    let peaks = 0;
+    let lastVy = 0;
+    step(p, input, 140, (i) => {
+      // Jump, then press again twice in the air: only the first air press counts.
+      const press = i === 2 || i === 34 || i === 52;
+      input.setButton('jump', InputSource.Script, press);
+      if (lastVy > 0 && p.velocity.y <= 0) peaks++;
+      lastVy = p.velocity.y;
+    });
+    expect(p.airJumpCount).toBe(1);
+    expect(peaks).toBe(2);
+    expect(p.grounded).toBe(true);
+  });
+
+  it('flight takes off from the ground and lands again on touch-down', () => {
+    const { p, input } = setup(-60, 20, 0);
+    step(p, input, 5);
+    p.setMovementMode('flight', { type: 'movement_mode', mode: 'toggle', speed: 18, boostSpeed: 48, verticalSpeed: 13, accel: 4.5, boostDrain: 10 });
+    step(p, input, 40);
+    expect(p.mode).toBe('flight');
+    expect(p.pos.y).toBeGreaterThan(1.5);
+    // Descend onto the floor: touching it ends flight.
+    input.setButton('descend', InputSource.Script, true);
+    step(p, input, 120);
+    expect(p.mode).toBe('ground');
+    expect(p.grounded).toBe(true);
+  });
+});
+
 describe('wall-run', () => {
   /** Sprint north (-Z) alongside the wall, jump, keep pushing forward and slightly into it. */
   function runAlongWall(jumpAt = 30): { p: Player; input: ActionState; caught: number; maxRun: number } {

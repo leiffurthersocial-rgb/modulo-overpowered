@@ -16,6 +16,10 @@ const _axis = new THREE.Vector3(0, 1, 0);
 /** grab_throw primitive backend: picks up props/dummies, holds them overhead, throws along the aim. */
 export class GrabSystem {
   private holdOffset: [number, number, number] = [0, 2.4, 0.4];
+  private pullSpeed = 7;
+  /** How the held object is carried (animation picks the pose from this). */
+  carry: 'hands' | 'telekinesis' = 'hands';
+  private floatT = 0;
   private throwSpeed = 40;
   private extraHeight = 0;
   private pickupT = 0;
@@ -80,6 +84,8 @@ export class GrabSystem {
     this.world.held = best;
     this.holdOffset = fx.holdOffset;
     this.throwSpeed = fx.throwSpeed;
+    this.pullSpeed = fx.pullSpeed;
+    this.carry = fx.carry;
     const size = prop.archetype.collider.size;
     this.extraHeight = (prop.archetype.collider.shape === 'box' ? size[1]! : size[1] ?? size[0]!) / 2;
     const half = prop.archetype.collider.shape === 'box' ? Math.min(size[0]!, size[2] ?? size[0]!) / 2 : size[0]!;
@@ -143,9 +149,12 @@ export class GrabSystem {
         const fx = -Math.sin(yaw);
         const fz = -Math.cos(yaw);
         const [ox, oy, oz] = this.holdOffset;
-        _target.set(p.pos.x + fx * oz - fz * ox, p.pos.y + oy + this.extraHeight - 0.9, p.pos.z + fz * oz + fx * ox);
-        this.pickupT = Math.min(1, this.pickupT + dt * 7);
-        const k = this.pickupT < 1 ? 0.35 : 1;
+        this.floatT += dt;
+        const bob = this.carry === 'telekinesis' ? Math.sin(this.floatT * 2.6) * 0.14 : 0;
+        _target.set(p.pos.x + fx * oz - fz * ox, p.pos.y + oy + this.extraHeight - 0.9 + bob, p.pos.z + fz * oz + fx * ox);
+        this.pickupT = Math.min(1, this.pickupT + dt * this.pullSpeed);
+        // Telekinesis keeps a soft follow so the object trails your movement a little.
+        const k = this.pickupT < 1 ? Math.min(0.35, dt * this.pullSpeed * 2.2) : this.carry === 'telekinesis' ? Math.min(1, dt * 14) : 1;
         _v.copy(t.pos).lerp(_target, k);
         b.body.setNextKinematicTranslation({ x: _v.x, y: _v.y, z: _v.z });
         _q.setFromAxisAngle(_axis, yaw);
