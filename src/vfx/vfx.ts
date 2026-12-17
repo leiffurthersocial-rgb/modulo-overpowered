@@ -330,7 +330,7 @@ class DecalRenderer {
       // Irregular radius: decals never read as perfect circles.
       const edge = float(0.78).add(sin(ang.mul(5).add(seed)).mul(0.08)).add(sin(ang.mul(11).add(seed.mul(2.3))).mul(0.05));
       const blob = smoothstep(edge, edge.mul(0.45), r);
-      const spikes = pow(abs(sin(ang.mul(6).add(seed))), float(14)).add(pow(abs(sin(ang.mul(9).add(seed.mul(1.7)))), float(22)));
+      const spikes = pow(abs(sin(ang.mul(6).add(seed))), float(34)).add(pow(abs(sin(ang.mul(9).add(seed.mul(1.7)))), float(48)));
       const cracks = smoothstep(float(0.55), float(0.95), spikes).mul(smoothstep(float(1), float(0.15), r));
       // Frost: thin hairline crystals of varied length, not a starburst.
       const sector = floor(ang.mul(14 / 6.2832).add(seed));
@@ -341,7 +341,7 @@ class DecalRenderer {
       const scorchA = blob.mul(0.85).mul(float(0.85).add(grain.mul(0.15)));
       const frostA = max(blob.mul(0.3), crystal.mul(0.55));
       const charA = max(blob.mul(0.6), cracks.mul(0.9));
-      const crackA = max(blob.mul(0.25), cracks);
+      const crackA = max(blob.mul(0.16), cracks.mul(0.6));
       const alpha = select(type.lessThan(0.5), scorchA, select(type.lessThan(1.5), frostA, select(type.lessThan(2.5), charA, crackA)));
       const col = select(
         type.lessThan(0.5),
@@ -703,9 +703,10 @@ export class VfxSystem {
         break;
       // --- lightning: jagged, instant, afterglow
       case 'lightning_warn': {
-        this.ring(at, 4.5 * s, _c.copy(VOLT_A).multiplyScalar(0.5), 0.55);
+        // `s` is the strike radius in metres: the ring marks the area exactly.
+        this.ring(at, s, _c.copy(VOLT_A).multiplyScalar(0.5), 0.55);
         for (let i = 0; i < 14; i++) {
-          _p.set(at.x + rnd(-3, 3) * s, at.y + 0.1, at.z + rnd(-3, 3) * s);
+          _p.set(at.x + rnd(-0.7, 0.7) * s, at.y + 0.1, at.z + rnd(-0.7, 0.7) * s);
           this.put(this.glow, _p, 0, rnd(3, 8), 0, rnd(0.2, 0.45), 0.06, 0.02, 1, 0, SHAPE.streak, VOLT_A, VOLT_B);
         }
         break;
@@ -716,14 +717,14 @@ export class VfxSystem {
         _a.copy(sky).lerp(at, 0.55);
         _p.set(at.x + rnd(-5, 5), at.y + rnd(2, 8), at.z + rnd(-5, 5));
         this.beams.add(_a, _p, 'lightning', _c.copy(VOLT_A).multiplyScalar(0.7), 0.25, 0.2);
-        for (let i = 0; i < 50 * s; i++) {
+        for (let i = 0; i < 40 + 6 * s; i++) {
           const d = this.randDir(0.5);
           const sp = rnd(8, 22);
           this.put(this.glow, at, d.x * sp, Math.abs(d.y) * sp, d.z * sp, rnd(0.2, 0.55), 0.09, 0.02, 2.5, 18, SHAPE.streak, VOLT_A, VOLT_B);
         }
-        this.put(this.glow, at, 0, 0, 0, 0.25, 7 * s, 9 * s, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.8);
+        this.put(this.glow, at, 0, 0, 0, 0.22, 1.2 * s, 1.6 * s, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.6);
         this.burst(this.smoke, at, 10, 5, 1.4, 1, 3.4, 2.4, -0.8, SHAPE.soft, DUST_A, DUST_B, 0.5, 0.2);
-        this.ring(at, 6 * s, _c.copy(VOLT_A).multiplyScalar(0.8), 0.4);
+        this.ring(at, 1.2 * s, _c.copy(VOLT_A).multiplyScalar(0.8), 0.4);
         this.debris.emit(at, 10, 9, 0.22, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
         break;
       }
@@ -1182,30 +1183,34 @@ export class VfxSystem {
     const k = strength;
     switch (element) {
       case 'fire':
-        for (let i = this.emitCount(16 * k, dt); i > 0; i--) {
+        for (let i = this.emitCount(26 * k, dt); i > 0; i--) {
           _p.copy(hand);
           _p.x += rnd(-0.05, 0.05);
           _p.z += rnd(-0.05, 0.05);
           this.put(this.glow, _p, rnd(-0.2, 0.2), rnd(0.7, 1.2), rnd(-0.2, 0.2), rnd(0.22, 0.36), rnd(0.12, 0.19), 0.03, 2, -1, SHAPE.flame, FIRE_A, FIRE_B, 0.7);
         }
-        for (let i = this.emitCount(5 * k, dt); i > 0; i--) {
+        for (let i = this.emitCount(10 * k, dt); i > 0; i--) {
           _p.set(body.x + rnd(-0.3, 0.3), body.y + rnd(-0.5, 0.6), body.z + rnd(-0.3, 0.3));
           this.put(this.glow, _p, rnd(-0.3, 0.3), rnd(0.8, 1.6), rnd(-0.3, 0.3), rnd(0.6, 1.1), 0.025, 0.01, 0.5, -0.4, SHAPE.streak, EMBER_A, EMBER_B);
         }
         break;
       case 'lightning':
         // Brief crawling sparks: short, fast, bright.
-        for (let i = this.emitCount(16 * k, dt); i > 0; i--) {
+        for (let i = this.emitCount(30 * k, dt); i > 0; i--) {
           const d = this.randDir(0);
           _p.set(body.x + d.x * 0.3, body.y + rnd(-0.6, 0.7), body.z + d.z * 0.3);
-          this.put(this.glow, _p, d.x * 7, d.y * 7, d.z * 7, rnd(0.05, 0.1), 0.045, 0.02, 0, 0, SHAPE.streak, VOLT_A, VOLT_B);
+          this.put(this.glow, _p, d.x * 7, d.y * 7, d.z * 7, rnd(0.07, 0.14), 0.045, 0.02, 0, 0, SHAPE.streak, VOLT_A, VOLT_B);
         }
         // Little jagged arcs crawling over the body.
-        if (Math.random() < dt * 9 * k) {
+        for (let i = this.emitCount(22 * k, dt); i > 0; i--) {
           const d = this.randDir(0);
           _a.set(body.x + d.x * 0.28, body.y + rnd(-0.5, 0.6), body.z + d.z * 0.28);
-          _b.copy(_a).addScaledVector(this.randDir(0), rnd(0.3, 0.55));
-          this.beams.add(_a, _b, 'lightning', VOLT_A, 0.05, 0.12);
+          _b.copy(_a).addScaledVector(this.randDir(0), rnd(0.35, 0.65));
+          this.beams.add(_a, _b, 'lightning', VOLT_A, 0.085, 0.16);
+        }
+        // Charged hands: a soft blue glow that flickers.
+        for (let i = this.emitCount(10 * k, dt); i > 0; i--) {
+          this.put(this.glow, hand, 0, 0, 0, rnd(0.12, 0.22), rnd(0.14, 0.22), 0.05, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.45);
         }
         if (Math.random() < dt * 4 * k) {
           for (let j = 0; j < 4; j++) {
@@ -1216,22 +1221,22 @@ export class VfxSystem {
         break;
       case 'frost':
         // Cold air rolling down off the body, with the odd glint.
-        for (let i = this.emitCount(6 * k, dt); i > 0; i--) {
+        for (let i = this.emitCount(9 * k, dt); i > 0; i--) {
           _p.set(body.x + rnd(-0.3, 0.3), body.y + rnd(-0.2, 0.6), body.z + rnd(-0.3, 0.3));
-          this.put(this.smoke, _p, rnd(-0.15, 0.15), rnd(-0.5, -0.25), rnd(-0.15, 0.15), rnd(0.8, 1.3), 0.12, 0.45, 1, 0.2, SHAPE.soft, MIST_A, MIST_B, 0.18);
+          this.put(this.smoke, _p, rnd(-0.15, 0.15), rnd(-0.5, -0.25), rnd(-0.15, 0.15), rnd(0.8, 1.3), 0.12, 0.45, 1, 0.2, SHAPE.soft, MIST_A, MIST_B, 0.26);
         }
-        for (let i = this.emitCount(4 * k, dt); i > 0; i--) {
+        for (let i = this.emitCount(9 * k, dt); i > 0; i--) {
           _p.set(body.x + rnd(-0.4, 0.4), body.y + rnd(-0.6, 0.7), body.z + rnd(-0.4, 0.4));
-          this.put(this.glow, _p, 0, -0.1, 0, rnd(0.3, 0.5), 0.04, 0.01, 0, 0, SHAPE.diamond, ICE_A, ICE_B);
+          this.put(this.glow, _p, 0, -0.1, 0, rnd(0.35, 0.6), 0.065, 0.015, 0, 0, SHAPE.diamond, ICE_A, ICE_B);
         }
         break;
       case 'gravity':
         // A few motes in slow orbit around the waist.
-        for (let i = this.emitCount(14 * k, dt); i > 0; i--) {
+        for (let i = this.emitCount(22 * k, dt); i > 0; i--) {
           const a = Math.random() * Math.PI * 2;
           const r = rnd(0.55, 0.8);
           _p.set(body.x + Math.cos(a) * r, body.y + rnd(-0.3, 0.3), body.z + Math.sin(a) * r);
-          this.put(this.glow, _p, -Math.sin(a) * 1.6, rnd(0.1, 0.3), Math.cos(a) * 1.6, rnd(0.5, 0.8), 0.055, 0.015, 0, -0.2, SHAPE.soft, GRAV_A, GRAV_B, 0.9);
+          this.put(this.glow, _p, -Math.sin(a) * 1.6, rnd(0.1, 0.3), Math.cos(a) * 1.6, rnd(0.5, 0.8), 0.08, 0.02, 0, -0.2, SHAPE.soft, GRAV_A, GRAV_B, 0.9);
         }
         break;
       default:

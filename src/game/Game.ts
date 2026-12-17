@@ -799,6 +799,7 @@ export class Game {
     this.animate(realDt * (this.paused ? 0 : this.clock.timeScale) * (this.clock.hitStop > 0 ? 0.1 : 1), simDt);
 
     // 4. camera
+    this.cam.carrying = this.grab.holding;
     this.cam.update(realDt, this.player, _renderPos);
     this.aimRef.dir.copy(this.cam.aimDir);
     this.aimRef.point.copy(this.cam.aimPoint);

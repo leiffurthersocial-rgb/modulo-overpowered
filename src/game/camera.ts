@@ -33,6 +33,9 @@ export class OverShoulderCamera {
   private time = 0;
   private smoothY = 0;
   private speedFov = 0;
+  /** 0..1, set by the game while the player carries something overhead. */
+  carrying = false;
+  private carryK = 0;
   /** Aim ray results, updated each frame. */
   readonly aimOrigin = new THREE.Vector3();
   readonly aimDir = new THREE.Vector3(0, 0, -1);
@@ -78,8 +81,10 @@ export class OverShoulderCamera {
 
     const speed = player.velocity.length();
     // Kept tight in flight: the speed FOV kick already sells speed and would shrink the hero further.
-    const targetDist = flying ? 4.3 + Math.min(1.4, speed * 0.03) : 3.6;
-    const shoulder = flying ? 0.4 : 0.65;
+    // Carrying: pull back and further over the shoulder so the load overhead doesn't hide the crosshair.
+    this.carryK += ((this.carrying ? 1 : 0) - this.carryK) * Math.min(1, 6 * dt);
+    const targetDist = (flying ? 4.3 + Math.min(1.4, speed * 0.03) : 3.6) + 1.6 * this.carryK;
+    const shoulder = (flying ? 0.4 : 0.65) + 0.55 * this.carryK;
     _desired.copy(_pivot).addScaledVector(_right, shoulder).addScaledVector(_up, 0.25);
     // Collision: cast from pivot toward the boom end, pull in on hit.
     _dir.copy(_desired).sub(_pivot);
