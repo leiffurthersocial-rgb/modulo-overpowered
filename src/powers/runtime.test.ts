@@ -142,6 +142,51 @@ describe('PowerRuntime', () => {
     expect(charges[1]!).toBeLessThan(0.55);
   });
 
+  it('aim.snapToSelf snaps close aims under the caster, leaves far ones alone', () => {
+    const def = PowerDefSchema.parse({
+      ...base,
+      id: 't_aim',
+      name: 'Aim',
+      order: 2,
+      input: 'aim_release',
+      aim: { range: 20, snapToSelf: 4 },
+      stages: [{ on: 'activate', feedback: fb('go') }],
+    });
+    const lib: PowerLibrary = { ...LIB, powersOf: (id) => (id === 'fire' ? [DEFS[0]!, def, DEFS[2]!, DEFS[3]!, DEFS[4]!] : []), power: (id) => (id === 't_aim' ? def : LIB.power(id)) };
+    const loadout = new Loadout(lib, { primary: 'fire' });
+    loadout.tick(10);
+    const ground = new THREE.Vector3(2, 0, 1);
+    const player = { aimFacing: 0, pos: new THREE.Vector3(0, 0.9, 0), viewYaw: 0, viewPitch: 0, grounded: true, hasStatus: () => false, events: { landed: 0, apex: false } };
+    const svc = {
+      player,
+      aim: { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() },
+      groundTarget: (_r: number, out: THREE.Vector3) => out.copy(ground),
+    } as unknown as AbilityServices;
+    const targets: THREE.Vector3[] = [];
+    const rt = new PowerRuntime(loadout, svc, { onFeedback: (_f: Feedback, inst) => targets.push(inst.targetPoint.clone()) }, () => ({ element: 'fire', color: '#ff0000' }));
+    const input = new ActionState();
+    const run = (sec: number) => {
+      for (let t = 0; t < sec - 1e-9; t += 1 / 60) {
+        rt.fixedUpdate(1 / 60, input);
+        loadout.tick(1 / 60);
+        input.consumeEdges();
+      }
+    };
+    const cast = () => {
+      input.setButton('power2', InputSource.Script, true);
+      run(0.2);
+      input.setButton('power2', InputSource.Script, false);
+      run(0.1);
+    };
+    cast();
+    expect(targets[0]!.x).toBe(0);
+    expect(targets[0]!.z).toBe(0);
+    run(2);
+    ground.set(9, 0, 0);
+    cast();
+    expect(targets[1]!.x).toBe(9);
+  });
+
   it('hold_channel ticks while held and drains energy', () => {
     const { log, step, press, loadout } = setup();
     const e0 = loadout.energy;

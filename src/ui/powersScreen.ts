@@ -55,7 +55,8 @@ export function powersScreen(game: Game, s: PowersScreenState, redraw: () => voi
   const l = game.loadout;
   const cat = CATEGORIES.get(s.category) ?? l.primary;
   const powers = powersOf(cat.id).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.order - b.order);
-  const sel = powers.find((p) => p.id === s.power) ?? powers[0]!;
+  const sel = powers.find((p) => p.id === s.power) ?? powers[0];
+  if (!sel) return html`<div class="ps"><header class="ps-head"><h2>Powers</h2><button class="primary" @click=${close}>Done</button></header></div>`;
   const color = categoryColor(cat);
   const pick = (c: CategoryDef) => {
     s.category = c.id;

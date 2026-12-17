@@ -598,6 +598,10 @@ export class Game {
       inside = Math.hypot(dx, dz) < (c.size[0] ?? 0) + m;
     }
     if (!inside) return;
+    // Don't lift into a ceiling (bridge, overhang): leave the player where they are instead.
+    // (Cast from just above the new prop: the player is inside it.)
+    const top = at.y + height + 0.05;
+    if (this.physics.raycast(p.x, top, p.z, 0, 1, 0, PLAYER_HEIGHT + 0.1, GROUPS.queryStatic, _ray)) return;
     _summonAt.set(p.x, at.y + height + PLAYER_HEIGHT / 2 + 0.05, p.z);
     this.player.teleport(_summonAt, this.player.yaw);
     this.player.knock(0, 7, 0);

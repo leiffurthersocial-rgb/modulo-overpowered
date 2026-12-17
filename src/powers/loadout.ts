@@ -63,7 +63,7 @@ export class Loadout {
     this.primary = first;
     this.energy = config.max;
     if (saved?.picks) for (const [cat, ids] of Object.entries(saved.picks)) if (Array.isArray(ids)) this.picks.set(cat, ids.slice(0, PRIMARY_SLOTS));
-    this.setPrimary(saved?.primary ?? first.id, false);
+    if (!this.setPrimary(saved?.primary ?? first.id, false)) this.setPrimary(first.id, false);
   }
 
   get movement(): PowerDef | null {
@@ -102,12 +102,19 @@ export class Loadout {
   /** Slots 1–4: the player's picks for the category first, then its remaining powers in order. */
   private fillPrimary(categoryId: string): void {
     const actives = this.actives(categoryId);
-    const chosen: PowerDef[] = [];
-    for (const id of this.picks.get(categoryId) ?? []) {
-      const p = actives.find((a) => a.id === id);
-      if (p && !chosen.includes(p)) chosen.push(p);
+    const picks = this.picks.get(categoryId) ?? [];
+    // Picks are positional ('' = no pick for that slot); unpicked slots take the remaining powers in order.
+    const chosen: (PowerDef | null)[] = new Array<PowerDef | null>(PRIMARY_SLOTS).fill(null);
+    for (let i = 0; i < PRIMARY_SLOTS; i++) {
+      const p = actives.find((a) => a.id === picks[i]);
+      if (p && !chosen.includes(p)) chosen[i] = p;
     }
-    for (const p of actives) if (chosen.length < PRIMARY_SLOTS && !chosen.includes(p)) chosen.push(p);
+    let next = 0;
+    for (let i = 0; i < PRIMARY_SLOTS; i++) {
+      if (chosen[i]) continue;
+      while (next < actives.length && chosen.includes(actives[next]!)) next++;
+      chosen[i] = actives[next++] ?? null;
+    }
     for (let i = 0; i < PRIMARY_SLOTS; i++) this.slots[i] = chosen[i] ?? null;
   }
 
@@ -123,7 +130,7 @@ export class Loadout {
     const from = ids.indexOf(p.id);
     if (from >= 0) ids[from] = ids[slot] ?? '';
     ids[slot] = p.id;
-    this.picks.set(p.category, ids.filter((id) => id !== ''));
+    this.picks.set(p.category, ids);
     this.fillPrimary(p.category);
     this.version++;
     return true;

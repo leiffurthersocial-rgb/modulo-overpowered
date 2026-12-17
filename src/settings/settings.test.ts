@@ -38,6 +38,12 @@ describe('settings', () => {
     expect(s.showFps).toBe(false);
   });
 
+  it('migrates a v4 cross-category loadout to the per-category model', () => {
+    const s = migrate({ version: 4, loadout: { primary: 'frost', secondary: 'fire', secondaryPower: 'fireball', picks: { frost: ['ice_wall'] } } });
+    expect(s.version).toBe(SETTINGS_VERSION);
+    expect(s.loadout).toEqual({ primary: 'frost', picks: { frost: ['ice_wall'] } });
+  });
+
   it('falls back to defaults on garbage', () => {
     expect(migrate('nope')).toEqual(defaultSettings());
     expect(migrate({ version: 2, sensitivity: 999 })).toEqual(defaultSettings());

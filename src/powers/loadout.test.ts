@@ -54,6 +54,21 @@ describe('Loadout (category model)', () => {
     expect(l.canActivate(fb)).toBe(null);
   });
 
+  it('falls back to the first category when the saved one no longer exists', () => {
+    const l = new Loadout(LIBRARY, { primary: 'removed_category' });
+    expect(l.primary.id).toBe(LIBRARY.categories[0]!.id);
+    expect(l.slots.every((p) => p !== null)).toBe(true);
+  });
+
+  it('keeps picks positional: equipping slot 4 leaves slots 1–3 alone', () => {
+    const l = new Loadout(LIBRARY, { primary: 'fire' });
+    const before = l.slots.slice(0, 3).map((p) => p?.id);
+    const extra = powersOf('fire').filter((p) => p.role === 'active')[4]!;
+    l.equipPrimary(3, extra.id);
+    expect(l.slots[3]?.id).toBe(extra.id);
+    expect(l.slots.slice(0, 3).map((p) => p?.id)).toEqual(before);
+  });
+
   it('drain fails without enough energy', () => {
     const l = new Loadout(LIBRARY, { primary: 'fire' }, { max: 5, regen: 0, regenDelay: 1 });
     expect(l.drain(3)).toBe(true);

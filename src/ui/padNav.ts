@@ -19,13 +19,19 @@ export class PadNav {
 
   /** Call every frame with the open menu's root (null when no menu is open). */
   update(dt: number, root: HTMLElement | null): void {
-    if (!root || !navigator.getGamepads) {
+    if (!navigator.getGamepads) return;
+    const pads = navigator.getGamepads();
+    let pad: Gamepad | null = null;
+    for (const p of pads) if (p && (!pad || p.mapping === 'standard')) pad = p;
+    if (!pad) return;
+    const btn = (i: number) => !!pad.buttons[i] && (pad.buttons[i]!.pressed || pad.buttons[i]!.value > 0.5);
+    if (!root) {
+      // Track buttons while closed too, so a held A (jump) isn't read as a click when a menu opens.
+      this.prevA = btn(0);
+      this.prevB = btn(1);
       this.held = null;
       return;
     }
-    const pad = navigator.getGamepads().find((p) => p && p.mapping === 'standard') ?? navigator.getGamepads()[0];
-    if (!pad) return;
-    const btn = (i: number) => !!pad.buttons[i] && (pad.buttons[i]!.pressed || pad.buttons[i]!.value > 0.5);
     const x = pad.axes[0] ?? 0;
     const y = pad.axes[1] ?? 0;
     const dir: Dir | null =

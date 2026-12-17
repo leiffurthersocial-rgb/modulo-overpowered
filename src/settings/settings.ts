@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const QUALITY_TIERS = ['low', 'medium', 'high', 'ultra'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
 
-export const SETTINGS_VERSION = 4;
+export const SETTINGS_VERSION = 5;
 const KEY = 'modulo-overpowered:settings';
 
 export const SettingsSchema = z.object({
@@ -57,6 +57,12 @@ export function migrate(raw: unknown): Settings {
   }
   // v4 added debugOverlay + showFps (defaults apply).
   if (obj.version === 3) obj.version = 4;
+  // v5: every slot comes from the equipped category; the cross-category slot 4 is gone.
+  if (obj.version === 4) {
+    const l = obj.loadout as Record<string, unknown> | undefined;
+    if (l && typeof l === 'object') obj.loadout = { primary: l.primary, picks: l.picks };
+    obj.version = 5;
+  }
   const parsed = SettingsSchema.safeParse(obj);
   return parsed.success ? parsed.data : defaultSettings();
 }

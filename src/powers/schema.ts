@@ -372,7 +372,13 @@ export const PowerDefSchema = z
   .refine((p) => p.stages.some((s) => s.on === 'activate'), { message: 'power needs an activate stage' })
   .refine((p) => p.input !== 'hold_channel' || p.stages.some((s) => s.on === 'tick'), {
     message: 'hold_channel powers need a tick stage',
-  });
+  })
+  .refine(
+    (p) =>
+      p.input === 'aim_release' ||
+      p.stages.every((s) => s.effects.every((fx) => !('origin' in fx && fx.origin === 'target') && !(fx.type === 'projectile' && fx.launch === 'sky'))),
+    { message: "origin 'target' and sky projectiles need an aim_release power (only it keeps a target point)" },
+  );
 export type PowerDef = z.infer<typeof PowerDefSchema>;
 export type PowerInput = z.input<typeof PowerDefSchema>;
 

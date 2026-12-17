@@ -42,6 +42,8 @@ const _d = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _hits: Entity[] = [];
+/** Most targets one `explodeEach` activation detonates. */
+export const MAX_EXPLODE_EACH = 12;
 /** Scratch detonation for `explodeEach` (explode() copies what it keeps). */
 const _det: Parameters<CombatSystem['explode']>[1] = { delay: 0, radius: 1, force: 0, upward: 0, damage: 0, element: '', applies: undefined };
 const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
@@ -221,7 +223,9 @@ const areaEffect: Executor<'area_effect'> = (fx, inst, svc, rt) => {
     _det.damage = x.damage;
     _det.applies = x.applies;
     _det.element = inst.element;
-    for (let i = 0; i < w; i++) {
+    // Capped: every explosion runs its own overlap query (and a burst of them would hitch).
+    const n = Math.min(w, MAX_EXPLODE_EACH);
+    for (let i = 0; i < n; i++) {
       const t = svc.world.transform.get(hits[i]!);
       if (t) svc.combat.explode(t.pos, _det, -1);
     }
