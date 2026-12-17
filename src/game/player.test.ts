@@ -1,0 +1,130 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three/webgpu';
+import { Physics } from '../physics/physics';
+import { ActionState, InputSource } from '../input/actions';
+import { GROUND_TUNING, Player, WALL_TUNING } from './player';
+
+const DT = 1 / 60;
+const loadout = { drain: () => true };
+let physics: Physics;
+
+beforeAll(async () => {
+  physics = await Physics.create();
+  // Floor, plus a long wall along +X at x = 3 (west face at x = 2.5).
+  physics.addStatic({ shape: 'box', size: [200, 1, 200] }, { x: 0, y: -0.5, z: 0 });
+  physics.addStatic({ shape: 'box', size: [1, 12, 80] }, { x: 3, y: 6, z: 0 });
+});
+
+function setup(x: number, z: number, yaw: number): { p: Player; input: ActionState } {
+  const p = new Player(physics);
+  p.teleport(new THREE.Vector3(x, 0.95, z), yaw);
+  p.viewYaw = yaw;
+  const input = new ActionState();
+  return { p, input };
+}
+
+function step(p: Player, input: ActionState, n: number, each?: (i: number) => void): void {
+  for (let i = 0; i < n; i++) {
+    input.resolveMove();
+    each?.(i);
+    p.fixedUpdate(DT, input, loadout);
+    physics.step();
+    input.consumeEdges();
+  }
+}
+
+describe('player ground movement', () => {
+  it('keeps full speed walking across open floor (no snags)', () => {
+    // Facing -X, far from the wall.
+    const { p, input } = setup(-10, -20, Math.PI / 2);
+    input.setMove(InputSource.Script, 0, 1);
+    let minLate = Infinity;
+    step(p, input, 120, (i) => {
+      if (i > 40) minLate = Math.min(minLate, Math.hypot(p.velocity.x, p.velocity.z));
+    });
+    expect(p.grounded).toBe(true);
+    expect(minLate).toBeGreaterThan(GROUND_TUNING.walkSpeed * 0.95);
+  });
+
+  it('loses only the into-wall component when sliding along a wall', () => {
+    // Running +X (yaw -90°) with a sideways component into the wall: ends pressed against it, still moving along Z.
+    const { p, input } = setup(1.6, -10, -Math.PI / 2);
+    input.setMove(InputSource.Script, -0.7, 0.7); // forward = +X, right = +Z
+    step(p, input, 90);
+    expect(p.pos.x).toBeLessThan(2.5);
+    expect(Math.abs(p.velocity.z)).toBeGreaterThan(3);
+  });
+});
+
+describe('wall-run', () => {
+  /** Sprint north (-Z) alongside the wall, jump, keep pushing forward and slightly into it. */
+  function runAlongWall(jumpAt = 30): { p: Player; input: ActionState; caught: number; maxRun: number } {
+    const { p, input } = setup(1.7, 20, 0);
+    input.setMove(InputSource.Script, 0.35, 1); // right = +X (toward the wall)
+    input.setButton('sprint', InputSource.Script, true);
+    let caught = -1;
+    let run = 0;
+    let maxRun = 0;
+    step(p, input, 200, (i) => {
+      if (i === jumpAt) input.setButton('jump', InputSource.Script, true);
+      if (i === jumpAt + 2) input.setButton('jump', InputSource.Script, false);
+      if (p.wall.mode === 'run') {
+        if (caught < 0) caught = i;
+        run++;
+        maxRun = Math.max(maxRun, run);
+      } else run = 0;
+    });
+    return { p, input, caught, maxRun };
+  }
+
+  it('catches a wall at speed and lets go within maxTime', () => {
+    const r = runAlongWall();
+    expect(r.caught).toBeGreaterThan(0);
+    expect(r.maxRun * DT).toBeLessThanOrEqual(WALL_TUNING.maxTime + DT * 2);
+    expect(r.maxRun * DT).toBeGreaterThan(0.3);
+  });
+
+  it('does not catch a wall when moving slowly', () => {
+    const { p, input } = setup(1.7, 20, 0);
+    input.setMove(InputSource.Script, 0.35, 0.3); // walk at ~2 m/s
+    let caught = false;
+    step(p, input, 120, (i) => {
+      if (i === 30) input.setButton('jump', InputSource.Script, true);
+      if (i === 32) input.setButton('jump', InputSource.Script, false);
+      if (p.wall.mode !== 'none') caught = true;
+    });
+    expect(caught).toBe(false);
+  });
+
+  it('wall-jumps away from the wall on a fresh press and blocks re-catching it right away', () => {
+    const { p, input } = setup(1.7, 20, 0);
+    input.setMove(InputSource.Script, 0.35, 1);
+    input.setButton('sprint', InputSource.Script, true);
+    let jumpedAt = -1;
+    let recaughtWithin = false;
+    step(p, input, 160, (i) => {
+      if (i === 30) input.setButton('jump', InputSource.Script, true);
+      if (i === 32) input.setButton('jump', InputSource.Script, false);
+      if (jumpedAt < 0 && p.wall.mode === 'run' && i > 45) {
+        input.setButton('jump', InputSource.Script, true);
+        jumpedAt = i;
+      } else if (jumpedAt > 0 && i === jumpedAt + 2) input.setButton('jump', InputSource.Script, false);
+      if (jumpedAt > 0 && i > jumpedAt && i < jumpedAt + WALL_TUNING.regrab / DT - 2 && p.wall.mode === 'run') recaughtWithin = true;
+      if (jumpedAt > 0 && i === jumpedAt + 3) {
+        expect(p.velocity.x).toBeLessThan(-4); // pushed away from the wall (normal −X)
+        expect(p.velocity.y).toBeGreaterThan(4);
+      }
+    });
+    expect(jumpedAt).toBeGreaterThan(0);
+    expect(p.wallJumps).toBe(1);
+    expect(recaughtWithin).toBe(false);
+  });
+
+  it('resets wall state on teleport', () => {
+    const r = runAlongWall();
+    r.p.teleport(new THREE.Vector3(-20, 0.95, -20), 0);
+    expect(r.p.wall.mode).toBe('none');
+    expect(r.p.wall.coyote).toBe(0);
+    expect(r.p.wall.climbUsed).toBe(false);
+  });
+});

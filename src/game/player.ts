@@ -124,8 +124,8 @@ export class Player {
     /** Climb is spent until the player lands again. */
     climbUsed: false,
   };
-  /** Set for one step when a wall jump fires (VFX/SFX hook). */
-  wallJumped = false;
+  /** Wall jumps so far; the frame loop compares it to fire VFX/SFX exactly once each. */
+  wallJumps = 0;
 
   constructor(private readonly physics: Physics) {
     const R = physics.R;
@@ -210,7 +210,7 @@ export class Player {
     this.leaveWall();
     this.wall.coyote = 0;
     this.jumpBuffer = 0;
-    this.wallJumped = true;
+    this.wallJumps++;
   }
 
   /**
@@ -253,6 +253,7 @@ export class Player {
           // Wall on the right when the travel direction turns left into it.
           w.side = _h.x * _ray.nz - _h.z * _ray.nx > 0 ? -1 : 1;
           v.y = Math.max(v.y, W.catchLift);
+          this.jumpBuffer = 0;
         }
       }
       if (w.mode === 'none' && !w.climbUsed && v.y > -3) {
@@ -263,13 +264,17 @@ export class Player {
           w.nx = _ray.nx;
           w.nz = _ray.nz;
           w.climbUsed = true;
+          this.jumpBuffer = 0;
         }
       }
       if (w.mode === 'none') return false;
     }
     w.t += dt;
+    // Run/climb jumps need a fresh press: a jump buffered on the way in must not
+    // launch the player off the wall on the catch frame.
+    const jumpNow = input.wasPressed('jump') && w.t > dt;
     if (w.mode === 'climb') {
-      if (this.jumpBuffer > 0) {
+      if (jumpNow) {
         // Kick off backwards from the climb.
         this.wallJump(v, w.nx, w.nz);
         return true;
@@ -285,7 +290,7 @@ export class Player {
       return true;
     }
     // Wall-run.
-    if (this.jumpBuffer > 0) {
+    if (jumpNow) {
       this.wallJump(v, w.nx, w.nz);
       return true;
     }
@@ -321,6 +326,9 @@ export class Player {
     this.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
     this.override.active = false;
     this.wall.mode = 'none';
+    this.wall.coyote = 0;
+    this.wall.regrab = 0;
+    this.wall.climbUsed = false;
   }
 
   setMovementMode(mode: MovementMode, params: FlightParams | null): void {
@@ -399,9 +407,10 @@ export class Player {
     const v = this.velocity;
     const preVy = v.y;
     this.basis();
-    this.wallJumped = false;
 
-    if (!this.override.active && this.mode === 'ground' && this.updateWall(dt, input, g)) {
+    const wallOwns = !this.override.active && this.mode === 'ground' && this.updateWall(dt, input, g);
+    if (!wallOwns && this.wall.mode !== 'none') this.leaveWall(); // dash, slam, flight took over
+    if (wallOwns) {
       // Wall-run / climb owns this step.
     } else if (this.override.active) {
       v.copy(this.override.vel);
@@ -479,7 +488,9 @@ export class Player {
       if (!hit) continue;
       const n = hit.normal1;
       if (n.y > 0.6 || n.y < -0.6) continue; // floors (and ceilings, handled below)
-      const into = v.x * n.x + v.z * n.z;
+      const nh2 = n.x * n.x + n.z * n.z;
+      if (nh2 < 1e-4) continue;
+      const into = (v.x * n.x + v.z * n.z) / nh2;
       if (into < 0) {
         v.x -= n.x * into;
         v.z -= n.z * into;

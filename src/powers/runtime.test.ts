@@ -102,6 +102,46 @@ describe('PowerRuntime', () => {
     expect(log).toEqual(['charge', 'release']);
   });
 
+  it('hold_charge with a delay: a quick tap casts at charge 0, a long hold builds charge', () => {
+    const def = PowerDefSchema.parse({
+      ...base,
+      id: 't_delay',
+      name: 'Delay',
+      order: 2,
+      input: 'hold_charge',
+      charge: { time: 1, min: 0, delay: 0.2 },
+      stages: [{ on: 'activate', feedback: fb('go') }],
+    });
+    const lib: PowerLibrary = { ...LIB, powersOf: (id) => (id === 'fire' ? [DEFS[0]!, def, DEFS[2]!, DEFS[3]!, DEFS[4]!] : []), power: (id) => (id === 't_delay' ? def : LIB.power(id)) };
+    const charges: number[] = [];
+    const loadout = new Loadout(lib, { primary: 'fire' });
+    loadout.tick(10);
+    const player = { aimFacing: 0, pos: new THREE.Vector3(), viewYaw: 0, viewPitch: 0, grounded: true, hasStatus: () => false, events: { landed: 0, apex: false } };
+    const svc = { player, aim: { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() } } as unknown as AbilityServices;
+    const rt = new PowerRuntime(loadout, svc, { onFeedback: (_f: Feedback, inst) => charges.push(inst.charge) }, () => ({ element: 'fire', color: '#ff0000' }));
+    const input = new ActionState();
+    const run = (s: number) => {
+      for (let t = 0; t < s - 1e-9; t += 1 / 60) {
+        rt.fixedUpdate(1 / 60, input);
+        loadout.tick(1 / 60);
+        input.consumeEdges();
+      }
+    };
+    input.setButton('power2', InputSource.Script, true);
+    run(0.15);
+    input.setButton('power2', InputSource.Script, false);
+    run(0.1);
+    expect(charges).toEqual([0]);
+    run(2); // cooldown
+    input.setButton('power2', InputSource.Script, true);
+    run(0.7);
+    input.setButton('power2', InputSource.Script, false);
+    run(0.1);
+    expect(charges).toHaveLength(2);
+    expect(charges[1]!).toBeGreaterThan(0.45);
+    expect(charges[1]!).toBeLessThan(0.55);
+  });
+
   it('hold_channel ticks while held and drains energy', () => {
     const { log, step, press, loadout } = setup();
     const e0 = loadout.energy;

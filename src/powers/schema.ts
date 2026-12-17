@@ -309,7 +309,14 @@ export const PowerDefSchema = z
     castTime: z.number().nonnegative().default(0),
     /** Seconds after 'activate' before another power can start. */
     recovery: z.number().nonnegative().default(0),
-    charge: z.object({ time: z.number().positive().default(1), min: z.number().min(0).max(1).default(0) }).default({ time: 1, min: 0 }),
+    charge: z
+      .object({
+        time: z.number().positive().default(1),
+        min: z.number().min(0).max(1).default(0),
+        /** Seconds held before charge starts building, so a quick tap casts at charge 0. */
+        delay: z.number().min(0).default(0),
+      })
+      .default({ time: 1, min: 0, delay: 0 }),
     channel: z
       .object({ tickInterval: z.number().positive().default(0.1), maxDuration: z.number().positive().default(4) })
       .default({ tickInterval: 0.1, maxDuration: 4 }),

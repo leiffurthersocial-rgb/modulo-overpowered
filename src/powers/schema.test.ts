@@ -49,3 +49,25 @@ describe('power library', () => {
     }
   });
 });
+
+describe('charge scaling fields', () => {
+  it('default to no scaling so existing powers are unchanged', async () => {
+    const { PowerDefSchema } = await import('./schema');
+    const def = PowerDefSchema.parse({
+      id: 'x',
+      name: 'X',
+      category: 'fire',
+      description: '',
+      order: 1,
+      input: 'tap',
+      energyCost: 1,
+      cooldown: 1,
+      presentation: { icon: 'fireball' },
+      stages: [{ on: 'activate', effects: [{ type: 'area_effect', origin: 'self', radius: 2, force: 1, damage: 5 }], feedback: { shake: 0.1 } }],
+    });
+    const fx = def.stages[0]!.effects[0]!;
+    expect(fx.type === 'area_effect' && fx.damageChargeScale).toBe(1);
+    expect(def.stages[0]!.feedback?.chargeGrow).toBe(0);
+    expect(def.charge.delay).toBe(0);
+  });
+});

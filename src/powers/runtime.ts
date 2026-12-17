@@ -27,6 +27,8 @@ export interface PowerInstance {
   color: string;
   phase: Phase;
   charge: number;
+  /** Seconds the button has been held while charging. */
+  holdTime: number;
   elapsed: number;
   /** Cast time left before 'activate'. */
   castLeft: number;
@@ -102,6 +104,7 @@ export class PowerRuntime {
       color: id.color,
       phase,
       charge: 0,
+      holdTime: 0,
       elapsed: 0,
       castLeft: 0,
       ended: false,
@@ -334,7 +337,8 @@ export class PowerRuntime {
       const down = input.isDown(action) || (h.slot === this.grabSlot() && input.isDown('grab'));
       const def = h.def;
       if (h.phase === 'charging') {
-        h.charge = Math.min(this.loadout.affordableCharge(def), h.charge + dt / def.charge.time);
+        h.holdTime += dt;
+        if (h.holdTime > def.charge.delay) h.charge = Math.min(this.loadout.affordableCharge(def), h.charge + dt / def.charge.time);
         player.aimFacing = Math.max(player.aimFacing, 0.3);
         if (!down) this.release(h);
       } else if (h.phase === 'aiming') {

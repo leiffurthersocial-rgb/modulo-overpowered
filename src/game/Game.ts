@@ -147,6 +147,7 @@ export class Game {
   private spawned: Entity[] = [];
   private lastSinceHurt = 0;
   private wallLean = 0;
+  private seenWallJumps = 0;
   private hdriLoaded = false;
   /** Sandbox toggles. */
   readonly sandbox = { infiniteEnergy: false, noCooldowns: false, slowMo: false, gravityScale: 1 };
@@ -836,7 +837,8 @@ export class Game {
       _fbAt.set(_renderPos.x - p.wall.nx * 0.4, _renderPos.y - 0.6, _renderPos.z - p.wall.nz * 0.4);
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.35);
     }
-    if (p.wallJumped) {
+    if (p.wallJumps !== this.seenWallJumps) {
+      this.seenWallJumps = p.wallJumps;
       _fbAt.set(_renderPos.x - p.wall.lastNx * 0.4, _renderPos.y - 0.3, _renderPos.z - p.wall.lastNz * 0.4);
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.8);
       this.sfx.play('swing', 0);

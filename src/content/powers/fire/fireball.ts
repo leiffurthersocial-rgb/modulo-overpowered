@@ -10,7 +10,7 @@ export default {
   input: 'hold_charge',
   energyCost: 12,
   energyCostCharged: 12,
-  charge: { time: 0.9, min: 0 },
+  charge: { time: 0.9, min: 0, delay: 0.18 },
   cooldown: 0.45,
   castTime: 0.08,
   recovery: 0.12,
