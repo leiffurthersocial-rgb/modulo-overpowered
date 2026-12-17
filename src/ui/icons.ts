@@ -59,6 +59,11 @@ const ICONS: Record<string, SVGTemplateResult> = {
   pause: svg`<path d="M11 7 V25 M21 7 V25"/>`,
   swap: svg`<path d="M6 11 H24 L19 6 M26 21 H8 L13 26"/>`,
   close: svg`<path d="M8 8 L24 24 M24 8 L8 24"/>`,
+  meteor: svg`<circle cx="21" cy="20" r="5.5"/><path d="M17 16 L5 4 M21 14.5 L13 3 M15.5 20 L4 12"/><path d="M8 29 H30"/>`,
+  storm_cell: svg`<path d="M7 13 a5 5 0 0 1 2-8 a6 6 0 0 1 11 0 a4.5 4.5 0 0 1 4 8 Z"/><path d="M11 15 L8 21 H12 L10 26 M20 15 L17 21 H21 L19 26"/><path d="M5 29 H27"/>`,
+  cryo_beam: svg`<path d="M4 16 H28"/><path d="M4 12.5 H20 M4 19.5 H20"/><path d="M26 10 V22 M21.8 12.5 L30.2 19.5 M21.8 19.5 L30.2 12.5"/>`,
+  barrage: svg`<circle cx="9" cy="16" r="2.5"/><circle cx="17" cy="10" r="2"/><circle cx="17" cy="22" r="2"/><circle cx="25" cy="16" r="2.5"/><path d="M3 16 H5 M11 10 H14 M11 22 H14 M19 16 H21"/>`,
+  graviton_grenade: svg`<circle cx="16" cy="18" r="6"/><path d="M5 18 a11 4 0 0 0 22 0" transform="rotate(-15 16 18)"/><path d="M16 4 V8 M10 6 L12 9 M22 6 L20 9"/>`,
   generic: svg`<circle cx="16" cy="16" r="9"/>`,
 };
 

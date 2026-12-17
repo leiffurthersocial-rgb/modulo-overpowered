@@ -163,7 +163,8 @@ export class GamepadDevice {
       const btn = pad.buttons[idx];
       const down = !!btn && (btn.pressed || btn.value > 0.5);
       if (down !== (this.prev[idx] ?? false)) {
-        const meta = action === 'pause' || action === 'sandbox_menu' || action === 'wheel';
+        // While a menu is open the D-pad navigates it (ui/padNav.ts), so only Start/View stay live.
+        const meta = action === 'pause' || action === 'wheel';
         if (this.enabled || meta || !down) this.state.setButton(action, InputSource.Gamepad, down);
         this.prev[idx] = down;
       }

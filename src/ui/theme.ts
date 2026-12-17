@@ -11,6 +11,7 @@ const COLORBLIND: Record<string, string> = {
   lightning: '#f0e442',
   frost: '#56b4e9',
   kinetic: '#cc79a7',
+  gravity: '#009e73',
 };
 
 let colorblind = false;

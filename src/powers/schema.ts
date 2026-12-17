@@ -89,6 +89,12 @@ export const ProjectileSchema = z.object({
   /** Visual shape (src/vfx/presetIds.ts). */
   shape: z.enum(PROJECTILE_SHAPES).default('orb'),
   color: hex.optional(),
+  /**
+   * 'hand': fired from the hand at the crosshair. 'sky': dropped from `skyHeight` above
+   * the activation's target point (aim_release powers), slightly behind it so it reads as falling in.
+   */
+  launch: z.enum(['hand', 'sky']).default('hand'),
+  skyHeight: z.number().positive().default(26),
 });
 
 export const AreaEffectSchema = z.object({

@@ -154,11 +154,21 @@ const impulse: Executor<'impulse'> = (fx, inst, svc) => {
 };
 
 const projectile: Executor<'projectile'> = (fx, inst, svc) => {
-  svc.handPosition(_o);
-  // Aim from the hand at whatever the crosshair hits.
-  _d.copy(svc.aim.point).sub(_o);
-  if (_d.lengthSq() < 4) _d.copy(svc.aim.dir);
-  _d.normalize();
+  if (fx.launch === 'sky') {
+    // Drop onto the target point from high up, offset back toward the caster.
+    originOf('target', inst, svc, _p);
+    _d.set(_p.x - svc.player.pos.x, 0, _p.z - svc.player.pos.z);
+    if (_d.lengthSq() < 1e-4) _d.set(0, 0, 1);
+    _d.normalize();
+    _o.set(_p.x - _d.x * fx.skyHeight * 0.35, _p.y + fx.skyHeight, _p.z - _d.z * fx.skyHeight * 0.35);
+    _d.copy(_p).sub(_o).normalize();
+  } else {
+    svc.handPosition(_o);
+    // Aim from the hand at whatever the crosshair hits.
+    _d.copy(svc.aim.point).sub(_o);
+    if (_d.lengthSq() < 4) _d.copy(svc.aim.dir);
+    _d.normalize();
+  }
   const spread = (fx.spreadDeg * Math.PI) / 180;
   for (let i = 0; i < fx.count; i++) {
     // Volleys fan out horizontally around the aim.

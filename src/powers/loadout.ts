@@ -33,6 +33,8 @@ export interface SavedLoadout {
   primary: string;
   secondary: string;
   secondaryPower: string;
+  /** Per category: the power ids the player put in slots 1–3 (categories can have more than 3). */
+  picks?: Record<string, string[]>;
 }
 
 /**
@@ -50,6 +52,8 @@ export class Loadout {
   swapLock = 0;
   private regenWait = 0;
   private readonly cooldowns = new Map<string, number>();
+  /** Per category: chosen slot 1–3 power ids. */
+  private readonly picks = new Map<string, string[]>();
   /** Bumped on any slot change so UI can re-render lazily. */
   version = 0;
 
@@ -62,6 +66,7 @@ export class Loadout {
     if (!first) throw new Error('power library has no categories');
     this.primary = first;
     this.energy = config.max;
+    if (saved?.picks) for (const [cat, ids] of Object.entries(saved.picks)) if (Array.isArray(ids)) this.picks.set(cat, ids.slice(0, PRIMARY_SLOTS));
     this.setPrimary(saved?.primary ?? first.id, false);
     const sec = saved?.secondaryPower ? library.power(saved.secondaryPower) : undefined;
     if (sec && sec.category !== this.primary.id) this.setSecondary(sec.id);
@@ -97,8 +102,7 @@ export class Loadout {
     const prev = this.primary;
     this.primary = cat;
     const all = this.library.powersOf(cat.id);
-    const powers = this.actives(cat.id);
-    for (let i = 0; i < PRIMARY_SLOTS; i++) this.slots[i] = powers[i] ?? null;
+    this.fillPrimary(cat.id);
     this.slots[MOVEMENT_SLOT] = all.find((p) => p.role === 'movement') ?? null;
     this.slots[BASIC_SLOT] = all.find((p) => p.role === 'basic') ?? null;
     // Slot 4 must come from another category: if it now duplicates the primary,
@@ -106,6 +110,36 @@ export class Loadout {
     const sec = this.slots[SECONDARY_SLOT];
     if (!sec || sec.category === cat.id) this.ensureSecondary(prev.id !== cat.id ? prev.id : undefined);
     if (animate && prev.id !== cat.id) this.swapLock = SWAP_TIME;
+    this.version++;
+    return true;
+  }
+
+  /** Slots 1–3: the player's picks for the category first, then its remaining powers in order. */
+  private fillPrimary(categoryId: string): void {
+    const actives = this.actives(categoryId);
+    const chosen: PowerDef[] = [];
+    for (const id of this.picks.get(categoryId) ?? []) {
+      const p = actives.find((a) => a.id === id);
+      if (p && !chosen.includes(p)) chosen.push(p);
+    }
+    for (const p of actives) if (chosen.length < PRIMARY_SLOTS && !chosen.includes(p)) chosen.push(p);
+    for (let i = 0; i < PRIMARY_SLOTS; i++) this.slots[i] = chosen[i] ?? null;
+  }
+
+  /**
+   * Puts a power of its category into slot `slot` (0–2), switching the primary category
+   * to it if needed. If the power already sits in another primary slot, the two swap.
+   */
+  equipPrimary(slot: number, powerId: string): boolean {
+    const p = this.library.power(powerId);
+    if (!p || p.role !== 'active' || slot < 0 || slot >= PRIMARY_SLOTS) return false;
+    if (p.category !== this.primary.id) this.setPrimary(p.category);
+    const ids = this.slots.slice(0, PRIMARY_SLOTS).map((s) => s?.id ?? '');
+    const from = ids.indexOf(p.id);
+    if (from >= 0) ids[from] = ids[slot] ?? '';
+    ids[slot] = p.id;
+    this.picks.set(p.category, ids.filter((id) => id !== ''));
+    this.fillPrimary(p.category);
     this.version++;
     return true;
   }
@@ -138,7 +172,9 @@ export class Loadout {
 
   toSaved(): SavedLoadout {
     const sec = this.secondary;
-    return { primary: this.primary.id, secondary: sec?.category ?? '', secondaryPower: sec?.id ?? '' };
+    const picks: Record<string, string[]> = {};
+    for (const [cat, ids] of this.picks) picks[cat] = ids.slice();
+    return { primary: this.primary.id, secondary: sec?.category ?? '', secondaryPower: sec?.id ?? '', picks };
   }
 
   slotOf(def: PowerDef): number {

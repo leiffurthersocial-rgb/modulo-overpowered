@@ -784,6 +784,17 @@ export class VfxSystem {
         this.put(this.glow, to, d.x * sp, d.y * sp, d.z * sp, rnd(0.15, 0.35), 0.05, 0.02, 3, 10, SHAPE.streak, VOLT_A, VOLT_B);
       }
       this.put(this.glow, to, 0, 0, 0, 0.16, 0.8, 0.35, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.45);
+    } else if (style === 'frost') {
+      // Straight, hard ray (no jitter) + crystals shed along it + cold mist at the contact.
+      _c.lerp(WHITE, 0.35).multiplyScalar(2.4);
+      this.beams.add(from, to, style, _c, Math.max(0.32, width * 2.4), 0.14);
+      this.beams.add(from, to, style, _c, Math.max(0.09, width * 0.7), 0.11);
+      for (let i = 0; i < 3; i++) {
+        _a.copy(from).lerp(to, Math.random());
+        this.put(this.glow, _a, rnd(-0.5, 0.5), rnd(-0.2, 0.6), rnd(-0.5, 0.5), rnd(0.3, 0.6), 0.09, 0.02, 2, -0.5, SHAPE.diamond, ICE_A, ICE_B);
+      }
+      this.put(this.smoke, to, rnd(-0.6, 0.6), rnd(0.2, 0.8), rnd(-0.6, 0.6), rnd(0.6, 1.0), 0.35, 1.1, 2, -0.3, SHAPE.soft, MIST_A, MIST_B, 0.22);
+      this.put(this.glow, to, 0, 0, 0, 0.12, 0.6, 0.3, 0, 0, SHAPE.soft, ICE_A, ICE_B, 0.4);
     } else {
       _c.multiplyScalar(2.5);
       this.beams.add(from, to, style, _c, width, 0.25);

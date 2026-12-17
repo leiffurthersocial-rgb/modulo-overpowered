@@ -9,6 +9,7 @@ import { Menus } from './ui/menus';
 import { TouchControls } from './ui/touchControls';
 import { QuickWheel } from './ui/wheel';
 import { TouchEditor } from './ui/touchEditor';
+import { PadNav } from './ui/padNav';
 import { QUALITY_TIERS, type QualityTier } from './settings/settings';
 import { InputSource } from './input/actions';
 import { setColorblind } from './ui/theme';
@@ -57,7 +58,7 @@ async function boot(): Promise<void> {
 
   const touch = new TouchControls(uiRoot, game);
   touch.setScale(game.settings.touchScale);
-  const hud = new Hud(uiRoot, game, { powers: () => menus.toggle('sandbox'), sandbox: () => menus.toggle('sandbox'), pause: () => menus.toggle('pause') });
+  const hud = new Hud(uiRoot, game, { powers: () => menus.toggle('powers'), sandbox: () => menus.toggle('sandbox'), pause: () => menus.toggle('pause') });
   hud.setScale(game.settings.hudScale);
   const arenaHud = new ArenaHud(uiRoot, game, () => undefined);
   setColorblind(game.settings.colorblind);
@@ -82,8 +83,9 @@ async function boot(): Promise<void> {
   if (isTouch) enableTouch();
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && enableTouch(), { capture: true });
 
-  const wheel = new QuickWheel(uiRoot, game, touch, () => menus.toggle('sandbox'));
+  const wheel = new QuickWheel(uiRoot, game, touch, () => menus.toggle('powers'));
   const editor = new TouchEditor(uiRoot, touch);
+  const padNav = new PadNav(() => menus.back());
   menus.touchActive = () => touch.active;
   menus.onEditTouch = () => {
     menus.show('none');
@@ -120,6 +122,7 @@ async function boot(): Promise<void> {
     }
     if (input.takePress('sandbox_menu')) menus.toggle('sandbox');
     wheel.update(dt, menus.open !== 'none');
+    padNav.update(dt, menus.open !== 'none' ? menus.element : null);
     if (editor.active && menus.open !== 'none') editor.done();
     hud.update(dt);
     arenaHud.update(dt);

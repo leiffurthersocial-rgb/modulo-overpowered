@@ -1,16 +1,15 @@
 import { html, render, nothing, type TemplateResult } from 'lit-html';
 import type { Game } from '../game/Game';
-import { CATEGORY_LIST, powersOf } from '../content/powers';
-import { categoryColor, powerUiColor } from './theme';
+import { powersScreen, type PowersScreenState } from './powersScreen';
 import { PROP_ARCHETYPES } from '../content/props';
 import { QUALITY_TIERS } from '../settings/settings';
-import { icon } from './icons';
 import { CREDITS } from './credits';
 import type { DebugOverlay, FpsCounter } from './debugOverlay';
 
-type Tab = 'powers' | 'spawn' | 'world';
+type Tab = 'spawn' | 'world';
+type Open = 'none' | 'sandbox' | 'pause' | 'powers';
 
-/** Sandbox menu (powers, spawn, world toggles) and pause menu (settings). */
+/** Powers screen, sandbox menu (spawn, world toggles) and pause menu (settings). */
 export class Menus {
   /** Opens the Power Lab (set by main). */
   onLab?: () => void;
@@ -20,8 +19,9 @@ export class Menus {
   /** Touch layout editor hooks (set by main). */
   touchActive?: () => boolean;
   onEditTouch?: () => void;
-  open: 'none' | 'sandbox' | 'pause' = 'none';
-  private tab: Tab = 'powers';
+  open: Open = 'none';
+  private tab: Tab = 'spawn';
+  private readonly powersState: PowersScreenState = { category: '', power: '' };
 
   constructor(
     parent: HTMLElement,
@@ -33,11 +33,16 @@ export class Menus {
     parent.appendChild(this.root);
   }
 
-  toggle(which: 'sandbox' | 'pause'): void {
+  toggle(which: Exclude<Open, 'none'>): void {
     this.show(this.open === which ? 'none' : which);
   }
 
-  show(which: 'none' | 'sandbox' | 'pause'): void {
+  show(which: Open): void {
+    if (which === 'powers' && this.open !== 'powers') {
+      // Open on the equipped category, with its slot-1 power selected.
+      this.powersState.category = this.game.loadout.primary.id;
+      this.powersState.power = this.game.loadout.slots[0]?.id ?? '';
+    }
     this.open = which;
     this.game.paused = which === 'pause';
     this.game.uiCapture = which !== 'none';
@@ -51,9 +56,28 @@ export class Menus {
 
   private close = (): void => this.show('none');
 
+  /** Root element of the open menu (gamepad focus navigation). */
+  get element(): HTMLElement {
+    return this.root;
+  }
+
+  /** Gamepad B / Escape-style back: the Powers screen returns to play, as do the other menus. */
+  back(): void {
+    this.show('none');
+  }
+
   draw(): void {
     if (this.open === 'none') {
       render(nothing, this.root);
+      return;
+    }
+    if (this.open === 'powers') {
+      render(
+        html`<div class="panel-wrap ps-wrap interactive" role="dialog" aria-modal="true" aria-label="Powers">
+          ${powersScreen(this.game, this.powersState, () => this.draw(), this.close)}
+        </div>`,
+        this.root,
+      );
       return;
     }
     const body = this.open === 'sandbox' ? this.sandbox() : this.pause();
@@ -74,43 +98,10 @@ export class Menus {
         <h2>Sandbox</h2>
         <button class="primary" @click=${this.close}>Resume</button>
       </div>
-      <div class="tabs">${tabBtn('powers', 'Powers')} ${tabBtn('spawn', 'Spawn')} ${tabBtn('world', 'World')}</div>
-      ${this.tab === 'powers' ? this.powersTab() : this.tab === 'spawn' ? this.spawnTab() : this.worldTab()}
-    `;
-  }
-
-  private powersTab(): TemplateResult {
-    const g = this.game;
-    const l = g.loadout;
-    return html`
-      <h3>Primary category (slots 1–3)</h3>
-      <div class="power-list">
-        ${CATEGORY_LIST.map(
-          (c) => html`<button class="power-card ${l.primary.id === c.id ? 'on' : ''}" @click=${() => (g.setCategory(c.id), this.draw())}>
-            ${icon(c.icon, categoryColor(c))}
-            <div>
-              <div>${c.name}</div>
-            </div>
-          </button>`,
-        )}
+      <div class="tabs">
+        <button @click=${() => this.show('powers')}>Powers</button> ${tabBtn('spawn', 'Spawn')} ${tabBtn('world', 'World')}
       </div>
-      <h3>Slot 4 (any power from another category)</h3>
-      <div class="power-list">
-        ${CATEGORY_LIST.filter((c) => c.id !== l.primary.id).flatMap((c) =>
-          powersOf(c.id).map(
-            (p) => html`<button
-              class="power-card ${l.secondary?.id === p.id ? 'on' : ''}"
-              @click=${() => (g.runtime.cancelAll(), l.setSecondary(p.id), g.saveLoadout(), this.draw())}
-            >
-              ${icon(p.presentation.icon, powerUiColor(p))}
-              <div>
-                <div>${p.name}</div>
-                <div class="desc">${p.description}</div>
-              </div>
-            </button>`,
-          ),
-        )}
-      </div>
+      ${this.tab === 'spawn' ? this.spawnTab() : this.worldTab()}
     `;
   }
 

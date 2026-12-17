@@ -16,7 +16,9 @@ export const SettingsSchema = z.object({
   touchScale: z.number().min(0.7).max(1.5).default(1),
   fov: z.number().min(55).max(100).default(70),
   /** Primary category + the secondary power in slot 4. */
-  loadout: z.object({ primary: z.string(), secondary: z.string(), secondaryPower: z.string() }).optional(),
+  loadout: z
+    .object({ primary: z.string(), secondary: z.string(), secondaryPower: z.string(), picks: z.record(z.string(), z.array(z.string())).optional() })
+    .optional(),
   /** Camera shake multiplier (0 = off). */
   cameraShake: z.number().min(0).max(1).default(1),
   /** Radial motion blur on dashes and big impacts. */
