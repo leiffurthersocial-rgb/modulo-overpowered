@@ -114,7 +114,8 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   { key: 'accentRed', color: '#c4482f', roughness: 0.55, metalness: 0.2 },
   { key: 'accentBlue', color: '#2f6fb3', roughness: 0.5, metalness: 0.2 },
   { key: 'paintedMetal', color: '#3d7bd9', roughness: 0.5, metalness: 0.6, textureSet: 'paintedMetal' },
-  { key: 'barrelRed', color: '#d1452f', roughness: 0.5, metalness: 0.5, textureSet: 'paintedMetal' },
+  // Barrels: flat enamel + the scan's normal micro detail (its colour blotches read as huge stains at barrel scale).
+  { key: 'barrelRed', color: '#b93a28', roughness: 0.42, metalness: 0.35, textureSet: 'paintedMetal', detailOnly: true },
   { key: 'wood', color: '#ffffff', roughness: 0.8, metalness: 0, textureSet: 'wood' },
   { key: 'carPaintBlue', color: '#2667ff', roughness: 0.35, metalness: 0.4 },
   { key: 'carPaintYellow', color: '#ffc21a', roughness: 0.35, metalness: 0.4 },
@@ -124,10 +125,11 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   { key: 'dummy', color: '#a7b0bc', roughness: 0.7, metalness: 0, grid: { lineColor: '#3b4350', cell: 0.25, major: 4 } },
   { key: 'dummyWet', color: '#5f8fc4', roughness: 0.15, metalness: 0, grid: { lineColor: '#21384f', cell: 0.25, major: 4 } },
   { key: 'dummyMetal', color: '#9aa1aa', roughness: 0.35, metalness: 0.9 },
-  { key: 'barrelExplosive', color: '#c22a1f', roughness: 0.45, metalness: 0.5, textureSet: 'paintedMetal' },
+  { key: 'barrelExplosive', color: '#a8241b', roughness: 0.38, metalness: 0.35, textureSet: 'paintedMetal', detailOnly: true },
   { key: 'hazardStripe', color: '#ffc21a', roughness: 0.5, metalness: 0.3, emissive: '#ff9d00', emissiveIntensity: 0.15 },
   { key: 'waterTank', color: '#3f7fb8', roughness: 0.4, metalness: 0.6, textureSet: 'paintedMetal' },
-  { key: 'ice', color: '#8ccdf0', roughness: 0.05, metalness: 0.15, emissive: '#2fb4f0', emissiveIntensity: 0.18 },
+  // Ice: pale cyan body, faint cold glow, bright fresnel rim so walls/spires read as glassy, not plastic.
+  { key: 'ice', color: '#a9e2ff', roughness: 0.06, metalness: 0.05, emissive: '#2a8fd0', emissiveIntensity: 0.22, rim: { color: '#bfeaff', power: 2.2, intensity: 1.6 } },
   { key: 'dummyBase', color: '#2a2d33', roughness: 0.6, metalness: 0.3 },
   // Arena enemies: dark armour shells with a glowing visor in the threat colour.
   { key: 'enemyShell', color: '#5a6270', roughness: 0.32, metalness: 0.7 },

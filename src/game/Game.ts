@@ -354,7 +354,7 @@ export class Game {
         else if (ev.type === 'expired') this.events.emit('status', { entity, text: `-${ev.status}` });
         else if (ev.type === 'transformed') this.events.emit('status', { entity, text: `${ev.from} → ${ev.to}` });
       },
-      onArc: (from, to) => this.vfx.beam(from, to, 'lightning', '#bfe6ff', 0.06),
+      onArc: (from, to) => this.vfx.beam(from, to, 'lightning', '#bfe6ff', 0.08),
       onBreak: (entity, at, debris) => {
         this.vfx.breakApart(at, debris);
         this.sfx.play(debris === 'ice' ? 'shatter' : debris === 'metal' ? 'break_metal' : 'break_wood', at.distanceTo(this.player.pos));

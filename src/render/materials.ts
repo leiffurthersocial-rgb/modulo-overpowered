@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 import {
   abs,
+  clamp,
   color,
+  dot,
   float,
   fract,
   fwidth,
@@ -9,6 +11,8 @@ import {
   min,
   mix,
   normalGeometry,
+  normalView,
+  positionViewDirection,
   pow,
   positionGeometry,
   smoothstep,
@@ -84,8 +88,13 @@ export class MaterialLibrary {
       m.emissive = new THREE.Color(def.emissive);
       m.emissiveIntensity = def.emissiveIntensity ?? 1;
     }
+    if (def.rim) {
+      const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), float(def.rim.power));
+      const base = color(def.emissive ?? '#000000').mul(def.emissiveIntensity ?? 1);
+      m.emissiveNode = base.add(color(def.rim.color).mul(fres.mul(def.rim.intensity)));
+    }
     // Textured materials start as flat color until the texture set streams in.
-    if (def.textureSet && !def.style) m.color.multiplyScalar(0.75);
+    if (def.textureSet && !def.style && !def.detailOnly) m.color.multiplyScalar(0.75);
     return m;
   }
 
@@ -132,7 +141,7 @@ export class MaterialLibrary {
       jobs.push(
         Promise.all([load(set.color, true), load(set.normal, false), load(set.orm, false)])
           .then(([map, normal, orm]) => {
-            if (def.style) {
+            if (def.style || def.detailOnly) {
               // Procedural surface: the scan only adds micro detail through its normal map.
               mat.normalMap = normal;
               mat.normalScale.set(0.6, 0.6);

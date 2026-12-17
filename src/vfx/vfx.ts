@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform, uv, float, vec3, vec4, smoothstep, length, atan, sin, abs, pow, max, select, mix, Fn, fract, floor, materialOpacity, positionGeometry, positionWorld, cameraPosition } from 'three/tsl';
+import { attribute, uniform, uv, float, vec3, vec4, smoothstep, length, atan, sin, abs, pow, max, select, mix, Fn, fract, floor, materialOpacity, positionGeometry, positionWorld, cameraPosition, normalView, positionViewDirection, dot, clamp } from 'three/tsl';
 import { GpuParticles, SHAPE, type EmitParams } from './particles';
 import type { DecalId, VfxId, BeamStyle } from './presetIds';
 import type { Zone } from '../systems/zones';
@@ -49,6 +49,14 @@ const GRAV_B = new THREE.Color(0.9, 0.15, 1.4);
 const VOID_A = new THREE.Color(0.035, 0.01, 0.06);
 const VOID_B = new THREE.Color(0.12, 0.04, 0.16);
 const WHITE = new THREE.Color(1, 1, 1);
+/** Explosion hot core (white-yellow, well above the bloom threshold). */
+const HOT_A = new THREE.Color(7, 5.6, 3.2);
+const HOT_B = new THREE.Color(4.2, 1.6, 0.3);
+/** Sooty explosion smoke (alpha-blended, reads dark against the warm paving). */
+const SOOT_A = new THREE.Color(0.075, 0.06, 0.05);
+const SOOT_B = new THREE.Color(0.23, 0.2, 0.18);
+/** Lightning sheath: saturated electric blue so the bolt doesn't read as plain white. */
+const VOLT_HALO = new THREE.Color(0.3, 0.85, 2.4);
 /** Flamethrower stream: less hot than FIRE_A so dozens of overlapping tongues stay orange. */
 const STREAM_A = new THREE.Color(1.7, 0.62, 0.12);
 const STREAM_B = new THREE.Color(0.75, 0.1, 0.015);
@@ -216,10 +224,12 @@ class BeamRenderer {
     mat.colorNode = Fn(() => {
       const vc = attribute<'vec4'>('color', 'vec4');
       const across = float(1).sub(abs(uv().y.mul(2).sub(1)));
-      const halo = pow(across, float(1.8));
+      // Additive blending multiplies by alpha, so the falloff lives in colour only:
+      // applying it to both squared the halo away and left a bare white hairline.
+      const halo = pow(across, float(1.3));
       const core = smoothstep(float(0.62), float(0.95), across);
-      const col = mix(vc.xyz.mul(halo), vec3(1, 1, 1).mul(vc.w).mul(2.2), core.mul(0.85));
-      return vec4(col, vc.w.mul(max(halo, core)));
+      const col = mix(vc.xyz.mul(halo), vec3(2.2, 2.2, 2.2), core.mul(0.85));
+      return vec4(col, vc.w);
     })();
     mat.toneMapped = false;
     mat.fog = false;
@@ -463,9 +473,10 @@ class CrystalSpikes {
 
   constructor() {
     const geo = new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0);
-    const mat = new THREE.MeshStandardNodeMaterial({ color: '#cfefff', roughness: 0.08, metalness: 0, flatShading: true, transparent: true, opacity: 0.88 });
-    mat.emissive = new THREE.Color('#3aa8d8');
-    mat.emissiveIntensity = 0.35;
+    const mat = new THREE.MeshStandardNodeMaterial({ color: '#9fe4ff', roughness: 0.1, metalness: 0, flatShading: true, transparent: true, opacity: 0.78 });
+    // Faint cold core + a bright fresnel rim on the facet edges: glassy ice, not paper cones.
+    const rim = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), float(2.5));
+    mat.emissiveNode = vec3(0.12, 0.42, 0.62).add(vec3(0.75, 1.5, 2.0).mul(rim));
     this.mesh = new THREE.InstancedMesh(geo, mat, MAX_SPIKES);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
@@ -766,17 +777,20 @@ export class VfxSystem {
   beam(from: THREE.Vector3, to: THREE.Vector3, style: BeamStyle, colorHex: string, width: number): void {
     _c.set(colorHex);
     if (style === 'lightning') {
-      _c.lerp(WHITE, 0.3).multiplyScalar(3.2);
       const len = from.distanceTo(to);
-      // Wide halo bolt + a tighter second strand; the ribbon shader adds the white core.
-      this.beams.add(from, to, style, _c, Math.max(0.24, width * 2.2), 0.4);
-      this.beams.add(from, to, style, _c, Math.max(0.1, width * 0.9), 0.26);
+      // Wide blue sheath + a tighter bright strand; the ribbon shader adds the white core.
+      // Sized to read at 20-30 m on an iPad screen (review: bolts were thin scribbles).
+      // Keep the sheath's HDR level modest: AgX bleaches very bright blues to white.
+      _c.multiplyScalar(0.2).add(VOLT_HALO);
+      this.beams.add(from, to, style, _c, Math.max(0.42, width * 2.6), 0.55);
+      _c.set(colorHex).lerp(WHITE, 0.4).multiplyScalar(1.6);
+      this.beams.add(from, to, style, _c, Math.max(0.16, width * 1.4), 0.32);
       // Forks: 2-3 short branches off the main channel, angled toward the target.
       const forks = 2 + (Math.random() < 0.5 ? 1 : 0);
       for (let f = 0; f < forks; f++) {
         _a.copy(from).lerp(to, rnd(0.25, 0.75));
         _b.copy(to).sub(from).normalize().multiplyScalar(len * rnd(0.12, 0.28)).add(this.randDir(0).multiplyScalar(len * rnd(0.1, 0.22))).add(_a);
-        this.beams.add(_a, _b, style, _c, Math.max(0.08, width * 0.8), rnd(0.12, 0.2));
+        this.beams.add(_a, _b, style, _c, Math.max(0.12, width * 1.1), rnd(0.14, 0.24));
       }
       for (let i = 0; i < 8; i++) {
         const d = this.randDir(0.3);
@@ -786,7 +800,7 @@ export class VfxSystem {
       this.put(this.glow, to, 0, 0, 0, 0.16, 0.8, 0.35, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.45);
     } else if (style === 'frost') {
       // Straight, hard ray (no jitter) + crystals shed along it + cold mist at the contact.
-      _c.lerp(WHITE, 0.35).multiplyScalar(2.4);
+      _c.lerp(WHITE, 0.35).multiplyScalar(1.3);
       this.beams.add(from, to, style, _c, Math.max(0.32, width * 2.4), 0.14);
       this.beams.add(from, to, style, _c, Math.max(0.09, width * 0.7), 0.11);
       for (let i = 0; i < 3; i++) {
@@ -796,7 +810,7 @@ export class VfxSystem {
       this.put(this.smoke, to, rnd(-0.6, 0.6), rnd(0.2, 0.8), rnd(-0.6, 0.6), rnd(0.6, 1.0), 0.35, 1.1, 2, -0.3, SHAPE.soft, MIST_A, MIST_B, 0.22);
       this.put(this.glow, to, 0, 0, 0, 0.12, 0.6, 0.3, 0, 0, SHAPE.soft, ICE_A, ICE_B, 0.4);
     } else {
-      _c.multiplyScalar(2.5);
+      _c.multiplyScalar(1.4);
       this.beams.add(from, to, style, _c, width, 0.25);
     }
   }
@@ -886,10 +900,12 @@ export class VfxSystem {
       }
       case 'lightning_strike': {
         const sky = _s.set(at.x + rnd(-4, 4), at.y + 45, at.z + rnd(-4, 4));
-        this.beam(sky, at, 'lightning', '#bfe6ff', 0.7);
+        this.beam(sky, at, 'lightning', '#9fd8ff', 0.6);
+        // Ground flash: a hot white-blue disc that blooms, then the blue afterglow.
+        this.put(this.glow, at, 0, 0.2, 0, 0.12, 1.6 * s, 2.4 * s, 0, 0, SHAPE.soft, WHITE, VOLT_A, 0.9);
         _a.copy(sky).lerp(at, 0.55);
         _p.set(at.x + rnd(-5, 5), at.y + rnd(2, 8), at.z + rnd(-5, 5));
-        this.beams.add(_a, _p, 'lightning', _c.copy(VOLT_A).multiplyScalar(0.7), 0.25, 0.2);
+        this.beams.add(_a, _p, 'lightning', _c.copy(VOLT_HALO).multiplyScalar(0.8), 0.25, 0.2);
         for (let i = 0; i < 40 + 6 * s; i++) {
           const d = this.randDir(0.5);
           const sp = rnd(8, 22);
@@ -911,7 +927,7 @@ export class VfxSystem {
         this.put(this.glow, at, 0, 0, 0, 0.12, 0.6 * s, 1 * s, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.35);
         // A forked arc jumping off the target sells "shocked" better than more glow.
         _a.set(at.x + rnd(-0.6, 0.6), at.y + rnd(0.4, 1.2), at.z + rnd(-0.6, 0.6));
-        this.beams.add(at, _a, 'lightning', _c.copy(VOLT_A).multiplyScalar(2), 0.14, 0.16);
+        this.beams.add(at, _a, 'lightning', _c.copy(VOLT_HALO), 0.14, 0.16);
         break;
       }
       case 'static_trail': {
@@ -953,8 +969,9 @@ export class VfxSystem {
         for (let i = 0; i < 16 + 2 * s; i++) {
           const th = Math.random() * Math.PI * 2;
           const sp = rnd(0.6, 1.3) * s;
-          _p.set(at.x, at.y + 0.3, at.z);
-          this.put(this.smoke, _p, Math.cos(th) * sp, 0.3, Math.sin(th) * sp, rnd(1.2, 2), 0.8, 2.6, 2.2, -0.2, SHAPE.soft, MIST_A, MIST_B, 0.4);
+          // Ground-hugging and thin: the crystals are the read, the mist only grounds them.
+          _p.set(at.x, at.y + 0.15, at.z);
+          this.put(this.smoke, _p, Math.cos(th) * sp, 0.02, Math.sin(th) * sp, rnd(1, 1.6), 0.5, 1.4, 2.2, 0, SHAPE.soft, MIST_A, MIST_B, 0.16);
         }
         // Crystals erupt from the ground in a jagged ring: the hard-edged frost read.
         _p.set(at.x, this.groundAt(at.x, at.y + 1, at.z), at.z);
@@ -1008,8 +1025,12 @@ export class VfxSystem {
         const d0 = _a.copy(dir ?? _b.set(0, 0, -1));
         for (let k = 0; k < 3; k++) {
           _p.copy(at).addScaledVector(d0, 1.5 + k * 2.2);
-          this.ring(_p, 1.4 + k * 1.3, _c.copy(FORCE_A).multiplyScalar(0.55 - k * 0.12), 0.28 + k * 0.06, d0);
+          this.ring(_p, 1.4 + k * 1.3, _c.copy(FORCE_A).multiplyScalar(1.3 - k * 0.3), 0.3 + k * 0.06, d0);
         }
+        // Bright leading front: the "air punch" read the review found too faint.
+        _p.copy(at).addScaledVector(d0, 1);
+        this.ring(_p, 1.1, _c.copy(WHITE).multiplyScalar(2.2), 0.18, d0);
+        this.put(this.glow, _p, d0.x * 10, d0.y * 10, d0.z * 10, 0.16, 1.2, 2.6, 4, 0, SHAPE.soft, FORCE_A, FORCE_B, 0.45);
         for (let i = 0; i < 26; i++) {
           const r = this.randDir(0);
           _b.copy(d0).addScaledVector(r, 0.45).normalize();
@@ -1030,7 +1051,7 @@ export class VfxSystem {
         this.gravityCrush(at, s);
         break;
       case 'impact_ripple': {
-        this.ring(at, 3.5 * s, _c.copy(FORCE_A).multiplyScalar(0.8), 0.4);
+        this.ring(at, 3.5 * s, _c.copy(FORCE_A).multiplyScalar(1.3), 0.4);
         this.ring(at, 2 * s, _c.copy(WHITE).multiplyScalar(1.5), 0.25);
         this.burst(this.smoke, at, 12 * s, 3, 1.1, 0.5, 1.8, 2.6, -0.3, SHAPE.soft, DUST_A, DUST_B, 0.55, 0.4);
         this.debris.emit(at, 8, 7, 0.2, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
@@ -1042,8 +1063,9 @@ export class VfxSystem {
   // --- gravity: inward spirals, a dark core, things lifting or slamming down
   private gravityPulse(at: THREE.Vector3, s: number): void {
     const r = 6 * s;
-    this.ring(at, r, _c.copy(GRAV_A).multiplyScalar(0.6), 0.6);
-    this.ring(at, r * 0.55, _c.copy(GRAV_B), 0.45);
+    this.ring(at, r, _c.copy(GRAV_A).multiplyScalar(1.2), 0.6);
+    this.ring(at, r * 0.55, _c.copy(GRAV_B).multiplyScalar(1.6), 0.45);
+    this.gravityCore(_s.set(at.x, at.y + 1, at.z), 0.5 * Math.max(0.6, s), 0.5);
     const n = Math.round(44 * s * this.density + 8);
     for (let i = 0; i < n; i++) {
       const th = Math.random() * Math.PI * 2;
@@ -1053,6 +1075,24 @@ export class VfxSystem {
     }
     this.burst(this.smoke, at, 10 * s, 2, 1.2, 0.6, 2, 2, -0.6, SHAPE.soft, DUST_A, DUST_B, 0.4, 0.6);
     this.put(this.glow, at, 0, 0.5, 0, 0.3, 2.5 * s, 4 * s, 0, 0, SHAPE.soft, GRAV_B, GRAV_B, 0.5);
+  }
+
+  /**
+   * Gravity's signature shape: a black core that swallows light, ringed by magenta
+   * streaks orbiting and falling into it. Reads at a glance even without colour.
+   */
+  private gravityCore(at: THREE.Vector3, r: number, life: number): void {
+    this.put(this.smoke, at, 0, 0, 0, life, r * 2.4, r * 1.2, 0, 0, SHAPE.soft, VOID_A, VOID_A, 0.95);
+    this.put(this.glow, at, 0, 0, 0, life * 0.8, r * 3.4, r * 2, 0, 0, SHAPE.soft, GRAV_B, GRAV_B, 0.45);
+    const n = Math.round(26 * this.density + 6);
+    for (let i = 0; i < n; i++) {
+      const d = this.randDir(0);
+      // Start on a shell, move tangentially + inward: orbiting streaks that spiral in.
+      _p.copy(at).addScaledVector(d, r * rnd(1.6, 2.4));
+      _a.set(-d.z, rnd(-0.3, 0.3), d.x).normalize();
+      const sp = rnd(5, 9) * r;
+      this.put(this.glow, _p, _a.x * sp - d.x * sp, _a.y * sp - d.y * sp, _a.z * sp - d.z * sp, rnd(0.22, 0.4), 0.08, 0.03, 0.5, 0, SHAPE.streak, GRAV_A, GRAV_B);
+    }
   }
 
   private implosion(at: THREE.Vector3, s: number): void {
@@ -1068,9 +1108,9 @@ export class VfxSystem {
       this.put(this.glow, at, d.x * sp, d.y * sp, d.z * sp, rnd(0.25, 0.55), 0.09, 0.02, 2.4, 6, SHAPE.streak, GRAV_A, GRAV_B);
     }
     this.put(this.glow, at, 0, 0, 0, 0.18, 1, 6 * s, 0, 0, SHAPE.soft, GRAV_A, GRAV_B, 0.8);
-    this.put(this.smoke, at, 0, 0, 0, 0.35, 2.2 * s, 0.4, 0, 0, SHAPE.soft, VOID_A, VOID_B, 0.9);
+    this.gravityCore(at, 0.9 * s, 0.6);
     this.burst(this.smoke, at, 12 * s, 6, 1.2, 0.8, 3, 2.4, -0.4, SHAPE.soft, DUST_A, DUST_B, 0.45, 0.3);
-    this.ring(at, 7 * s, _c.copy(GRAV_A).multiplyScalar(0.8), 0.45);
+    this.ring(at, 7 * s, _c.copy(GRAV_A).multiplyScalar(1.3), 0.45);
     this.ring(at, 4 * s, _c.copy(WHITE).multiplyScalar(1.4), 0.3);
     this.debris.emit(at, 12, 9, 0.22, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
   }
@@ -1093,15 +1133,28 @@ export class VfxSystem {
     this.debris.emit(at, 16, 8, 0.24, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
   }
 
+  /**
+   * Explosion: white-hot core -> orange flame tongues -> dark rising soot, plus embers.
+   * Flame count grows with sqrt(scale) (sizes still scale linearly) so big blasts like
+   * Meteor stay a fireball with smoke instead of a screen-wide orange haze.
+   */
   private fireBurst(at: THREE.Vector3, s: number): void {
-    for (let i = 0; i < 30 * s; i++) {
+    const k = Math.sqrt(s);
+    for (let i = 0; i < 6 * k; i++) {
+      const d = this.randDir(0.2);
+      const sp = rnd(1, 3) * s;
+      this.put(this.glow, at, d.x * sp, d.y * sp + 0.5, d.z * sp, rnd(0.14, 0.22), rnd(0.5, 0.8) * s, rnd(0.9, 1.3) * s, 4, 0, SHAPE.soft, HOT_A, HOT_B, 0.85);
+    }
+    for (let i = 0; i < 22 * k; i++) {
       const d = this.randDir(0.25);
       const sp = rnd(3, 9) * s;
-      this.put(this.glow, at, d.x * sp, d.y * sp + 1, d.z * sp, rnd(0.45, 0.8), rnd(0.5, 0.9) * s, rnd(1.3, 2.1) * s, 3.2, -6, SHAPE.flame, FIRE_A, FIRE_B, 0.6);
+      this.put(this.glow, at, d.x * sp, d.y * sp + 1, d.z * sp, rnd(0.35, 0.65), rnd(0.45, 0.8) * s, rnd(1.1, 1.8) * s, 3.2, -6, SHAPE.flame, FIRE_A, FIRE_B, 0.5);
     }
-    this.embers(at, 22 * s, 12 * s);
-    this.burst(this.smoke, at, 9 * s, 2.2, 2.2, 0.9 * s, 3.2 * s, 1.6, -1.6, SHAPE.soft, SMOKE_A, SMOKE_B, 0.55, 0.5);
-    this.put(this.glow, at, 0, 0, 0, 0.12, 2.6 * s, 3.6 * s, 0, 0, SHAPE.soft, FIRE_A, FIRE_B, 0.9);
+    this.embers(at, 40 * k, 12 * s);
+    // Soot rises out of the fire and outlives it: the dark read the flat cloud lacked.
+    this.burst(this.smoke, at, 14 * k, 2.4 * s, 2.6, 0.8 * s, 3.4 * s, 1.6, -2.2, SHAPE.soft, SOOT_A, SOOT_B, 0.62, 0.7);
+    this.burst(this.smoke, at, 6 * k, 3 * s, 1.4, 0.6 * s, 2.2 * s, 2.4, -0.4, SHAPE.soft, DUST_A, DUST_B, 0.4, 0.1);
+    this.put(this.glow, at, 0, 0, 0, 0.1, 2 * s, 2.8 * s, 0, 0, SHAPE.soft, HOT_B, FIRE_B, 0.55);
     this.ring(at, 3.2 * s, _c.copy(FIRE_A).multiplyScalar(0.6), 0.3);
   }
 
@@ -1407,7 +1460,7 @@ export class VfxSystem {
           const d = this.randDir(0);
           _a.set(body.x + d.x * 0.28, body.y + rnd(-0.5, 0.6), body.z + d.z * 0.28);
           _b.copy(_a).addScaledVector(this.randDir(0), rnd(0.35, 0.65));
-          this.beams.add(_a, _b, 'lightning', VOLT_A, 0.12, 0.16);
+          this.beams.add(_a, _b, 'lightning', VOLT_HALO, 0.12, 0.16);
         }
         // Charged hands: a soft blue glow that flickers.
         for (let i = this.emitCount(10 * k, dt); i > 0; i--) {
