@@ -53,7 +53,7 @@ export default {
         hitStop: 0.08,
         blur: 0.35,
         vfx: { id: 'implosion', at: 'target', scale: 1.2 },
-        decal: { id: 'crack', at: 'target', radius: 3.5 },
+        decal: { id: 'dent', at: 'target', radius: 3.5 },
         light: { at: 'target', intensity: 120, radius: 18, duration: 0.4 },
         flash: 0.25,
         sfx: 'implosion',

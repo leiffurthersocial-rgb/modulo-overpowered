@@ -1,12 +1,14 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform, uv, float, vec3, vec4, smoothstep, length, atan, sin, abs, pow, max, select, mix, Fn, fract, floor } from 'three/tsl';
+import { attribute, uniform, uv, float, vec3, vec4, smoothstep, length, atan, sin, abs, pow, max, select, mix, Fn, fract, floor, materialOpacity, positionGeometry, positionWorld, cameraPosition } from 'three/tsl';
 import { GpuParticles, SHAPE, type EmitParams } from './particles';
 import type { DecalId, VfxId, BeamStyle } from './presetIds';
 import type { Zone } from '../systems/zones';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
 const _p = new THREE.Vector3();
+const fractN = (x: number): number => x - Math.floor(x);
 const _s = new THREE.Vector3();
 const _c = new THREE.Color();
 const _dir = new THREE.Vector3();
@@ -15,6 +17,7 @@ const _b = new THREE.Vector3();
 const _n = new THREE.Vector3();
 const Z = new THREE.Vector3(0, 0, 1);
 const Y = new THREE.Vector3(0, 1, 0);
+const _cen = new THREE.Vector3();
 
 /** Shared emit record (filled per particle, never retained). */
 const E: EmitParams = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size0: 1, size1: 1, drag: 0, gravity: 0, shape: 0, a: new THREE.Color(), b: new THREE.Color(), alpha: 1 };
@@ -174,7 +177,7 @@ interface Beam {
 }
 
 const BEAM_SEGMENTS = 14;
-const MAX_BEAMS = 24;
+const MAX_BEAMS = 40;
 
 /**
  * Camera-facing ribbons for beams, chains and lightning bolts. Lightning is
@@ -205,7 +208,19 @@ class BeamRenderer {
     this.geo.setIndex(idx);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.posArr, 3).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute('color', new THREE.BufferAttribute(this.colArr, 4).setUsage(THREE.DynamicDrawUsage));
-    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors: true });
+    // Across-ribbon coordinate (0 / 1 on the two edges) for a hot core and a soft halo.
+    const uvs = new Float32Array(verts * 2);
+    for (let v = 0; v < verts; v++) uvs[v * 2 + 1] = v % 2;
+    this.geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    mat.colorNode = Fn(() => {
+      const vc = attribute<'vec4'>('color', 'vec4');
+      const across = float(1).sub(abs(uv().y.mul(2).sub(1)));
+      const halo = pow(across, float(1.8));
+      const core = smoothstep(float(0.62), float(0.95), across);
+      const col = mix(vc.xyz.mul(halo), vec3(1, 1, 1).mul(vc.w).mul(2.2), core.mul(0.85));
+      return vec4(col, vc.w.mul(max(halo, core)));
+    })();
     mat.toneMapped = false;
     mat.fog = false;
     this.mesh = new THREE.Mesh(this.geo, mat);
@@ -303,7 +318,7 @@ class BeamRenderer {
   }
 }
 
-const DECAL_TYPES: Record<DecalId, number> = { scorch: 0, frost: 1, char: 2, crack: 3 };
+const DECAL_TYPES: Record<DecalId, number> = { scorch: 0, frost: 1, char: 2, crack: 3, dent: 4 };
 const MAX_DECALS = 32;
 
 /** Fading ground decals (scorch, frost, char, crack), drawn procedurally in one instanced mesh. */
@@ -330,8 +345,6 @@ class DecalRenderer {
       // Irregular radius: decals never read as perfect circles.
       const edge = float(0.78).add(sin(ang.mul(5).add(seed)).mul(0.08)).add(sin(ang.mul(11).add(seed.mul(2.3))).mul(0.05));
       const blob = smoothstep(edge, edge.mul(0.45), r);
-      const spikes = pow(abs(sin(ang.mul(6).add(seed))), float(34)).add(pow(abs(sin(ang.mul(9).add(seed.mul(1.7)))), float(48)));
-      const cracks = smoothstep(float(0.55), float(0.95), spikes).mul(smoothstep(float(1), float(0.15), r));
       // Frost: thin hairline crystals of varied length, not a starburst.
       const sector = floor(ang.mul(14 / 6.2832).add(seed));
       const rayLen = fract(sin(sector.mul(12.9898)).mul(43758.5)).mul(0.5).add(0.35);
@@ -339,14 +352,41 @@ class DecalRenderer {
       const crystal = smoothstep(float(0.5), float(0.95), thin).mul(smoothstep(rayLen, rayLen.mul(0.4), r)).mul(0.7);
       const grain = fract(sin(c.x.mul(91.7).add(c.y.mul(47.3))).mul(43758.5));
       const scorchA = blob.mul(0.85).mul(float(0.85).add(grain.mul(0.15)));
-      const frostA = max(blob.mul(0.3), crystal.mul(0.55));
-      const charA = max(blob.mul(0.6), cracks.mul(0.9));
-      const crackA = max(blob.mul(0.16), cracks.mul(0.6));
-      const alpha = select(type.lessThan(0.5), scorchA, select(type.lessThan(1.5), frostA, select(type.lessThan(2.5), charA, crackA)));
+      const frostA = max(blob.mul(0.42), crystal.mul(0.75));
+      // Impact cracks: ~9 uneven, wandering fissures of random length that taper outward,
+      // over a faint dust disc. Warm grey rather than black so they sit in sunlit paving.
+      // Zigzag with a constant sideways amplitude (angle offset / r): straight-ish jagged
+      // polylines, never smooth S-curves.
+      const zig = abs(fract(r.mul(5.5).add(seed.mul(0.37))).sub(0.5)).sub(0.25);
+      const angW = ang.add(zig.mul(0.07).div(max(r, float(0.15))));
+      const secF = angW.mul(9 / 6.2832).add(seed);
+      const sec = floor(secF);
+      const hA = fract(sin(sec.mul(12.9898)).mul(43758.5));
+      const hL = fract(sin(sec.mul(78.233)).mul(12345.6));
+      const fLen = hL.mul(0.55).add(0.4);
+      const fDist = abs(fract(secF).sub(hA.mul(0.5).add(0.25))).mul(6.2832 / 9).mul(r);
+      const fW = mix(float(0.032), float(0.005), r.div(fLen).clamp(0, 1));
+      const fissure = smoothstep(fW, fW.mul(0.3), fDist).mul(smoothstep(fLen, fLen.mul(0.75), r)).mul(smoothstep(float(0.04), float(0.12), r));
+      const crackA = max(blob.mul(0.2), fissure.mul(0.62));
+      const charA = max(blob.mul(0.5), fissure.mul(0.45));
+      // Gravity dent: a soft dark bowl with a lighter compressed rim.
+      const rim = smoothstep(float(0.12), float(0), abs(r.sub(edge.mul(0.8))));
+      const dentA = max(blob.mul(0.32), rim.mul(0.3));
+      const alpha = select(
+        type.lessThan(0.5),
+        scorchA,
+        select(type.lessThan(1.5), frostA, select(type.lessThan(2.5), charA, select(type.lessThan(3.5), crackA, dentA))),
+      );
+      const crackCol = mix(vec3(0.5, 0.46, 0.41), vec3(0.3, 0.27, 0.24), fissure);
+      const dentCol = mix(vec3(0.1, 0.08, 0.13), vec3(0.55, 0.5, 0.6), rim);
       const col = select(
         type.lessThan(0.5),
         vec3(0.03, 0.025, 0.02),
-        select(type.lessThan(1.5), mix(vec3(0.7, 0.86, 0.95), vec3(0.95, 1.0, 1.05), crystal), select(type.lessThan(2.5), vec3(0.04, 0.04, 0.05), vec3(0.08, 0.075, 0.07))),
+        select(
+          type.lessThan(1.5),
+          mix(vec3(0.35, 0.7, 0.9), vec3(0.85, 0.97, 1.05), crystal),
+          select(type.lessThan(2.5), vec3(0.04, 0.04, 0.05), select(type.lessThan(3.5), crackCol, dentCol)),
+        ),
       );
       return vec4(col, alpha.mul(I.y));
     })();
@@ -404,6 +444,115 @@ class DecalRenderer {
   }
 }
 
+const MAX_SPIKES = 96;
+
+/**
+ * Faceted ice crystals that erupt from the ground (Frost Nova, Ice Wall) and sink
+ * back: lit, flat-shaded instanced cones, so frost reads as hard-edged geometry
+ * rather than another particle haze. One draw call.
+ */
+class CrystalSpikes {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly pos = new Float32Array(MAX_SPIKES * 3);
+  private readonly rot = new Float32Array(MAX_SPIKES * 4);
+  private readonly size = new Float32Array(MAX_SPIKES * 2);
+  private readonly t = new Float32Array(MAX_SPIKES).fill(1);
+  private readonly life = new Float32Array(MAX_SPIKES).fill(1);
+  private cursor = 0;
+  private active = 0;
+
+  constructor() {
+    const geo = new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0);
+    const mat = new THREE.MeshStandardNodeMaterial({ color: '#cfefff', roughness: 0.08, metalness: 0, flatShading: true, transparent: true, opacity: 0.88 });
+    mat.emissive = new THREE.Color('#3aa8d8');
+    mat.emissiveIntensity = 0.35;
+    this.mesh = new THREE.InstancedMesh(geo, mat, MAX_SPIKES);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = false;
+    this.mesh.name = 'vfx:crystals';
+    for (let i = 0; i < MAX_SPIKES; i++) this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
+    this.mesh.visible = false;
+  }
+
+  /** One crystal: base at `at`, leaning outward along (dx, dz) by `lean` radians. */
+  add(at: THREE.Vector3, dx: number, dz: number, lean: number, radius: number, height: number, life: number): void {
+    const i = this.cursor;
+    this.cursor = (this.cursor + 1) % MAX_SPIKES;
+    this.pos[i * 3] = at.x;
+    this.pos[i * 3 + 1] = at.y - 0.05;
+    this.pos[i * 3 + 2] = at.z;
+    // Tilt about the horizontal axis perpendicular to the lean direction, plus a random spin.
+    _a.set(dz, 0, -dx).normalize();
+    _q.setFromAxisAngle(_a, lean);
+    _q2.setFromAxisAngle(Y, Math.random() * Math.PI * 2);
+    _q.multiply(_q2);
+    this.rot[i * 4] = _q.x;
+    this.rot[i * 4 + 1] = _q.y;
+    this.rot[i * 4 + 2] = _q.z;
+    this.rot[i * 4 + 3] = _q.w;
+    this.size[i * 2] = radius;
+    this.size[i * 2 + 1] = height;
+    this.t[i] = 0;
+    this.life[i] = life;
+    this.active = MAX_SPIKES;
+    this.mesh.visible = true;
+  }
+
+  /** A jagged ring of crystals between rMin and rMax, tallest near the middle of the band. */
+  ring(centerIn: THREE.Vector3, rMin: number, rMax: number, count: number, hMin: number, hMax: number, life = 1.6): void {
+    const center = _cen.copy(centerIn);
+    for (let k = 0; k < count; k++) {
+      const th = (k / count) * Math.PI * 2 + rnd(-0.15, 0.15);
+      const r = rnd(rMin, rMax);
+      const dx = Math.cos(th);
+      const dz = Math.sin(th);
+      _p.set(center.x + dx * r, center.y, center.z + dz * r);
+      const mid = 1 - Math.abs((r - rMin) / Math.max(0.01, rMax - rMin) - 0.5) * 1.2;
+      const h = rnd(hMin, hMax) * (0.6 + 0.4 * mid);
+      this.add(_p, dx, dz, rnd(0.25, 0.6), h * rnd(0.16, 0.24), h, life * rnd(0.85, 1.15));
+      // A smaller shard leaning the other way beside most crystals.
+      if (Math.random() < 0.6) this.add(_p, -dz, dx, rnd(0.4, 0.8), h * 0.12, h * 0.55, life * rnd(0.8, 1));
+    }
+  }
+
+  update(dt: number): void {
+    if (this.active === 0) return;
+    let any = false;
+    for (let i = 0; i < MAX_SPIKES; i++) {
+      if (this.t[i]! >= this.life[i]!) continue;
+      this.t[i]! += dt;
+      const t = this.t[i]!;
+      const life = this.life[i]!;
+      if (t >= life) {
+        this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
+        continue;
+      }
+      any = true;
+      // Snap up (0.1 s, slight overshoot), hold, then sink into the ground over the last 30%.
+      const grow = t < 0.1 ? (t / 0.1) * 1.08 : t < 0.16 ? 1.08 - ((t - 0.1) / 0.06) * 0.08 : 1;
+      const sink = t > life * 0.7 ? (t - life * 0.7) / (life * 0.3) : 0;
+      const h = this.size[i * 2 + 1]! * grow;
+      const rad = this.size[i * 2]! * Math.min(1, grow * 1.3);
+      _q.set(this.rot[i * 4]!, this.rot[i * 4 + 1]!, this.rot[i * 4 + 2]!, this.rot[i * 4 + 3]!);
+      _p.set(this.pos[i * 3]!, this.pos[i * 3 + 1]! - sink * h, this.pos[i * 3 + 2]!);
+      this.mesh.setMatrixAt(i, _m.compose(_p, _q, _s.set(rad, h, rad)));
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (!any) this.active = 0;
+    this.mesh.visible = any;
+  }
+
+  clear(): void {
+    this.t.fill(1);
+    this.life.fill(1);
+    for (let i = 0; i < MAX_SPIKES; i++) this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.visible = false;
+    this.active = 0;
+  }
+}
+
 interface Ring {
   mesh: THREE.Mesh;
   mat: THREE.MeshBasicNodeMaterial;
@@ -432,6 +581,7 @@ export class VfxSystem {
   readonly debris: DebrisPool;
   private readonly beams: BeamRenderer;
   private readonly decals: DecalRenderer;
+  private readonly spikes: CrystalSpikes;
   private readonly rings: Ring[] = [];
   private readonly lights: FlashLight[] = [];
   private lightBudget = 1;
@@ -458,11 +608,18 @@ export class VfxSystem {
     this.debris = new DebrisPool(240);
     this.beams = new BeamRenderer();
     this.decals = new DecalRenderer();
-    scene.add(this.glow.mesh, this.smoke.mesh, this.debris.mesh, this.beams.mesh, this.decals.mesh);
+    this.spikes = new CrystalSpikes();
+    scene.add(this.glow.mesh, this.smoke.mesh, this.debris.mesh, this.beams.mesh, this.decals.mesh, this.spikes.mesh);
 
     const ringGeo = new THREE.RingGeometry(0.82, 1, 72).rotateX(-Math.PI / 2);
+    // Soft-edged band: bright leading edge, feathered trailing edge (no hard white stripe edge-on).
+    const ringR = length(positionGeometry.xz);
+    const ringProfile = smoothstep(float(0.82), float(0.96), ringR).mul(smoothstep(float(1), float(0.975), ringR));
     for (let i = 0; i < 8; i++) {
       const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      // Fade where the ring sweeps past the lens, so it never becomes a hard band on screen.
+      const nearFade = smoothstep(float(2), float(9), length(positionWorld.sub(cameraPosition)));
+      mat.opacityNode = materialOpacity.mul(ringProfile).mul(nearFade);
       mat.toneMapped = false;
       const mesh = new THREE.Mesh(ringGeo, mat);
       mesh.visible = false;
@@ -609,19 +766,24 @@ export class VfxSystem {
   beam(from: THREE.Vector3, to: THREE.Vector3, style: BeamStyle, colorHex: string, width: number): void {
     _c.set(colorHex);
     if (style === 'lightning') {
-      _c.lerp(WHITE, 0.45).multiplyScalar(4);
-      this.beams.add(from, to, style, _c, Math.max(0.1, width), 0.34);
-      // A thinner, brighter core plus a branch for the jagged read.
-      this.beams.add(from, to, style, _c, Math.max(0.05, width * 0.45), 0.24);
-      _a.copy(from).lerp(to, rnd(0.35, 0.65));
-      _b.copy(_a).add(this.randDir(0).multiplyScalar(from.distanceTo(to) * 0.25));
-      this.beams.add(_a, _b, style, _c, width * 0.4, 0.12);
+      _c.lerp(WHITE, 0.3).multiplyScalar(3.2);
+      const len = from.distanceTo(to);
+      // Wide halo bolt + a tighter second strand; the ribbon shader adds the white core.
+      this.beams.add(from, to, style, _c, Math.max(0.24, width * 2.2), 0.4);
+      this.beams.add(from, to, style, _c, Math.max(0.1, width * 0.9), 0.26);
+      // Forks: 2-3 short branches off the main channel, angled toward the target.
+      const forks = 2 + (Math.random() < 0.5 ? 1 : 0);
+      for (let f = 0; f < forks; f++) {
+        _a.copy(from).lerp(to, rnd(0.25, 0.75));
+        _b.copy(to).sub(from).normalize().multiplyScalar(len * rnd(0.12, 0.28)).add(this.randDir(0).multiplyScalar(len * rnd(0.1, 0.22))).add(_a);
+        this.beams.add(_a, _b, style, _c, Math.max(0.08, width * 0.8), rnd(0.12, 0.2));
+      }
       for (let i = 0; i < 8; i++) {
         const d = this.randDir(0.3);
         const sp = rnd(4, 12);
         this.put(this.glow, to, d.x * sp, d.y * sp, d.z * sp, rnd(0.15, 0.35), 0.05, 0.02, 3, 10, SHAPE.streak, VOLT_A, VOLT_B);
       }
-      this.put(this.glow, to, 0, 0, 0, 0.18, 1.6, 0.6, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.7);
+      this.put(this.glow, to, 0, 0, 0, 0.16, 0.8, 0.35, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.45);
     } else {
       _c.multiplyScalar(2.5);
       this.beams.add(from, to, style, _c, width, 0.25);
@@ -653,7 +815,7 @@ export class VfxSystem {
         this.chargeT = 0;
         break;
       case 'dash_burst': {
-        _c.multiplyScalar(3);
+        _c.multiplyScalar(1.8);
         const back = dir ?? _b.set(0, 0, 1);
         for (let i = 0; i < 30; i++) {
           _p.set(at.x + rnd(-0.4, 0.4), at.y + 0.9 + rnd(-0.6, 0.6), at.z + rnd(-0.4, 0.4));
@@ -734,7 +896,11 @@ export class VfxSystem {
           const sp = rnd(8, 20);
           this.put(this.glow, at, d.x * sp, d.y * sp, d.z * sp, rnd(0.18, 0.4), 0.07, 0.02, 2.5, 14, SHAPE.streak, VOLT_A, VOLT_B);
         }
-        this.put(this.glow, at, 0, 0, 0, 0.16, 1.4 * s, 2.2 * s, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.6);
+        // Small, short flash: several contacts in one dash must not add up to a white-out.
+        this.put(this.glow, at, 0, 0, 0, 0.12, 0.6 * s, 1 * s, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.35);
+        // A forked arc jumping off the target sells "shocked" better than more glow.
+        _a.set(at.x + rnd(-0.6, 0.6), at.y + rnd(0.4, 1.2), at.z + rnd(-0.6, 0.6));
+        this.beams.add(at, _a, 'lightning', _c.copy(VOLT_A).multiplyScalar(2), 0.14, 0.16);
         break;
       }
       case 'static_trail': {
@@ -765,21 +931,25 @@ export class VfxSystem {
         break;
       }
       case 'frost_nova': {
-        const n = Math.round(64 * s);
+        // `s` is the nova radius in metres.
+        const n = Math.round((40 + 4 * s) * this.density);
         for (let i = 0; i < n; i++) {
           const th = (i / n) * Math.PI * 2 + rnd(-0.05, 0.05);
-          const sp = rnd(10, 17) * s;
+          const sp = rnd(1.5, 2.6) * s;
           _p.set(at.x + Math.cos(th) * 0.8, at.y + rnd(0.1, 0.6), at.z + Math.sin(th) * 0.8);
-          this.put(this.glow, _p, Math.cos(th) * sp, rnd(0, 2.5), Math.sin(th) * sp, rnd(0.45, 0.7), rnd(0.22, 0.42), 0.06, 2.4, 3, SHAPE.diamond, ICE_A, ICE_B);
+          this.put(this.glow, _p, Math.cos(th) * sp, rnd(0, 2.5), Math.sin(th) * sp, rnd(0.4, 0.6), rnd(0.18, 0.32), 0.05, 2.4, 3, SHAPE.diamond, ICE_A, ICE_B);
         }
-        for (let i = 0; i < 28 * s; i++) {
+        for (let i = 0; i < 16 + 2 * s; i++) {
           const th = Math.random() * Math.PI * 2;
-          const sp = rnd(4, 9) * s;
+          const sp = rnd(0.6, 1.3) * s;
           _p.set(at.x, at.y + 0.3, at.z);
-          this.put(this.smoke, _p, Math.cos(th) * sp, 0.3, Math.sin(th) * sp, rnd(1.2, 2), 0.8, 2.6, 2.2, -0.2, SHAPE.soft, MIST_A, MIST_B, 0.45);
+          this.put(this.smoke, _p, Math.cos(th) * sp, 0.3, Math.sin(th) * sp, rnd(1.2, 2), 0.8, 2.6, 2.2, -0.2, SHAPE.soft, MIST_A, MIST_B, 0.4);
         }
-        this.ring(at, 7 * s, _c.copy(ICE_A).multiplyScalar(0.7), 0.5);
-        this.ring(at, 4.5 * s, _c.copy(ICE_B), 0.35);
+        // Crystals erupt from the ground in a jagged ring: the hard-edged frost read.
+        _p.set(at.x, this.groundAt(at.x, at.y + 1, at.z), at.z);
+        this.spikes.ring(_p, s * 0.35, s * 0.95, Math.round(14 + 3 * s), 0.5, 1.4);
+        this.ring(at, s, _c.copy(ICE_A).multiplyScalar(0.7), 0.5);
+        this.ring(at, s * 0.65, _c.copy(ICE_B), 0.35);
         break;
       }
       case 'shatter': {
@@ -799,6 +969,9 @@ export class VfxSystem {
         }
         this.burst(this.smoke, at, 12, 3, 1.6, 0.8, 2.8, 2, -0.3, SHAPE.soft, MIST_A, MIST_B, 0.5, 0.2);
         this.debris.emit(at, 8, 6, 0.2, DEBRIS_COLORS.concrete, at.y);
+        // Crystals cluster around the wall's base and linger a little longer than the burst.
+        _p.set(at.x, this.groundAt(at.x, at.y + 1, at.z), at.z);
+        this.spikes.ring(_p, 0.6, 3, 12, 0.5, 1.3, 3);
         break;
       }
       // --- kinetic: ripples, dust, debris
@@ -999,15 +1172,32 @@ export class VfxSystem {
     const life = 1 - z.elapsed / fx.duration;
     switch (fx.style) {
       case 'fire_ground': {
-        // Many small licking flames rather than a carpet of large blobs.
-        const n = Math.round(z.radius * z.radius * dt * 6 * this.density * Math.min(1, life * 3));
+        // Burning ground: a handful of stable fire patches (hash-placed from the zone's
+        // centre) that each build a proper flame column with smoke, instead of a random
+        // carpet of identical tongues.
+        const seed = z.center.x * 12.9898 + z.center.z * 78.233;
+        const patches = Math.min(14, 3 + Math.round(z.radius * z.radius * 0.35));
+        const n = Math.round(z.radius * z.radius * dt * 7 * this.density * Math.min(1, life * 3));
         for (let i = 0; i < n; i++) {
-          const th = Math.random() * Math.PI * 2;
-          const r = Math.sqrt(Math.random()) * z.radius;
-          _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.1, z.center.z + Math.sin(th) * r);
-          this.put(this.glow, _p, rnd(-0.2, 0.2), rnd(1.2, 2.4), rnd(-0.2, 0.2), rnd(0.35, 0.6), rnd(0.22, 0.36), rnd(0.45, 0.7), 1.5, -3, SHAPE.flame, FIRE_A, FIRE_B, 0.8);
-          if (Math.random() < 0.06 * this.density) this.put(this.smoke, _p, 0, rnd(1, 2), 0, rnd(1.2, 1.8), 0.4, 1.6, 1, -1, SHAPE.soft, SMOKE_A, SMOKE_B, 0.25);
-          if (Math.random() < 0.12) this.put(this.glow, _p, rnd(-1, 1), rnd(2, 5), rnd(-1, 1), rnd(0.7, 1.3), 0.04, 0.02, 1, 3, SHAPE.streak, EMBER_A, EMBER_B);
+          const k = Math.floor(Math.random() * patches);
+          const h1 = fractN(Math.sin(seed + k * 3.17) * 43758.5);
+          const h2 = fractN(Math.sin(seed + k * 7.91) * 24634.6);
+          const size = 0.6 + fractN(h1 * 7.3) * 0.9;
+          const th = h1 * Math.PI * 2;
+          const r = Math.sqrt(h2) * z.radius * 0.92;
+          const jr = Math.sqrt(Math.random()) * 0.35 * size;
+          const ja = Math.random() * Math.PI * 2;
+          _p.set(z.center.x + Math.cos(th) * r + Math.cos(ja) * jr, z.center.y + 0.05, z.center.z + Math.sin(th) * r + Math.sin(ja) * jr);
+          const core = 1 - jr / (0.35 * size + 1e-3);
+          // Tongues taper as they rise; deep orange-red so overlaps on bright paving stay
+          // saturated instead of adding up to a pale peach.
+          const sz = (0.16 + 0.26 * core) * size;
+          this.put(this.glow, _p, rnd(-0.2, 0.2), rnd(1.8, 3.2) * (0.7 + core * 0.5), rnd(-0.2, 0.2), rnd(0.35, 0.6), sz, sz * rnd(0.45, 0.8), 1.5, -3.5, SHAPE.flame, STREAM_A, STREAM_B, 0.7);
+          if (Math.random() < 0.09 * this.density) {
+            _a.set(_p.x, _p.y + 1.2 * size, _p.z);
+            this.put(this.smoke, _a, rnd(-0.2, 0.2), rnd(1, 1.8), rnd(-0.2, 0.2), rnd(1.4, 2.2), 0.5 * size, 1.9 * size, 1, -0.8, SHAPE.soft, SMOKE_A, SMOKE_B, 0.32);
+          }
+          if (Math.random() < 0.1) this.put(this.glow, _p, rnd(-1, 1), rnd(2, 5), rnd(-1, 1), rnd(0.7, 1.3), 0.04, 0.02, 1, 3, SHAPE.streak, EMBER_A, EMBER_B);
         }
         break;
       }
@@ -1206,7 +1396,7 @@ export class VfxSystem {
           const d = this.randDir(0);
           _a.set(body.x + d.x * 0.28, body.y + rnd(-0.5, 0.6), body.z + d.z * 0.28);
           _b.copy(_a).addScaledVector(this.randDir(0), rnd(0.35, 0.65));
-          this.beams.add(_a, _b, 'lightning', VOLT_A, 0.085, 0.16);
+          this.beams.add(_a, _b, 'lightning', VOLT_A, 0.12, 0.16);
         }
         // Charged hands: a soft blue glow that flickers.
         for (let i = this.emitCount(10 * k, dt); i > 0; i--) {
@@ -1255,6 +1445,7 @@ export class VfxSystem {
 
   clear(): void {
     this.decals.clear();
+    this.spikes.clear();
   }
 
   update(simDt: number, realDt: number, camera: THREE.Camera, velocity: THREE.Vector3): void {
@@ -1264,13 +1455,15 @@ export class VfxSystem {
     this.debris.update(simDt);
     this.beams.update(simDt, camPos);
     this.decals.update(simDt);
+    this.spikes.update(simDt);
     for (const r of this.rings) {
       if (r.t >= r.dur) continue;
       r.t += simDt;
       const k = Math.min(1, r.t / r.dur);
       const e = 1 - Math.pow(1 - k, 3);
       r.mesh.scale.setScalar(Math.max(0.01, r.radius * e));
-      r.mat.opacity = 1 - k;
+      // Big rings get dimmer: seen nearly edge-on they would otherwise read as a hard stripe.
+      r.mat.opacity = (1 - k) * Math.min(1, 2.4 / Math.sqrt(Math.max(1, r.radius)));
       if (k >= 1) r.mesh.visible = false;
     }
     for (let i = 0; i < this.lightBudget; i++) {

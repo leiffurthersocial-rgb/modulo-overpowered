@@ -19,11 +19,12 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   },
   {
     key: 'paving',
-    color: '#d2c9bc',
+    // Kept below the sunlit-white band so additive VFX have headroom on it.
+    color: '#bdb3a5',
     roughness: 0.88,
     metalness: 0,
     textureSet: 'concrete',
-    style: { type: 'slabs', cell: [1.5, 0.75], joint: 0.012, jointColor: '#7a736a', variation: 0.025, accent: '#bdb5a9', accentChance: 0.1, stagger: true, grime: 0.07 },
+    style: { type: 'slabs', cell: [1.5, 0.75], joint: 0.014, jointColor: '#69635b', variation: 0.045, accent: '#a99f92', accentChance: 0.12, stagger: true, grime: 0.1 },
   },
   {
     key: 'asphalt',

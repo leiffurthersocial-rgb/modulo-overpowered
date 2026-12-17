@@ -34,7 +34,7 @@ export default {
         hitStop: 0.07,
         fovKick: -3,
         vfx: { id: 'gravity_crush', at: 'target' },
-        decal: { id: 'crack', at: 'target', radius: 3.2 },
+        decal: { id: 'dent', at: 'target', radius: 3.2 },
         flash: 0.12,
         sfx: 'crush',
         rumble: { strong: 0.9, weak: 0.4, duration: 0.25 },

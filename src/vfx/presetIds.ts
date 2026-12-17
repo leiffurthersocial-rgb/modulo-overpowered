@@ -40,7 +40,7 @@ export const VFX_IDS = [
 export type VfxId = (typeof VFX_IDS)[number];
 
 /** Ground decals (fade out). */
-export const DECAL_IDS = ['scorch', 'frost', 'char', 'crack'] as const;
+export const DECAL_IDS = ['scorch', 'frost', 'char', 'crack', 'dent'] as const;
 export type DecalId = (typeof DECAL_IDS)[number];
 
 /** Beam / chain visual styles. */

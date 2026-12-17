@@ -121,9 +121,19 @@ export class GpuParticles {
     const mat = new THREE.MeshBasicNodeMaterial({
       transparent: true,
       depthWrite: false,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      blending: additive ? THREE.CustomBlending : THREE.NormalBlending,
       side: THREE.DoubleSide,
     });
+    if (additive) {
+      // Premultiplied "additive with partial occlusion": emissive colour is added, and the
+      // alpha channel dims what is behind a little (flames most), so fire stays saturated
+      // over bright paving instead of summing to a pale peach.
+      mat.blendEquation = THREE.AddEquation;
+      mat.blendSrc = THREE.OneFactor;
+      mat.blendDst = THREE.OneMinusSrcAlphaFactor;
+      mat.blendSrcAlpha = THREE.OneFactor;
+      mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+    }
     mat.toneMapped = !additive;
     mat.fog = !additive;
     mat.positionNode = world;
@@ -140,7 +150,16 @@ export class GpuParticles {
       // Flame: a teardrop (wide base, licking tip) with flicker; hot core, cooler rim.
       const fy = c.y.add(0.12);
       const tear = length(vec2(c.x.mul(float(1).add(fy.mul(1.6)).max(0.35)), fy.mul(0.78))).mul(2);
-      const flame = pow(smoothstep(float(1), float(0.08), tear.add(wob)), float(1.35));
+      const flameBody = pow(smoothstep(float(1), float(0.08), tear.add(wob)), float(1.35));
+      // Erosion: scrolling two-octave noise eats the flame from the rim as it ages,
+      // so tongues break into wisps instead of shrinking as clean teardrops.
+      const nx = c.x.mul(7.3).add(seed);
+      const ny = c.y.mul(6.1).sub(this.uTime.mul(6.5));
+      const n1 = sin(nx.add(sin(ny.mul(1.7)).mul(1.3))).mul(sin(ny.add(seed.mul(0.7)))).mul(0.5).add(0.5);
+      const n2 = sin(nx.mul(2.3).sub(ny.mul(1.9)).add(seed)).mul(sin(ny.mul(2.7).add(nx))).mul(0.5).add(0.5);
+      const noise = n1.mul(0.65).add(n2.mul(0.35));
+      const erode = t.mul(0.75).add(0.05);
+      const flame = flameBody.mul(smoothstep(erode, erode.add(0.28), noise.mul(0.55).add(flameBody.mul(0.6))));
       const mask = select(shape.lessThan(0.5), soft, select(shape.lessThan(1.5), diamond, select(shape.lessThan(2.5), streak, flame)));
       const fade = smoothstep(float(0), float(0.08), t).mul(float(1).sub(t));
       // Fade particles that sit right in front of the lens instead of letting them fill the screen.
@@ -148,7 +167,10 @@ export class GpuParticles {
       const isFlame = shape.greaterThan(2.5);
       const heat = select(isFlame, mask.mul(mask).mul(float(1).sub(t.mul(0.7))), float(1).sub(t));
       const col = select(isFlame, mix(CB.xyz, CA.xyz, heat), mix(CA.xyz, CB.xyz, t));
-      return vec4(col, mask.mul(fade).mul(CB.w).mul(camFade));
+      const a = mask.mul(fade).mul(CB.w).mul(camFade);
+      if (!additive) return vec4(col, a);
+      const occlusion = select(isFlame, float(0.5), select(shape.lessThan(0.5), float(0.12), float(0)));
+      return vec4(col.mul(a), a.mul(occlusion));
     })();
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;

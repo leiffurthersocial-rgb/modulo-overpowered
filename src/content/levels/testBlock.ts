@@ -76,7 +76,7 @@ const raw = {
   hdri: 'golden',
   hdriRotation: -30,
   sun: { dir: [0.84, 0.52, 0.16], intensity: 4.8, color: '#ffcf9e' },
-  atmosphere: { fogColor: '#cdb6a0', fogDensity: 0.0016, exposure: 1, envIntensity: 0.45, skyIntensity: 1, skyClamp: 6 },
+  atmosphere: { fogColor: '#d4b598', fogDensity: 0.0011, exposure: 1, envIntensity: 0.45, skyIntensity: 1, skyClamp: 6 },
   blocks: [
     // Ground + perimeter
     { pos: [0, -0.5, 0], size: [300, 1, 300], material: 'ground', tag: 'ground' },

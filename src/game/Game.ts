@@ -513,7 +513,9 @@ export class Game {
   /** Set the primary category directly (wheel, Powers screen). */
   setCategory(id: string): void {
     const c = CATEGORIES.get(id);
-    if (!c || c.id === this.loadout.primary.id || this.grab.holding) return;
+    if (!c || c.id === this.loadout.primary.id) return;
+    // Swapping element sets down whatever is being carried rather than ignoring the swap.
+    if (this.grab.holding) this.grab.release();
     this.runtime.cancelHeld();
     this.loadout.setPrimary(id);
     this.onCategoryChanged(c);
