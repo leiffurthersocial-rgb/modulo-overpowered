@@ -22,6 +22,11 @@ Smoke-test output: `e2e/artifacts/<project>/` (screenshots + `fps.json`). Look a
 FPS in the container is software-rendered (~10 fps) and meaningless; use draw calls, triangles and errors. Real perf is measured on devices.
 Quick visual checks: `window.__MO__` exposes `game`, `press(action, down)`, `move(x, y)`, `look(dx, dy)`, `stats()`.
 URL params: `?webgl ?quality=low|medium|high|ultra ?debug ?touch ?procedural ?autostart`.
+Container game time runs ~6x slower than wall time (software GL): in scripted captures skip waits by poking state
+(e.g. `game.startArena(); game.arena.status.timer = 0.01`) and hold channels/charges several wall seconds.
+Arena: `game.startArena()/stopArena()`; enemies are dummy archetypes plus an `enemy` component (`src/content/enemies.ts`).
+Movement tuning (`GROUND_TUNING`, `WALL_TUNING`: wall-run/climb/mantle) is covered by Rapier-backed tests in `player.test.ts`.
+VFX preset `scale` for area presets is the radius in metres: never multiply it into a radius twice.
 
 ## Architecture invariants
 * **System order** (in `Game.frame`, inside the fixed 60 Hz step): input → powers runtime → player → projectiles → physics step → body sync → grab → dummies → enemies → arena → loadout tick. Then per frame: animation → camera → render interpolation → VFX → render → UI. Don't reorder casually.
