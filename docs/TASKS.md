@@ -168,4 +168,7 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] New movement powers: Blaze Dash, Skybolt, Avalanche, Sonic Dash
 - [x] Arena hidden; Sandbox → Spawn → Combo playground (Crowd, Car park, Powder keg, Storm drain, Crate tower, Firing line)
 - [x] Reviewer agents: gameplay-reviewer added; visual-reviewer scores spectacle; both score against the 8/10 bar
-- [ ] Review round 1 (visual + gameplay), fixes
+- [x] Review round 1 (visual + gameplay), fixes: combo payoffs + counter, parkour park, tuning, flight pose/wake/boost ring, camera pull-in, element movement trails, TK shimmer
+- [x] High-ROI feel pass (from docs/RESEARCH.md): hit-stop victim shake, apex hang + heavier fall, flight takeoff/landing fixes, Launch tears a slab out of the ground when nothing is in range, floating damage numbers
+- [ ] Review round 2 (visual + gameplay)
+- [ ] Next ROI: Blink-style aimed teleport (Lightning), telekinetic grapple, debris shield, corner correction, texture pass

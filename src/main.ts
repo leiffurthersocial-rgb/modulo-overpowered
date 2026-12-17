@@ -3,6 +3,7 @@ import { html, render, nothing } from 'lit-html';
 import { PowerLabPanel } from './ui/powerLab';
 import { Game } from './game/Game';
 import { Hud } from './ui/hud';
+import { DamageNumbers } from './ui/damageNumbers';
 import { ArenaHud } from './ui/arenaHud';
 import { DebugOverlay, FpsCounter } from './ui/debugOverlay';
 import { Menus } from './ui/menus';
@@ -58,6 +59,7 @@ async function boot(): Promise<void> {
 
   const touch = new TouchControls(uiRoot, game);
   touch.setScale(game.settings.touchScale);
+  const dmgNumbers = new DamageNumbers(uiRoot, game);
   const hud = new Hud(uiRoot, game, { powers: () => menus.toggle('powers'), sandbox: () => menus.toggle('sandbox'), pause: () => menus.toggle('pause') });
   hud.setScale(game.settings.hudScale);
   const arenaHud = new ArenaHud(uiRoot, game, () => undefined);
@@ -116,6 +118,7 @@ async function boot(): Promise<void> {
     wheel.update(dt, menus.open !== 'none');
     padNav.update(dt, menus.open !== 'none' ? menus.element : null);
     if (editor.active && menus.open !== 'none') editor.done();
+    dmgNumbers.update(dt);
     hud.update(dt);
     arenaHud.update(dt);
     lab.update(dt);
