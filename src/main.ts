@@ -59,7 +59,7 @@ async function boot(): Promise<void> {
   touch.setScale(game.settings.touchScale);
   const hud = new Hud(uiRoot, game, { powers: () => menus.toggle('sandbox'), sandbox: () => menus.toggle('sandbox'), pause: () => menus.toggle('pause') });
   hud.setScale(game.settings.hudScale);
-  new ArenaHud(uiRoot, game, () => undefined);
+  const arenaHud = new ArenaHud(uiRoot, game, () => undefined);
   setColorblind(game.settings.colorblind);
   const debug = new DebugOverlay(uiRoot, game);
   const fpsCounter = new FpsCounter(uiRoot, game);
@@ -119,6 +119,7 @@ async function boot(): Promise<void> {
     wheel.update(dt, menus.open !== 'none');
     if (editor.active && menus.open !== 'none') editor.done();
     hud.update(dt);
+    arenaHud.update(dt);
     lab.update(dt);
     debug.update(dt);
     fpsCounter.update(dt);

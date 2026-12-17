@@ -1365,3 +1365,30 @@ button.on {
   min-height: 48px;
   min-width: 150px;
 }
+.arena-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 12, 0.45);
+  pointer-events: auto;
+}
+.enemy-bars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.enemy-bar {
+  position: absolute;
+  left: -26px;
+  top: -4px;
+  width: 52px;
+  height: 6px;
+  background: rgba(10, 12, 16, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.enemy-bar > div {
+  height: 100%;
+  background: #ff5a3c;
+}

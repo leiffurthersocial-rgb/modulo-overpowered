@@ -1,8 +1,13 @@
 import { html, render, nothing } from 'lit-html';
+import * as THREE from 'three/webgpu';
 import type { Game } from '../game/Game';
 import type { ArenaStatus } from '../game/arena';
 
 const BEST_KEY = 'mo.arenaBest';
+const MAX_BARS = 12;
+/** Seconds a health bar stays up after the enemy was last hurt. */
+const BAR_SHOW = 2.5;
+const _v = new THREE.Vector3();
 
 function loadBest(): number {
   try {
@@ -26,6 +31,10 @@ function saveBest(v: number): void {
  */
 export class ArenaHud {
   private readonly root: HTMLElement;
+  private readonly barsEl: HTMLElement;
+  private readonly bars: { el: HTMLElement; fill: HTMLElement }[] = [];
+  /** Per enemy: last seen hp and seconds since it changed (bars show only after a hit). */
+  private readonly seen = new Map<number, { hp: number; t: number }>();
   private best = loadBest();
 
   constructor(
@@ -36,7 +45,54 @@ export class ArenaHud {
     this.root = document.createElement('div');
     this.root.className = 'arena-hud';
     parent.appendChild(this.root);
+    this.barsEl = document.createElement('div');
+    this.barsEl.className = 'enemy-bars';
+    parent.appendChild(this.barsEl);
+    for (let i = 0; i < MAX_BARS; i++) {
+      const el = document.createElement('div');
+      el.className = 'enemy-bar';
+      const fill = document.createElement('div');
+      el.appendChild(fill);
+      el.style.display = 'none';
+      this.barsEl.appendChild(el);
+      this.bars.push({ el, fill });
+    }
     game.events.on('arena', (s) => this.draw(s));
+  }
+
+  /** Per frame: small health bars over enemies that were hurt in the last few seconds. */
+  update(dt: number): void {
+    const g = this.game;
+    const es = g.world.enemy;
+    let used = 0;
+    if (g.arena.active) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      for (let i = 0; i < es.size && used < MAX_BARS; i++) {
+        const e = es.entities[i]!;
+        const en = es.data[i]!;
+        const d = g.world.dummy.get(e);
+        const t = g.world.transform.get(e);
+        if (!d || !t || en.dead) continue;
+        let s = this.seen.get(e);
+        if (!s) this.seen.set(e, (s = { hp: d.hp, t: BAR_SHOW }));
+        if (d.hp < s.hp) s.t = 0;
+        else s.t += dt;
+        s.hp = d.hp;
+        if (s.t >= BAR_SHOW) continue;
+        _v.set(t.pos.x, t.pos.y + (en.def.hp > 150 ? 2 : 1.4), t.pos.z).project(g.camera);
+        if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) continue;
+        const b = this.bars[used++]!;
+        b.el.style.display = '';
+        b.el.style.transform = `translate(${((_v.x + 1) / 2) * w}px, ${((1 - _v.y) / 2) * h}px)`;
+        b.el.style.opacity = String(Math.min(1, (BAR_SHOW - s.t) * 2));
+        b.fill.style.width = `${Math.max(0, (d.hp / d.maxHp) * 100)}%`;
+      }
+    } else if (this.seen.size) this.seen.clear();
+    for (let i = used; i < MAX_BARS; i++) {
+      const b = this.bars[i]!;
+      if (b.el.style.display !== 'none') b.el.style.display = 'none';
+    }
   }
 
   private draw(s: ArenaStatus): void {
@@ -61,7 +117,7 @@ export class ArenaHud {
             </div>`;
     render(
       s.phase === 'over'
-        ? html`<div class="arena-over panel">
+        ? html`<div class="arena-scrim"></div><div class="arena-over panel">
             <h2>Knocked out</h2>
             <div class="arena-row">
               <div class="arena-stat"><span>Score</span><b>${s.score}</b></div>
