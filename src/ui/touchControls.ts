@@ -5,10 +5,25 @@ import { icon } from './icons';
 import { categoryColor, powerUiColor } from './theme';
 import { SLOT_ACTIONS } from '../powers/runtime';
 import { CATEGORY_LIST } from '../content/powers';
+import { saveSettings } from '../settings/settings';
 
 const TOUCH_LOOK_SCALE = 2.4; // touch drags need more gain than mice
 const LONG_PRESS = 0.42;
 const SWIPE_PX = 36;
+export const SCALE_MIN = 0.6;
+export const SCALE_MAX = 1.8;
+
+/** Display names for the layout editor. */
+export const TOUCH_BUTTON_NAMES: Readonly<Record<string, string>> = {
+  attack: 'Attack',
+  p1: 'Power 1',
+  p2: 'Power 2',
+  p3: 'Power 3',
+  p4: 'Power 4',
+  jump: 'Jump',
+  move: 'Movement power',
+  cat: 'Category swap',
+};
 
 export interface TouchButtonDef {
   id: string;
@@ -68,6 +83,8 @@ export class TouchControls {
   active = false;
   /** Opens / closes the quick-swap wheel (long-press on the category badge). */
   onWheel: ((open: boolean, pointer: PointerEvent | null) => void) | null = null;
+  /** Finger offset (px) from the long-press point while the wheel is open. */
+  readonly wheelDrag = { x: 0, y: 0 };
 
   constructor(
     parent: HTMLElement,
@@ -85,6 +102,7 @@ export class TouchControls {
 
   setScale(s: number): void {
     document.documentElement.style.setProperty('--touch', String(s));
+    this.renderedVersion = -1;
   }
 
   enable(): void {
@@ -111,6 +129,44 @@ export class TouchControls {
 
   get isEditing(): boolean {
     return this.editing !== null;
+  }
+
+  /** Id of the button selected in the layout editor (null outside edit mode). */
+  get selectedId(): string | null {
+    return this.editing;
+  }
+
+  /** Selects a button in the layout editor (no drag). */
+  selectEdit(id: string): void {
+    if (this.editing === null || !TOUCH_LAYOUT.some((b) => b.id === id)) return;
+    this.editing = id;
+    this.renderedVersion = -1;
+    this.onEditSelect?.(id);
+  }
+
+  getButtonScale(id: string): number {
+    return this.game.settings.touchLayout[id]?.scale ?? 1;
+  }
+
+  /** Sets one button's scale (clamped 0.6-1.8), re-lays it out and persists. */
+  setButtonScale(id: string, scale: number): void {
+    const cur = this.game.settings.touchLayout[id] ?? { dx: 0, dy: 0, scale: 1 };
+    const sc = Math.round(Math.min(SCALE_MAX, Math.max(SCALE_MIN, scale)) * 100) / 100;
+    this.game.settings.touchLayout[id] = { ...cur, scale: sc };
+    this.renderedVersion = -1;
+    this.saveLayout();
+  }
+
+  /** Clears the override of one button, or of all when `id` is null. */
+  resetLayout(id: string | null): void {
+    if (id === null) this.game.settings.touchLayout = {};
+    else delete this.game.settings.touchLayout[id];
+    this.renderedVersion = -1;
+    this.saveLayout();
+  }
+
+  saveLayout(): void {
+    saveSettings(this.game.settings);
   }
 
   private releaseAll(): void {
@@ -248,6 +304,11 @@ export class TouchControls {
     const c = this.cat;
     if (c && e.pointerId === c.pointer) {
       e.preventDefault();
+      if (this.wheelOpen) {
+        this.wheelDrag.x = e.clientX - c.x;
+        this.wheelDrag.y = e.clientY - c.y;
+        return;
+      }
       const dx = e.clientX - c.x;
       if (!c.handled && Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - c.y)) {
         c.handled = true;
@@ -289,6 +350,7 @@ export class TouchControls {
   private readonly onUp = (e: PointerEvent): void => {
     if (this.editDrag && e.pointerId === this.editDrag.pointer) {
       this.editDrag = null;
+      this.saveLayout();
       return;
     }
     const c = this.cat;
@@ -329,6 +391,8 @@ export class TouchControls {
     if (c && !c.handled && performance.now() / 1000 - c.t > LONG_PRESS) {
       c.handled = true;
       this.wheelOpen = true;
+      this.wheelDrag.x = 0;
+      this.wheelDrag.y = 0;
       this.onWheel?.(true, null);
     }
     const held = this.game.runtime.held;

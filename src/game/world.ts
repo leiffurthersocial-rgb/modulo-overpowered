@@ -1,3 +1,4 @@
+import type { EnemyDef } from '../content/enemies';
 import * as THREE from 'three/webgpu';
 import { ComponentStore, EntityRegistry, type Entity } from '../core/ecs';
 import type { RigidBody, Collider } from '../physics/physics';
@@ -49,6 +50,17 @@ export interface Dummy {
   flash: number;
   /** Seconds spent displaced from home (triggers auto-reset). */
   displaced: number;
+}
+
+/** Arena enemy brain (body, hp and statuses come from the dummy/status components). */
+export interface Enemy {
+  def: EnemyDef;
+  state: 'chase' | 'windup' | 'recover';
+  /** Seconds left in the current state. */
+  t: number;
+  cooldown: number;
+  /** Set once dead so the death is handled exactly once. */
+  dead: boolean;
 }
 
 /** Status effects + material tags. Every prop has one (props can burn, freeze, get wet). */
@@ -105,6 +117,7 @@ export class GameWorld {
   readonly status = this.entities.register(new ComponentStore<StatusComp>());
   readonly breakable = this.entities.register(new ComponentStore<Breakable>());
   readonly summon = this.entities.register(new ComponentStore<Summon>());
+  readonly enemy = this.entities.register(new ComponentStore<Enemy>());
   /** Entity currently held by grab_throw (at most one). */
   held: Entity | -1 = -1;
 }

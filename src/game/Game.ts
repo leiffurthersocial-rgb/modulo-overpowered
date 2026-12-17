@@ -21,6 +21,9 @@ import { Loadout, type DenyReason } from '../powers/loadout';
 import type { CategoryDef } from '../powers/schema';
 import { CombatSystem } from '../combat/combat';
 import { ZoneSystem } from '../systems/zones';
+import { EnemySystem } from '../systems/enemies';
+import { Arena, type ArenaStatus } from './arena';
+import type { EnemyDef } from '../content/enemies';
 import { GROUPS, type RayHit } from '../physics/physics';
 import type { InteractionRule } from '../status/schema';
 import { PowerRuntime, type PowerInstance } from '../powers/runtime';
@@ -63,6 +66,8 @@ export interface GameEvents {
   playerHit: number;
   qualityChanged: QualityTier;
   toast: string;
+  /** Arena mode state (phase, wave, score); emitted on every change. */
+  arena: ArenaStatus;
 }
 
 const _renderPos = new THREE.Vector3();
@@ -70,6 +75,7 @@ const _v = new THREE.Vector3();
 const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
 const _fbAt = new THREE.Vector3();
+const _tint = new THREE.Color();
 const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 /** Seconds between status ambience bursts per entity. */
 const STATUS_FX_INTERVAL = 0.07;
@@ -120,6 +126,8 @@ export class Game {
   grab!: GrabSystem;
   combat!: CombatSystem;
   zones!: ZoneSystem;
+  enemies!: EnemySystem;
+  arena!: Arena;
   /** Active character (procedural fallback until the glTF hero streams in). */
   rig!: CharacterView;
   characterSource: 'procedural' | 'gltf' = 'procedural';
@@ -366,6 +374,36 @@ export class Game {
       },
     });
     this.zones = new ZoneSystem(this.physics, this.world, this.combat);
+    this.enemies = new EnemySystem(this.world, this.player, {
+      onWindup: (_e, at, def) => {
+        // Telegraph: a ring growing to the strike radius over the wind-up.
+        _fbAt.set(at.x, at.y - 0.85, at.z);
+        this.vfx.ring(_fbAt, def.attack.radius, _tint.set(def.color).multiplyScalar(2.2), def.windup);
+        this.sfx.play('force_windup', at.distanceTo(this.player.pos));
+      },
+      onAttack: (_e, at, def, hit) => {
+        _fbAt.set(at.x, at.y - 0.8, at.z);
+        this.vfx.play('shockwave', _fbAt, def.color, def.attack.radius / 4);
+        this.sfx.play('impact_heavy', at.distanceTo(this.player.pos));
+        if (hit) this.clock.addHitStop(0.05);
+      },
+      onDeath: (e, at, def) => {
+        this.vfx.play('burst', at, def.color, 1.3);
+        this.vfx.play('sparks', at, def.color, 1);
+        this.vfx.light(at, def.color, 30, 8, 0.3);
+        this.sfx.play('shatter', at.distanceTo(this.player.pos));
+        this.clock.addHitStop(0.04);
+        this.arena.onKill(def);
+        this.pendingDestroy.push(e);
+      },
+      hitPlayer: (amount, origin, force, upward) => this.combat.hitPlayer(amount, origin, force, upward),
+    });
+    this.arena = new Arena(
+      this.player,
+      (def, at) => this.spawnEnemy(def, at),
+      () => this.enemies.alive,
+      (s) => this.events.emit('arena', s),
+    );
 
     const svc: AbilityServices = {
       physics: this.physics,
@@ -605,7 +643,36 @@ export class Game {
     this.events.emit('toast', 'Power Lab');
   }
 
-  resetLevel(): void {
+  /** Starts (or restarts) Arena mode: a clean level, then waves around the plaza. */
+  startArena(): void {
+    this.resetLevel(true);
+    this.arena.start();
+  }
+
+  stopArena(): void {
+    if (!this.arena.active) return;
+    this.arena.stop();
+    this.resetLevel(true);
+  }
+
+  private spawnEnemy(def: EnemyDef, at: THREE.Vector3): void {
+    const yaw = Math.atan2(-(this.player.pos.x - at.x), -(this.player.pos.z - at.z));
+    const e = this.level.spawnProp(def.archetype, at, (yaw * 180) / Math.PI, false);
+    if (e === -1) return;
+    this.spawned.push(e);
+    const d = this.world.dummy.get(e);
+    if (d) {
+      d.hp = def.hp;
+      d.maxHp = def.hp;
+    }
+    this.world.enemy.add(e, { def, state: 'chase', t: 0, cooldown: 1, dead: false });
+    _fbAt.set(at.x, at.y - 1, at.z);
+    this.vfx.ring(_fbAt, 2, _tint.set(def.color).multiplyScalar(2), 0.5);
+    this.vfx.play('dust', _fbAt, '#9a948a', 0.8);
+  }
+
+  resetLevel(quiet = false): void {
+    if (!quiet && this.arena.active) this.arena.stop();
     this.labTargets = [];
     this.grab.release();
     this.runtime.cancelAll();
@@ -632,7 +699,7 @@ export class Game {
     for (const v of this.world.visual.data) v.settled = false;
     this.player.teleport(this.player.spawn, this.player.spawnYaw);
     this.cam.snapBehind(this.player.spawnYaw);
-    this.events.emit('toast', 'Level reset');
+    if (!quiet) this.events.emit('toast', 'Level reset');
   }
 
   private destroyProp(e: Entity): void {
@@ -712,6 +779,9 @@ export class Game {
       this.combat.fixedUpdate(FIXED_DT);
       this.zones.fixedUpdate(FIXED_DT);
       updateDummies(this.world, FIXED_DT);
+      this.enemies.aggressive = this.arena.status.phase !== 'over';
+      this.enemies.fixedUpdate(FIXED_DT);
+      this.arena.fixedUpdate(FIXED_DT);
       this.tickSummons(FIXED_DT);
       this.loadout.tick(FIXED_DT);
       if (this.player.events.landed > 0) this.onLanded(this.player.events.landed);

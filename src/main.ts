@@ -3,9 +3,12 @@ import { html, render, nothing } from 'lit-html';
 import { PowerLabPanel } from './ui/powerLab';
 import { Game } from './game/Game';
 import { Hud } from './ui/hud';
+import { ArenaHud } from './ui/arenaHud';
 import { DebugOverlay, FpsCounter } from './ui/debugOverlay';
 import { Menus } from './ui/menus';
 import { TouchControls } from './ui/touchControls';
+import { QuickWheel } from './ui/wheel';
+import { TouchEditor } from './ui/touchEditor';
 import { QUALITY_TIERS, type QualityTier } from './settings/settings';
 import { InputSource } from './input/actions';
 import { setColorblind } from './ui/theme';
@@ -56,6 +59,7 @@ async function boot(): Promise<void> {
   touch.setScale(game.settings.touchScale);
   const hud = new Hud(uiRoot, game, { powers: () => menus.toggle('sandbox'), sandbox: () => menus.toggle('sandbox'), pause: () => menus.toggle('pause') });
   hud.setScale(game.settings.hudScale);
+  new ArenaHud(uiRoot, game, () => undefined);
   setColorblind(game.settings.colorblind);
   const debug = new DebugOverlay(uiRoot, game);
   const fpsCounter = new FpsCounter(uiRoot, game);
@@ -77,6 +81,14 @@ async function boot(): Promise<void> {
   };
   if (isTouch) enableTouch();
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && enableTouch(), { capture: true });
+
+  const wheel = new QuickWheel(uiRoot, game, touch, () => menus.toggle('sandbox'));
+  const editor = new TouchEditor(uiRoot, touch);
+  menus.touchActive = () => touch.active;
+  menus.onEditTouch = () => {
+    menus.show('none');
+    editor.begin();
+  };
 
   const lab = new PowerLabPanel(uiRoot, game);
   menus.onLab = () => {
@@ -104,7 +116,8 @@ async function boot(): Promise<void> {
       else menus.show('pause');
     }
     if (input.takePress('sandbox_menu')) menus.toggle('sandbox');
-    if (input.takePress('wheel')) menus.toggle('sandbox');
+    wheel.update(dt, menus.open !== 'none');
+    if (editor.active && menus.open !== 'none') editor.done();
     hud.update(dt);
     lab.update(dt);
     debug.update(dt);

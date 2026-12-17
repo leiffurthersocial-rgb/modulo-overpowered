@@ -118,7 +118,9 @@ export class CombatSystem {
       this.view.sc = sc;
       const o = resolveInteractions({ element: spec.element, kinetic: spec.kinetic, status: spec.applies?.status }, this.view, this.rules, this.outcome());
       this.applyOutcome(e, sc, o);
-      const base = spec.damage * (spec.inst?.damageMul ?? 1);
+      // Enemy resistances / weaknesses per element (data on the enemy def).
+      const resist = this.world.enemy.get(e)?.def.resist[spec.element] ?? 1;
+      const base = spec.damage * (spec.inst?.damageMul ?? 1) * resist;
       const dmg = finalDamage(base, o);
       if (dmg > 0 || spec.stun > 0) this.damage(e, dmg, spec.element, spec.stun);
       if (spec.applies && !o.cancelIncomingStatus) this.rawApply(e, sc, spec.applies.status, spec.applies.magnitude, spec.applies.duration);

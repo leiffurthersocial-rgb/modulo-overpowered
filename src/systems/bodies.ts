@@ -80,6 +80,8 @@ export function updateDummies(world: GameWorld, dt: number): void {
       const c = 160;
       b.body.applyTorqueImpulse({ x: (-_up.z * k - av.x * c) * dt, y: -av.y * c * 0.3 * dt, z: (_up.x * k - av.z * c) * dt }, true);
     }
+    // Arena enemies roam and die; they never snap back home.
+    if (world.enemy.has(e)) continue;
     const displaced = t.pos.distanceToSquared(prop.homePos) > 9 || _up.y < 0.7;
     d.displaced = displaced ? d.displaced + dt : 0;
     if (d.displaced > 7 && d.stun <= 0) {
@@ -97,8 +99,10 @@ export function damageDummy(world: GameWorld, e: number, amount: number, stun: n
     d.hp = Math.max(0, d.hp - amount);
     d.flash = 1;
   }
-  d.stun = Math.max(d.stun, stun + (d.hp <= 0 ? 2 : 0));
-  if (d.hp <= 0) d.hp = d.maxHp;
+  const enemy = world.enemy.get(e);
+  d.stun = Math.max(d.stun, (stun + (d.hp <= 0 ? 2 : 0)) * (enemy ? enemy.def.staggerTaken : 1));
+  // Training dummies refill; enemies stay at 0 and the enemy system handles the death.
+  if (d.hp <= 0 && !enemy) d.hp = d.maxHp;
 }
 
 /** Per frame: interpolate transforms and upload instance matrices. */

@@ -124,6 +124,8 @@ export class Player {
     /** Climb is spent until the player lands again. */
     climbUsed: false,
   };
+  /** Times the player has been knocked out (the Arena ends its run on a change). */
+  knockouts = 0;
   /** Wall jumps so far; the frame loop compares it to fire VFX/SFX exactly once each. */
   wallJumps = 0;
 
@@ -354,6 +356,7 @@ export class Player {
     this.regenWait = 3;
     this.sinceHurt = 0;
     if (this.hp > 0) return false;
+    this.knockouts++;
     this.hp = this.maxHp;
     this.teleport(this.spawn, this.spawnYaw);
     this.addStatus('invulnerable', 1.5);

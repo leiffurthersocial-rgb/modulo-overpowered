@@ -128,6 +128,14 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   { key: 'waterTank', color: '#3f7fb8', roughness: 0.4, metalness: 0.6, textureSet: 'paintedMetal' },
   { key: 'ice', color: '#bfeaff', roughness: 0.08, metalness: 0.1, emissive: '#5fd0ff', emissiveIntensity: 0.35 },
   { key: 'dummyBase', color: '#2a2d33', roughness: 0.6, metalness: 0.3 },
+  // Arena enemies: dark armour shells with a glowing visor in the threat colour.
+  { key: 'enemyShell', color: '#5a6270', roughness: 0.32, metalness: 0.7 },
+  { key: 'enemyHeavy', color: '#6a4a4e', roughness: 0.38, metalness: 0.7 },
+  { key: 'enemyCinder', color: '#6b4a3a', roughness: 0.55, metalness: 0.35, emissive: '#ff6a1a', emissiveIntensity: 0.12 },
+  { key: 'enemyGlacier', color: '#9fc4d6', roughness: 0.2, metalness: 0.1, emissive: '#5fd0ff', emissiveIntensity: 0.1 },
+  { key: 'visorRed', color: '#ff3b2f', roughness: 0.3, metalness: 0, emissive: '#ff2a1a', emissiveIntensity: 2.2 },
+  { key: 'visorOrange', color: '#ff9a2f', roughness: 0.3, metalness: 0, emissive: '#ff7a10', emissiveIntensity: 2.2 },
+  { key: 'visorCyan', color: '#7fe6ff', roughness: 0.3, metalness: 0, emissive: '#3fd2ff', emissiveIntensity: 2.2 },
   // Quaternius UAL mannequin's own colors (yellow body, purple joints), kept as the placeholder hero look.
   { key: 'player', color: '#e8a63a', roughness: 0.5, metalness: 0.05 },
   { key: 'playerAccent', color: '#8a4fd6', roughness: 0.4, metalness: 0.1, emissive: '#8a4fd6', emissiveIntensity: 0.25 },

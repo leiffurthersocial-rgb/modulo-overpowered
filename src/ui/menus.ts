@@ -17,6 +17,9 @@ export class Menus {
   /** Debug widgets driven by the Debug section of the pause menu (set by main). */
   debug?: { overlay: DebugOverlay; fps: FpsCounter };
   private readonly root: HTMLElement;
+  /** Touch layout editor hooks (set by main). */
+  touchActive?: () => boolean;
+  onEditTouch?: () => void;
   open: 'none' | 'sandbox' | 'pause' = 'none';
   private tab: Tab = 'powers';
 
@@ -152,9 +155,17 @@ export class Menus {
       <h3>Level</h3>
       <div class="grid-buttons">
         <button @click=${() => (g.resetLevel(), this.close())}>Reset level</button>
+        ${g.arena.active
+          ? html`<button @click=${() => (g.stopArena(), this.close())}>Leave Arena</button>`
+          : html`<button class="primary" @click=${() => (g.startArena(), this.close())}>Start Arena</button>`}
         <button @click=${() => this.onLab?.()}>Power Lab</button>
       </div>
     `;
+  }
+
+  private resetTouchLayout(): void {
+    this.game.settings.touchLayout = {};
+    this.onTouchScale(this.game.settings.touchScale);
   }
 
   // ------------------------------------------------------------ pause
@@ -205,6 +216,15 @@ export class Menus {
         st.touchScale = v;
         this.onTouchScale(v);
       })}
+      ${this.touchActive?.()
+        ? html`<div class="field">
+            <span>Touch button layout</span>
+            <div class="seg">
+              <button @click=${() => this.onEditTouch?.()}>Edit touch layout</button>
+              <button @click=${() => set(() => this.resetTouchLayout())}>Reset layout</button>
+            </div>
+          </div>`
+        : nothing}
       <h3>Debug</h3>
       <div class="field">
         <span>Debug overlay</span>

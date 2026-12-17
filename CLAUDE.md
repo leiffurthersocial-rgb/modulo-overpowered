@@ -24,7 +24,7 @@ Quick visual checks: `window.__MO__` exposes `game`, `press(action, down)`, `mov
 URL params: `?webgl ?quality=low|medium|high|ultra ?debug ?touch ?procedural ?autostart`.
 
 ## Architecture invariants
-* **System order** (in `Game.frame`, inside the fixed 60 Hz step): input → powers runtime → player → projectiles → physics step → body sync → grab → dummies → loadout tick. Then per frame: animation → camera → render interpolation → VFX → render → UI. Don't reorder casually.
+* **System order** (in `Game.frame`, inside the fixed 60 Hz step): input → powers runtime → player → projectiles → physics step → body sync → grab → dummies → enemies → arena → loadout tick. Then per frame: animation → camera → render interpolation → VFX → render → UI. Don't reorder casually.
 * **Gameplay runs in the fixed step only.** Rendering reads interpolated transforms (`alpha`). Time scale and hit-stop go through `FixedStepClock`, never `dt *= x` in a system.
 * **Powers are data.** `src/content/powers/*.ts` compose primitives from `src/powers/primitives.ts` via stages/triggers (`src/powers/schema.ts`). Never add a `if (power.id === ...)` branch; extend a primitive or add one.
 * Content is data too: level `src/content/levels/testBlock.ts`, props `src/content/props.ts`, materials `src/content/materials.ts`, character clip mapping `src/content/characters.ts`. All are validated by Zod (`schema.test.ts`).

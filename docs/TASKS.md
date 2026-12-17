@@ -42,8 +42,8 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 ## Part 3: UI/UX
 - [x] HUD: health + energy, numbered power cluster (1-4, MOVE, ATK) with radial cooldowns, insufficient-energy state, category accent, dynamic crosshair. Per owner feedback: no energy costs, no cast-name popup, no passive text, no status icons over targets
 - [x] Powers screen: category tabs, power cards, stats, equip flow, interactions
-- [ ] Quick-swap radial wheel UI (hold Tab / long-press badge / hold View) with slow-mo: input is bound, the wheel itself is not built yet
-- [~] Touch: arc cluster, drag-to-aim, safe areas, ≥ 44 pt done; layout editor open
+- [x] Quick-swap radial wheel (hold Tab / long-press category badge / hold View) with slow-mo while open
+- [x] Touch: arc cluster, drag-to-aim, safe areas, ≥ 44 pt; layout editor (pause menu → Edit touch layout: drag, resize, reset)
 - [x] ~~Onboarding hints~~ dropped at the owner's request (not needed)
 - [x] Settings: quality, shake, motion blur, HUD scale, colorblind palette, invert Y, sensitivity, touch layout reset, Debug section (overlay + FPS counter; settings v4)
 - [x] Typography + motion (150–250 ms, reduced-motion)
@@ -112,4 +112,11 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 ## Known follow-ups (feel pass)
 - Flight camera framing at top speed still keeps the hero small.
 - Slam dust puffs read a little "balloon"-like; swap for soft sprites in the art pass.
+
+## Arena mode v1 (from playtesting)
+- [x] Enemy content as data (`src/content/enemies.ts`): Brawler, Cinder (fire-resistant), Glacier (frost-resistant), Heavy; per-element resist; 6 waves that loop harder
+- [x] `EnemySystem` (chase → telegraphed wind-up ring → lunge strike → recover; stunned/held/airborne enemies lose control) and `Arena` pacing (countdown, waves, intermission, score, game over on knockout)
+- [x] Arena HUD (wave / enemies / score, countdown, end card with Retry), Start/Leave Arena in Sandbox → World, best score saved
+- [x] Unit tests for arena pacing and enemy content
+- [ ] Enemy variety beyond melee (ranged Elemental, Flyer, Shielded): see ROADMAP 3.3
 
