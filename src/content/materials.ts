@@ -127,7 +127,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   { key: 'barrelExplosive', color: '#c22a1f', roughness: 0.45, metalness: 0.5, textureSet: 'paintedMetal' },
   { key: 'hazardStripe', color: '#ffc21a', roughness: 0.5, metalness: 0.3, emissive: '#ff9d00', emissiveIntensity: 0.15 },
   { key: 'waterTank', color: '#3f7fb8', roughness: 0.4, metalness: 0.6, textureSet: 'paintedMetal' },
-  { key: 'ice', color: '#bfeaff', roughness: 0.08, metalness: 0.1, emissive: '#5fd0ff', emissiveIntensity: 0.35 },
+  { key: 'ice', color: '#8ccdf0', roughness: 0.05, metalness: 0.15, emissive: '#2fb4f0', emissiveIntensity: 0.18 },
   { key: 'dummyBase', color: '#2a2d33', roughness: 0.6, metalness: 0.3 },
   // Arena enemies: dark armour shells with a glowing visor in the threat colour.
   { key: 'enemyShell', color: '#5a6270', roughness: 0.32, metalness: 0.7 },

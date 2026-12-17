@@ -218,12 +218,13 @@ const RAW: unknown[] = [
     // Summoned by Ice Wall. Counts as frozen (kinetic hits shatter it, fire thaws it).
     id: 'ice_wall',
     label: 'Ice wall',
-    collider: { shape: 'box', size: [5, 3.2, 0.9] },
+    collider: { shape: 'box', size: [6, 3.6, 1] },
     mass: 1,
     parts: [
-      { geometry: 'box', size: [5, 3.2, 0.9], material: 'ice' },
-      { geometry: 'box', size: [1.4, 1.1, 1.0], material: 'ice', offset: [-1.6, 1.4, 0.05], rotation: [0, 0, 18] },
-      { geometry: 'box', size: [1.2, 0.9, 1.05], material: 'ice', offset: [1.7, 1.45, -0.05], rotation: [0, 0, -24] },
+      { geometry: 'box', size: [6, 3.6, 1], material: 'ice' },
+      { geometry: 'box', size: [1.6, 1.3, 1.1], material: 'ice', offset: [-2, 1.6, 0.05], rotation: [0, 0, 18] },
+      { geometry: 'box', size: [1.3, 1.1, 1.15], material: 'ice', offset: [2.1, 1.65, -0.05], rotation: [0, 0, -24] },
+      { geometry: 'box', size: [0.9, 1.1, 1.05], material: 'ice', offset: [0.2, 1.8, 0], rotation: [0, 0, 40] },
     ],
     capacity: 8,
     grabbable: false,

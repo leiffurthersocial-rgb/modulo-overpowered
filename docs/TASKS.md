@@ -120,3 +120,17 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [x] Unit tests for arena pacing and enemy content
 - [ ] Enemy variety beyond melee (ranged Elemental, Flyer, Shielded): see ROADMAP 3.3
 
+## Visual review (2 rounds, sonnet visual-reviewer)
+Round 1 verdict "not yet polished" (VFX the weak point). Fixed: black crack starburst (now thin zigzag fissures; gravity uses a dent decal),
+Frost Nova and Thunder Strike double-scaled radii (49 m / 20 m rings), faceted crystal eruptions for Frost Nova and Ice Wall,
+flame noise erosion and stable burning-ground patches, premultiplied glow blending (fire stays saturated on bright paving),
+lightning ribbons with white core, halo and forks, dash/impact white-outs, soft and camera-faded shock rings, darker paving,
+thinner warmer fog, more grade contrast, Ice Wall half-buried (summons now stand on the ground), enemy health bars, end-card scrim.
+Round 2: Frost Nova, Ground Slam, Static Dash and arena HUD rated good. Still open (deferred, reasons):
+- [ ] Flame Stream reads as a hand glow in captures: needs elongated tongues along the aim (the container's 6x slow game time also undersells channels; verify on device first)
+- [ ] Idle auras still subtle at 1280 px: wants an element-coloured rim light on the hero (needs a node-material hook on the glTF character)
+- [ ] Gravity identity: dark-core singularity sphere + accretion ring; Force Push refraction ripple (needs a distortion pass)
+- [ ] Facade repetition (macro noise, floor bands, ~8 % lit windows) and plank tiling on the big crates
+- [ ] Ice material: refraction / Fresnel rim (currently lit faceted boxes)
+Disagreement noted: the reviewer reads lingering decals/burning ground as a leak; their lifetimes are game-time (6-10 s, burning ground 4 s) and the container runs game time ~6x slower than wall time.
+

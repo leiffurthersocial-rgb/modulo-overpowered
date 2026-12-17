@@ -388,7 +388,7 @@ export class Afterimages {
     for (const g of this.ghosts) {
       if (g.life <= 0) continue;
       g.life -= dt * 3.2;
-      g.mat.opacity = Math.max(0, g.life) * 0.5;
+      g.mat.opacity = Math.max(0, g.life) * 0.3;
       if (g.life <= 0) g.root.visible = false;
     }
   }

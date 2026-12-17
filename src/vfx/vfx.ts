@@ -30,8 +30,8 @@ const FIRE_A = new THREE.Color(2.6, 1.25, 0.32);
 const FIRE_B = new THREE.Color(0.95, 0.16, 0.02);
 const EMBER_A = new THREE.Color(4, 1.7, 0.35);
 const EMBER_B = new THREE.Color(2.2, 0.5, 0.08);
-const SMOKE_A = new THREE.Color(0.1, 0.09, 0.085);
-const SMOKE_B = new THREE.Color(0.32, 0.31, 0.3);
+const SMOKE_A = new THREE.Color(0.2, 0.185, 0.17);
+const SMOKE_B = new THREE.Color(0.42, 0.41, 0.4);
 const VOLT_A = new THREE.Color(3.2, 4.2, 6.0);
 const VOLT_B = new THREE.Color(0.6, 1.2, 4.0);
 const ICE_A = new THREE.Color(2.4, 3.0, 3.4);
@@ -1377,7 +1377,7 @@ export class VfxSystem {
           _p.copy(hand);
           _p.x += rnd(-0.05, 0.05);
           _p.z += rnd(-0.05, 0.05);
-          this.put(this.glow, _p, rnd(-0.2, 0.2), rnd(0.7, 1.2), rnd(-0.2, 0.2), rnd(0.22, 0.36), rnd(0.12, 0.19), 0.03, 2, -1, SHAPE.flame, FIRE_A, FIRE_B, 0.7);
+          this.put(this.glow, _p, rnd(-0.2, 0.2), rnd(0.7, 1.2), rnd(-0.2, 0.2), rnd(0.22, 0.36), rnd(0.16, 0.26), 0.04, 2, -1, SHAPE.flame, FIRE_A, FIRE_B, 0.75);
         }
         for (let i = this.emitCount(10 * k, dt); i > 0; i--) {
           _p.set(body.x + rnd(-0.3, 0.3), body.y + rnd(-0.5, 0.6), body.z + rnd(-0.3, 0.3));
@@ -1431,7 +1431,7 @@ export class VfxSystem {
         break;
       default:
         // Kinetic: dust kicked off the feet, a faint shimmer at the fist.
-        for (let i = this.emitCount(3 * k, dt); i > 0; i--) {
+        for (let i = this.emitCount(6 * k, dt); i > 0; i--) {
           _p.set(body.x + rnd(-0.4, 0.4), body.y - 0.85, body.z + rnd(-0.4, 0.4));
           this.put(this.smoke, _p, rnd(-0.3, 0.3), rnd(0.2, 0.5), rnd(-0.3, 0.3), rnd(0.6, 1), 0.1, 0.35, 1.5, 0, SHAPE.soft, DUST_A, DUST_B, 0.18);
         }

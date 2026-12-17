@@ -22,6 +22,7 @@ import type { CategoryDef } from '../powers/schema';
 import { CombatSystem } from '../combat/combat';
 import { ZoneSystem } from '../systems/zones';
 import { EnemySystem } from '../systems/enemies';
+import { PROP_ARCHETYPES } from '../content/props';
 import { Arena, type ArenaStatus } from './arena';
 import type { EnemyDef } from '../content/enemies';
 import { GROUPS, type RayHit } from '../physics/physics';
@@ -76,6 +77,7 @@ const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
 const _fbAt = new THREE.Vector3();
 const _tint = new THREE.Color();
+const _summonAt = new THREE.Vector3();
 const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 /** Seconds between status ambience bursts per entity. */
 const STATUS_FX_INTERVAL = 0.07;
@@ -419,7 +421,12 @@ export class Game {
       grab: (inst, fx, rt) => this.grab.execute(inst, fx, rt),
       spawnZone: (inst, fx, center) => this.zones.spawn(inst, fx, center),
       summon: (_inst, fx, at, yaw) => {
-        const e = this.level.spawnProp(fx.archetype, at, (yaw * 180) / Math.PI, false);
+        // `at` is a ground point: stand the prop on it rather than burying half of it.
+        const arch = PROP_ARCHETYPES.get(fx.archetype);
+        const c = arch?.collider;
+        const half = !c ? 0 : c.shape === 'ball' ? c.size[0]! : (c.size[1] ?? 0) / 2;
+        _summonAt.set(at.x, at.y + half, at.z);
+        const e = this.level.spawnProp(fx.archetype, _summonAt, (yaw * 180) / Math.PI, false);
         if (e !== -1) this.world.summon.add(e, { ttl: fx.lifetime });
         return e;
       },
