@@ -8,6 +8,8 @@ export interface ClipBinding {
   speedRef?: number;
   /** Fixed playback rate multiplier. */
   rate?: number;
+  /** Hold the clip still at this fraction (0..1) of its length: a pose, not a motion. */
+  pose?: number;
 }
 
 /** Full-body action clip (src/anim/stateMachine.ts ActionState). */
@@ -63,7 +65,8 @@ export const HERO: CharacterDef = {
     hold: { clip: 'Walk_Carry_Loop' },
     throw: { clip: 'OverhandThrow', once: true, rate: 1.8 },
     punch: { clip: 'Spell_Simple_Shoot', once: true, rate: 1.5 },
-    channel: { clip: 'Pistol_Aim_Neutral' },
+    // Both arms driven forward and braced: reads as pouring a stream or beam.
+    channel: { clip: 'Spell_Simple_Shoot', pose: 0.4 },
     aim: { clip: 'Pistol_Aim_Neutral' },
   },
   actions: {

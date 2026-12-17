@@ -227,9 +227,10 @@ export class GltfCharacter implements CharacterView {
       a.setLoop(THREE.LoopOnce, 1);
       a.clampWhenFinished = true;
     }
-    a.setEffectiveTimeScale(b.rate ?? 1);
+    a.setEffectiveTimeScale(b.pose !== undefined ? 0 : (b.rate ?? 1));
     a.setEffectiveWeight(0);
     a.play();
+    if (b.pose !== undefined) a.time = b.pose * clip.duration;
     return a;
   }
 

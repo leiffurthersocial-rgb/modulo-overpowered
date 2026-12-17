@@ -13,7 +13,7 @@ export default {
   cooldown: 0.7,
   channel: { tickInterval: 0.13, maxDuration: 3 },
   stages: [
-    { on: 'activate', feedback: { sfx: 'force_windup' } },
+    { on: 'activate', feedback: { sfx: 'force_windup', anim: 'cast_enter' } },
     {
       on: 'tick',
       effects: [{ type: 'projectile', speed: 62, radius: 0.16, gravity: 0, lifetime: 1.2, count: 1, shape: 'orb', color: '#e6dcff' }],

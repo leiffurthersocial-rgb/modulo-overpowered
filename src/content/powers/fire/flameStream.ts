@@ -13,7 +13,7 @@ export default {
   cooldown: 0.6,
   channel: { tickInterval: 0.1, maxDuration: 3.5 },
   stages: [
-    { on: 'activate', feedback: { sfx: 'fire_stream' } },
+    { on: 'activate', feedback: { sfx: 'fire_stream', anim: 'cast_enter' } },
     {
       on: 'tick',
       effects: [

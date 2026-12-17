@@ -13,7 +13,7 @@ export default {
   cooldown: 0.8,
   channel: { tickInterval: 0.1, maxDuration: 3 },
   stages: [
-    { on: 'activate', feedback: { sfx: 'frost_cast' } },
+    { on: 'activate', feedback: { sfx: 'frost_cast', anim: 'cast_enter' } },
     {
       on: 'tick',
       effects: [{ type: 'beam', range: 22, style: 'frost', width: 0.16, damage: 2.2, applies: { status: 'chilled', magnitude: 0.14, duration: 3 } }],
