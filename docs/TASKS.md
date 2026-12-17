@@ -57,9 +57,9 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 
 ## Delivery
 - [ ] Final review: all four reviewers on the whole milestone diff
-- [ ] Unit + Playwright (desktop Chromium, iPad WebKit) green; perf table per tier
+- [x] Unit + Playwright (desktop Chromium, iPad WebKit) green; perf table per tier (in the PR)
 - [ ] Docs: CLAUDE.md, ADDING_A_POWER.md, ROADMAP.md, CREDITS.md, DECISIONS.md
-- [ ] PR with preview URL, before/after screenshots, perf table, reviewer findings (fixed / deferred)
+- [x] PR with preview URL, before/after screenshots, perf table, reviewer findings (fixed / deferred)
 
 ---
 
@@ -119,7 +119,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [x] `EnemySystem` (chase → telegraphed wind-up ring → lunge strike → recover; stunned/held/airborne enemies lose control) and `Arena` pacing (countdown, waves, intermission, score, game over on knockout)
 - [x] Arena HUD (wave / enemies / score, countdown, end card with Retry), Start/Leave Arena in Sandbox → World, best score saved
 - [x] Unit tests for arena pacing and enemy content
-- [ ] Enemy variety beyond melee (ranged Elemental, Flyer, Shielded): see ROADMAP 3.3
+- [ ] Enemy variety beyond melee: ranged Arcer done (telegraphed dodgeable bolt, line of sight); Flyer and Shielded still open (ROADMAP 3.3)
 
 ## Visual review (2 rounds, sonnet visual-reviewer)
 Round 1 verdict "not yet polished" (VFX the weak point). Fixed: black crack starburst (now thin zigzag fissures; gravity uses a dent decal),
@@ -128,11 +128,11 @@ flame noise erosion and stable burning-ground patches, premultiplied glow blendi
 lightning ribbons with white core, halo and forks, dash/impact white-outs, soft and camera-faded shock rings, darker paving,
 thinner warmer fog, more grade contrast, Ice Wall half-buried (summons now stand on the ground), enemy health bars, end-card scrim.
 Round 2: Frost Nova, Ground Slam, Static Dash and arena HUD rated good. Still open (deferred, reasons):
-- [ ] Flame Stream reads as a hand glow in captures: needs elongated tongues along the aim (the container's 6x slow game time also undersells channels; verify on device first)
+- [x] Flame Stream reads as a hand glow in captures (billows at 3-6 m added in the VFX pass): needs elongated tongues along the aim (the container's 6x slow game time also undersells channels; verify on device first)
 - [ ] Idle auras still subtle at 1280 px: wants an element-coloured rim light on the hero (needs a node-material hook on the glTF character)
-- [ ] Gravity identity: dark-core singularity sphere + accretion ring; Force Push refraction ripple (needs a distortion pass)
+- [x] Gravity identity: void orbs (black core + magenta fresnel rim). Still open: Force Push refraction ripple (needs a distortion pass)
 - [ ] Facade repetition (macro noise, floor bands, ~8 % lit windows) and plank tiling on the big crates
-- [ ] Ice material: refraction / Fresnel rim (currently lit faceted boxes)
+- [x] Ice material: translucent with a fresnel rim (true refraction deferred: needs a transmission pass)
 Disagreement noted: the reviewer reads lingering decals/burning ground as a leak; their lifetimes are game-time (6-10 s, burning ground 4 s) and the container runs game time ~6x slower than wall time.
 
 ## More powers (from playtesting: "not that much to test")
@@ -150,9 +150,9 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
   - [x] Frost Nova mist thin and under 0.5 m; spikes translucent cyan with a fresnel rim
   - [x] Ice material fresnel rim (new generic material `rim`); barrels flat enamel + normal detail (new `detailOnly`); gravity black core with orbiting magenta streaks; brighter force-wave front and rings
   - [x] Low: cooler hemisphere fill under the HDRI, touch buttons more opaque
-  - [ ] Deferred: one consistent cast hand (the UAL cast clip fires from either hand; needs per-clip hand bones), paving macro tint, facade variety
+  - [ ] Deferred: one consistent cast hand (the UAL cast clip fires from either hand; needs per-clip hand bones), facade variety (paving macro tint done)
   - [x] Visual review round 2 (sonnet visual-reviewer, freeze-frame captures): overall 6/10 (Fire 6.5, Lightning 6, Frost 6, Kinetic 5.5, Gravity 4, materials 6.5, lighting 7). Fixed after it: gravity void orbs (black sphere + magenta fresnel rim, drawn after the particles; singularity holds one), saturated magenta, kinetic impact violet ripple + shock disc + more dust, translucent ice (new material `opacity`) with jagged top shards and pooled base mist
-  - [ ] Still open from round 2: fireball impact reads as a round blob (break into eroded puffs), paving tiling (roughness variation, macro tint, darker grout), lit/dark window variation, low-poly trees, Storm Cell/Tesla need a visible bolt in every frame
+  - [ ] Still open from round 2: fireball impact reads as a round blob (break into eroded puffs), lit/dark window variation, low-poly trees, Storm Cell/Tesla need a visible bolt in every frame
   - [x] Storm Cell: new `storm` zone style (dark cell overhead, ground-crawling arcs); Tesla Coil crackles from its top while planted
   - [x] Code review of this pass (sonnet code-reviewer): 0 high, 0 medium. Lows fixed: Arcer bolts need line of sight, void orbs evict the oldest one-shot (never a held singularity) and keep their pulse, ground raycast hoisted, enemy tests for line of sight / stun cancel / dead band / strike point. Disagreement: translucent ice keeps depth writes (with depthWrite off, particles behind the wall draw over it); captures show no popping between the shards
   - Capture note: the software renderer needs ~1 s per screenshot while the sim keeps running, so short effects were dead by the time they were captured. `shot.cjs` now freezes the sim (hit-stop) during each screenshot
