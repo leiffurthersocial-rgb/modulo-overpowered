@@ -15,6 +15,7 @@ import {
   select,
   smoothstep,
   vec2,
+  vec3,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { MaterialDef } from '../content/schema';
@@ -95,8 +96,21 @@ function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, {
   if (s.accent) base = mix(base, color(s.accent).mul(tone), h.greaterThan(1 - s.accentChance).select(float(1), float(0))) as V3;
   const j = jointMask(local, size, s.joint);
   const grime = grimeNoise(s.grime);
+  // Macro drift (~30 m): slightly warmer / cooler patches so large areas never read as one
+  // repeated tile, scaled with the grime amount.
+  const macro = mx_noise_float(positionWorld.mul(0.035));
+  const drift = vec3(macro.mul(0.07), macro.mul(0.035), macro.mul(-0.02)).mul(s.grime * 8).add(1);
+  base = base.mul(drift) as V3;
+  if (s.joint > 0) {
+    // Worn bevel: each slab darkens a little toward its edges, so joints read as depth.
+    const edge = min(local, float(1).sub(local)).mul(size);
+    const bevel = smoothstep(float(0), float(0.06), min(edge.x, edge.y));
+    base = base.mul(mix(float(0.84), float(1), bevel)) as V3;
+  }
   const col = mix(base.mul(grime), color(s.jointColor), j) as V3;
-  const rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)), float(1), j).clamp(0.04, 1) as F;
+  // Polished / scuffed patches: low-frequency roughness drift, plus per-slab variation.
+  const polish = mx_noise_float(positionWorld.mul(0.09)).mul(0.16);
+  const rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)).add(polish), float(1), j).clamp(0.04, 1) as F;
   return { color: col, roughness: rough };
 }
 
