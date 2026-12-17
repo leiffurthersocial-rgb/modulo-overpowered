@@ -33,7 +33,7 @@ export interface CombatEvents {
   onInteraction(rule: InteractionRule, e: Entity, at: THREE.Vector3): void;
   onStatus(e: Entity, ev: StatusEvent): void;
   onArc(from: THREE.Vector3, to: THREE.Vector3): void;
-  onBreak(e: Entity, at: THREE.Vector3, debris: 'wood' | 'metal' | 'ice'): void;
+  onBreak(e: Entity, at: THREE.Vector3, debris: 'wood' | 'metal' | 'ice' | 'concrete'): void;
   onExplode(at: THREE.Vector3, radius: number, element: string): void;
   onPlayerHit(amount: number): void;
 }

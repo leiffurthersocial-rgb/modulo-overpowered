@@ -33,5 +33,5 @@ export default {
       },
     },
   ],
-  presentation: { icon: 'flare_jump', anim: 'none', stats: { distance: 'high arc' } },
+  presentation: { icon: 'flare_jump', anim: 'none', trail: { shape: 'fireball', radius: 0.35 }, stats: { distance: 'high arc' } },
 } satisfies PowerInput;

@@ -20,7 +20,7 @@ export default {
         { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 0.3 },
         { type: 'area_effect', origin: 'self', radius: 3, force: 8, upward: 5, damage: 8, applies: { status: 'shocked', duration: 0.8 } },
       ],
-      feedback: { anim: 'leap', shake: 0.2, fovKick: 7, vfx: { id: 'spark_burst', at: 'self', scale: 1 }, decal: { id: 'scorch', at: 'self', radius: 1.6, life: 6 }, sfx: 'lightning_dash', rumble: { strong: 0.3, weak: 0.3, duration: 0.12 } },
+      feedback: { anim: 'leap', shake: 0.2, fovKick: 7, vfx: { id: 'lightning_strike', at: 'self', scale: 1.6 }, decal: { id: 'scorch', at: 'self', radius: 1.6, life: 6 }, sfx: 'lightning_dash', rumble: { strong: 0.3, weak: 0.3, duration: 0.12 } },
     },
     {
       on: 'land',
@@ -41,5 +41,5 @@ export default {
   ],
   endOn: ['land'],
   maxDuration: 4,
-  presentation: { icon: 'thunder_strike', anim: 'none', stats: { damage: '22 on landing', status: 'Shocked' } },
+  presentation: { icon: 'thunder_strike', anim: 'none', trail: { shape: 'spark', radius: 0.35 }, stats: { damage: '22 on landing', status: 'Shocked' } },
 } satisfies PowerInput;

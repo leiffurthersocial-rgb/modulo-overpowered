@@ -29,5 +29,5 @@ export default {
     { on: 'end', effects: [{ type: 'zone', origin: 'self', radius: 1.8, duration: 2.5, tickInterval: 0.5, damage: 3, style: 'fire_ground', applies: { status: 'burning', magnitude: 0.4, duration: 2 } }] },
   ],
   maxDuration: 0.8,
-  presentation: { icon: 'flare_jump', anim: 'none', stats: { damage: '12 + burning' } },
+  presentation: { icon: 'flare_jump', anim: 'none', trail: { shape: 'fireball', radius: 0.4 }, stats: { damage: '12 + burning' } },
 } satisfies PowerInput;

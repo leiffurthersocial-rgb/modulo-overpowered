@@ -79,6 +79,7 @@ const _v = new THREE.Vector3();
 const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
 const _fbAt = new THREE.Vector3();
+const _trailN = new THREE.Vector3();
 const _tint = new THREE.Color();
 const _fbTo = new THREE.Vector3();
 const _summonAt = new THREE.Vector3();
@@ -166,6 +167,8 @@ export class Game {
   private flipT = 0;
   private seenAirJumps = 0;
   private seenModeChanges = 0;
+  private readonly torn: Entity[] = [];
+  private wasBoosting = false;
   private seenWallJumps = 0;
   private seenMantles = 0;
   private hdriLoaded = false;
@@ -347,7 +350,7 @@ export class Game {
   private setupPowers(): void {
     this.loadout = new Loadout(LIBRARY, this.settings.loadout ?? DEFAULT_LOADOUT);
     const aim = { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() };
-    this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity, () => this.loadout.passive);
+    this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity, () => this.loadout.passive, (a, at) => this.tearOut(a, at));
     this.combat = new CombatSystem(this.world, this.physics, this.player, STATUS_DEFS, INTERACTIONS, () => this.loadout.passive, {
       onDamage: (entity, amount, element, at) => this.events.emit('damage', { entity, amount, element, at }),
       onInteraction: (rule, entity, at) => {
@@ -679,6 +682,29 @@ export class Game {
     }
   }
 
+  /**
+   * Telekinesis with nothing in reach rips a slab out of the ground: crack decal, dust burst,
+   * and the slab rises into the pull. Only the newest few slabs stay in the world.
+   */
+  private tearOut(archetype: string, at: THREE.Vector3): Entity | -1 {
+    _fbAt.copy(at).setY(at.y + 0.3);
+    const e = this.level.spawnProp(archetype, _fbAt, (this.player.viewYaw * 180) / Math.PI, false);
+    if (e === -1) return -1;
+    this.spawned.push(e);
+    this.torn.push(e);
+    if (this.torn.length > 6) {
+      const old = this.torn.shift()!;
+      if (old !== this.world.held) this.pendingDestroy.push(old);
+    }
+    _fbAt.copy(at).setY(at.y + 0.05);
+    this.vfx.decal('crack', _fbAt, 1.6, 10);
+    this.vfx.play('dust', _fbAt, '#c9c2b6', 1.1);
+    this.vfx.breakApart(_fbAt, 'concrete');
+    this.cam.addTrauma(0.18 * this.settings.cameraShake);
+    this.sfx.play('impact_heavy', 0);
+    return e;
+  }
+
   /** Debug / Power Lab: an arena enemy `distance` m ahead (works outside the arena too). */
   spawnEnemyInFront(id: string, distance = 12): boolean {
     const def = ENEMY_DEFS.get(id);
@@ -804,6 +830,7 @@ export class Game {
     this.vfx.clear();
     this.player.setMovementMode('ground', null);
     for (const e of this.spawned) this.destroyProp(e);
+    this.torn.length = 0;
     for (const e of [...this.world.summon.entities]) this.destroyProp(e);
     this.spawned = [];
     this.pendingDestroy.length = 0;
@@ -928,7 +955,7 @@ export class Game {
     this.aimRef.point.copy(this.cam.aimPoint);
 
     // 5. render
-    renderBodies(this.world, alpha, simDt);
+    renderBodies(this.world, alpha, simDt, Math.min(0.09, this.clock.hitStop * 1.4), realDt);
     this.level.instances.flush();
     this.projectiles.render(alpha);
     this.zones.render(this.vfx, simDt);
@@ -1017,7 +1044,6 @@ export class Game {
     else if (held?.phase === 'aiming') overlay = 'aim';
     else if (charging) overlay = 'charge';
     else if (this.grab.holding) overlay = this.grab.carry === 'telekinesis' ? 'charge' : 'hold';
-    else if (p.mode === 'flight' && p.boosting) overlay = 'channel'; // fists forward: the classic flying pose
     else if (p.aimFacing > 0.3 && this.rig.action.weight < 0.5) overlay = 'punch';
     if (p.sinceHurt < this.lastSinceHurt) this.rig.playAction(p.hp < p.maxHp * 0.5 ? 'knockback' : 'hurt');
     this.lastSinceHurt = p.sinceHurt;
@@ -1050,7 +1076,7 @@ export class Game {
       this.flipT = AIR_FLIP_TIME;
       this.rig.playAction('leap');
       _fbAt.set(_renderPos.x, _renderPos.y - 0.9, _renderPos.z);
-      this.vfx.play('impact_ripple', _fbAt, this.loadout.primary.palette.primary, 0.45);
+      this.vfx.play('impact_ripple', _fbAt, this.loadout.primary.palette.primary, 0.3);
       this.vfx.play('dust', _fbAt, '#cfc6b8', 0.4);
       this.sfx.play('swing', 0);
     }
@@ -1069,6 +1095,42 @@ export class Game {
       this.sfx.play(p.mode === 'flight' ? 'leap' : 'land', 0);
     }
     this.rig.root.rotation.set(this.flightPitch + flip, yaw, this.wallLean + this.flightRoll, 'YXZ');
+    // Flight: arms reach ahead when cruising or boosting; a wake follows you; boosting
+    // punches a shock ring through the air.
+    const flySpeed = p.mode === 'flight' ? v.length() : 0;
+    this.rig.setReach(p.mode === 'flight' && !this.grab.holding && (p.boosting || Math.hypot(v.x, v.z) > 9) ? 1 : 0);
+    const accent = this.loadout.primary.palette.primary;
+    if (flySpeed > 8) this.vfx.trail(_renderPos, v, _tint.set(accent).multiplyScalar(1.6), 0.28 + Math.min(0.3, flySpeed * 0.008), 'force');
+    const boosting = p.mode === 'flight' && p.boosting;
+    if (boosting && !this.wasBoosting) {
+      _trailN.copy(v);
+      if (_trailN.lengthSq() < 1) _trailN.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      _trailN.normalize();
+      _fbAt.copy(_renderPos).addScaledVector(_trailN, -0.6);
+      this.vfx.ring(_fbAt, 2.6, _tint.set(accent).multiplyScalar(2.4), 0.35, _trailN);
+      this.vfx.play('dust', _fbAt, '#d8d2c8', 0.5);
+      this.cam.kickFov(9);
+      this.cam.addTrauma(0.12 * this.settings.cameraShake);
+      this.sfx.play('leap', 0);
+    }
+    this.wasBoosting = boosting;
+    // Telekinesis: the held object sits in a psionic shimmer with motes drifting off it.
+    if (this.grab.holding && this.grab.carry === 'telekinesis') {
+      const ht = this.world.transform.get(this.world.held);
+      if (ht) {
+        _trailN.set(0, 0, 0);
+        for (let i = 0; i < 2; i++) {
+          _fbAt.set(ht.pos.x + (Math.random() - 0.5) * 1.6, ht.pos.y + (Math.random() - 0.5) * 1.0, ht.pos.z + (Math.random() - 0.5) * 1.6);
+          this.vfx.trail(_fbAt, _trailN, _tint.set(accent).multiplyScalar(2.6), 0.5, 'force');
+        }
+      }
+    }
+    // Movement and dash powers carry their element's trail while active.
+    for (const inst of this.runtime.instances) {
+      const tr = inst.def.presentation.trail;
+      if (!tr || inst.ended || inst.phase !== 'active') continue;
+      this.vfx.trail(_renderPos, v, _tint.set(inst.color).multiplyScalar(1.8), tr.radius, tr.shape);
+    }
     if (p.wall.mode === 'run' && Math.random() < dt * 14) {
       _fbAt.set(_renderPos.x - p.wall.nx * 0.4, _renderPos.y - 0.6, _renderPos.z - p.wall.nz * 0.4);
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.35);

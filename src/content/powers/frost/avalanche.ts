@@ -38,5 +38,5 @@ export default {
   ],
   endOn: ['land'],
   maxDuration: 4,
-  presentation: { icon: 'frost_nova', anim: 'none', stats: { damage: '14 on landing', status: 'Chilled' } },
+  presentation: { icon: 'frost_nova', anim: 'none', trail: { shape: 'shard', radius: 0.4 }, stats: { damage: '14 on landing', status: 'Chilled' } },
 } satisfies PowerInput;

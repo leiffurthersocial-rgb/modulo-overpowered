@@ -279,6 +279,8 @@ export class ProceduralRig implements CharacterView {
     add(kneeR, box(0.12, 0.08, 0.24), accent, 0, -0.42, -0.05);
   }
 
+  setReach(): void {}
+
   setGrip(): void {
     // The capsule rig has no arm chain to solve.
   }

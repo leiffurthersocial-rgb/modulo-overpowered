@@ -23,5 +23,5 @@ export default {
       feedback: { anim: 'leap', shake: 0.15, fovKick: 4, vfx: { id: 'impact_ripple', at: 'self', scale: 0.9 }, sfx: 'zero_g', rumble: { strong: 0.2, weak: 0.3, duration: 0.15 } },
     },
   ],
-  presentation: { icon: 'zero_g', anim: 'none', stats: { airtime: '2 s hover' } },
+  presentation: { icon: 'zero_g', anim: 'none', trail: { shape: 'force', radius: 0.3 }, stats: { airtime: '2 s hover' } },
 } satisfies PowerInput;

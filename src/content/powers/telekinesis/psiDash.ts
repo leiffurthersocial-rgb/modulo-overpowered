@@ -27,5 +27,5 @@ export default {
     },
   ],
   maxDuration: 0.8,
-  presentation: { icon: 'gravity_lash', anim: 'none', stats: { damage: '10 + weightless' } },
+  presentation: { icon: 'gravity_lash', anim: 'none', trail: { shape: 'force', radius: 0.45 }, stats: { damage: '10 + weightless' } },
 } satisfies PowerInput;

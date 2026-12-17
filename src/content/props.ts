@@ -13,6 +13,17 @@ const RAW: unknown[] = [
     breakable: { hp: 70, debris: 'wood' },
   },
   {
+    // Torn out of the pavement by telekinesis when nothing else is in reach.
+    id: 'rubble',
+    label: 'Rubble slab',
+    collider: { shape: 'box', size: [2.4, 0.7, 1.7] },
+    mass: 420,
+    parts: [{ geometry: 'box', size: [2.4, 0.7, 1.7], material: 'rubble' }],
+    capacity: 24,
+    tags: ['breakable'],
+    breakable: { hp: 60, debris: 'concrete' },
+  },
+  {
     id: 'crate_big',
     label: 'Big crate',
     collider: { shape: 'box', size: [2, 2, 2] },

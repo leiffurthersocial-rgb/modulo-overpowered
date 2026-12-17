@@ -83,7 +83,7 @@ export class OverShoulderCamera {
     // Kept tight in flight: the speed FOV kick already sells speed and would shrink the hero further.
     // Carrying: pull back and further over the shoulder so the load overhead doesn't hide the crosshair.
     this.carryK += ((this.carrying ? 1 : 0) - this.carryK) * Math.min(1, 6 * dt);
-    const targetDist = (flying ? 4.3 + Math.min(1.4, speed * 0.03) : 3.6) + 1.6 * this.carryK;
+    const targetDist = (flying ? 3.1 + Math.min(0.6, speed * 0.012) : 3.6) + 1.6 * this.carryK;
     const shoulder = (flying ? 0.4 : 0.65) + 0.55 * this.carryK;
     _desired.copy(_pivot).addScaledVector(_right, shoulder).addScaledVector(_up, 0.25);
     // Collision: cast from pivot toward the boom end, pull in on hit.
@@ -119,9 +119,10 @@ export class OverShoulderCamera {
 
     // FOV: speed-based widening in flight/dash plus decaying kicks.
     const speedT = Math.min(1, Math.max(0, (speed - 12) / 38));
-    this.speedFov += (speedT * 22 - this.speedFov) * Math.min(1, 3 * dt);
+    // Capped lower than it could go: a wide FOV shrinks the hero, and the wake + wind lines already sell speed.
+    this.speedFov += (speedT * 13 - this.speedFov) * Math.min(1, 3 * dt);
     this.fovKick *= Math.exp(-6 * dt);
-    const fov = this.baseFov + this.speedFov + this.fovKick;
+    const fov = this.baseFov + Math.min(22, this.speedFov + this.fovKick);
     if (Math.abs(cam.fov - fov) > 0.01) {
       cam.fov = fov;
       cam.updateProjectionMatrix();

@@ -17,6 +17,7 @@ const _st = new THREE.Color();
 /** Pre-parsed status tints (HDR-boosted so frozen bodies read as icy). */
 const TINTS = new Map([...STATUS_DEFS.values()].filter((d) => d.tint).map((d) => [d.id, { c: new THREE.Color(d.tint).multiplyScalar(1.25), flicker: d.flicker }]));
 let _time = 0;
+let _shakeTime = 0;
 
 /** After each physics step: copy body poses into transforms (prev ← cur first). */
 export function syncBodies(world: GameWorld, killY: number): void {
@@ -105,9 +106,13 @@ export function damageDummy(world: GameWorld, e: number, amount: number, stun: n
   if (d.hp <= 0 && !enemy) d.hp = d.maxHp;
 }
 
-/** Per frame: interpolate transforms and upload instance matrices. */
-export function renderBodies(world: GameWorld, alpha: number, dt = 0): void {
+/**
+ * Per frame: interpolate transforms and upload instance matrices. `hitShake` (metres) jitters
+ * freshly hit dummies while hit-stop holds the sim, decaying as the freeze runs out.
+ */
+export function renderBodies(world: GameWorld, alpha: number, dt = 0, hitShake = 0, realDt = 0): void {
   _time += dt;
+  _shakeTime += realDt;
   const vs = world.visual;
   for (let i = 0; i < vs.size; i++) {
     const e = vs.entities[i]!;
@@ -131,10 +136,18 @@ export function renderBodies(world: GameWorld, alpha: number, dt = 0): void {
         tinted = true;
       }
     }
-    if (v.settled && !dummy?.flash && !tinted && !v.tinted) continue;
+    const shaking = hitShake > 0 && !!dummy && dummy.flash > 0.5;
+    if (v.settled && !dummy?.flash && !tinted && !v.tinted && !shaking) continue;
     const b = world.body.get(e);
     _p.lerpVectors(t.prevPos, t.pos, alpha);
     _q.slerpQuaternions(t.prevQuat, t.quat, alpha);
+    if (shaking) {
+      // Side-to-side on the ground, mostly up-and-down in the air.
+      const k = hitShake * dummy.flash * Math.sin(_shakeTime * 95 + e * 2.3);
+      _p.x += k * 0.8;
+      _p.z += k * 0.5;
+      _p.y += k * 0.3;
+    }
     _base.compose(_p, _q, _s);
     for (const part of v.parts) {
       _m.multiplyMatrices(_base, part.local);

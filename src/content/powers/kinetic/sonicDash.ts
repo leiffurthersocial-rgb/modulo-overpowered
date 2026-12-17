@@ -28,5 +28,5 @@ export default {
     { on: 'contact', once: true, effects: [{ type: 'time_scale', scale: 0.4, duration: 0.25 }] },
   ],
   maxDuration: 0.8,
-  presentation: { icon: 'force_push', anim: 'none', stats: { damage: '14 per target' } },
+  presentation: { icon: 'force_push', anim: 'none', trail: { shape: 'force', radius: 0.45 }, stats: { damage: '14 per target' } },
 } satisfies PowerInput;

@@ -32,6 +32,8 @@ export class GrabSystem {
     private readonly aimEntity: () => number,
     /** Kinetic passive: thrown objects fly faster and hit harder. */
     private readonly passive: () => { thrownDamage?: number; thrownSpeed?: number } = () => ({}),
+    /** Spawns `archetype` at `at` (ground level) for fallback grabs; returns the entity or -1. */
+    private readonly spawnFallback: (archetype: string, at: THREE.Vector3) => number = () => -1,
   ) {}
 
   /** Carry pose for the hands: underside height above the feet, forward offset, half width. */
@@ -75,6 +77,11 @@ export class GrabSystem {
         bestScore = score;
         best = e;
       }
+    }
+    if (best === -1 && fx.fallbackProp) {
+      _v.set(p.pos.x + _f.x * 3, p.pos.y - 0.9, p.pos.z + _f.z * 3);
+      const e = this.spawnFallback(fx.fallbackProp, _v);
+      if (e !== -1 && this.world.body.has(e)) best = e;
     }
     if (best === -1) return;
     const b = this.world.body.get(best)!;

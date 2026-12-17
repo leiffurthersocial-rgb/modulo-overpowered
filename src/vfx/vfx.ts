@@ -1310,7 +1310,19 @@ export class VfxSystem {
   }
 
   /** Projectile trails by shape. */
-  trail(at: THREE.Vector3, vel: THREE.Vector3, color: THREE.Color, radius: number, shape: 'orb' | 'fireball' | 'shard'): void {
+  trail(at: THREE.Vector3, vel: THREE.Vector3, color: THREE.Color, radius: number, shape: 'orb' | 'fireball' | 'shard' | 'spark' | 'force'): void {
+    if (shape === 'spark') {
+      // Jagged and instant: short-lived streaks thrown sideways off the path, plus a hot core.
+      for (let i = 0; i < 3; i++) this.put(this.glow, at, rnd(-6, 6), rnd(-3, 6), rnd(-6, 6), rnd(0.12, 0.24), 0.09, 0.03, 0, 0, SHAPE.streak, VOLT_A, VOLT_B);
+      this.put(this.glow, at, 0, 0, 0, 0.12, radius * 1.2, radius * 0.3, 0, 0, SHAPE.soft, VOLT_A, VOLT_B, 0.7);
+      return;
+    }
+    if (shape === 'force') {
+      // Kinetic / psionic: a soft tinted wake that swells and fades, with a few dust motes.
+      this.put(this.glow, at, -vel.x * 0.03, -vel.y * 0.03, -vel.z * 0.03, rnd(0.2, 0.32), radius * 0.6, radius * 2.2, 0, 0, SHAPE.soft, color, color, 0.35);
+      if (Math.random() < 0.3 * this.density) this.put(this.smoke, at, rnd(-1, 1), rnd(-0.5, 0.5), rnd(-1, 1), rnd(0.5, 0.8), radius, radius * 3, 1.5, 0, SHAPE.soft, DUST_A, DUST_B, 0.2);
+      return;
+    }
     if (shape === 'fireball') {
       this.put(this.glow, at, rnd(-0.6, 0.6), rnd(0, 1), rnd(-0.6, 0.6), rnd(0.18, 0.3), radius * 1.6, radius * 3, 3, -4, SHAPE.flame, FIRE_A, FIRE_B);
       if (Math.random() < 0.35) this.put(this.glow, at, rnd(-2, 2), rnd(0, 3), rnd(-2, 2), rnd(0.5, 0.9), 0.04, 0.02, 1, 3, SHAPE.streak, EMBER_A, EMBER_B);

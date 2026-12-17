@@ -40,5 +40,5 @@ export default {
     { on: 'contact', once: true, effects: [{ type: 'time_scale', scale: 0.35, duration: 0.3 }] },
   ],
   maxDuration: 1,
-  presentation: { icon: 'static_dash', anim: 'none', stats: { damage: '16 per target' } },
+  presentation: { icon: 'static_dash', anim: 'none', trail: { shape: 'spark', radius: 0.35 }, stats: { damage: '16 per target' } },
 } satisfies PowerInput;

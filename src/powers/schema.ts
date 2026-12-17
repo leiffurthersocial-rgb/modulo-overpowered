@@ -217,6 +217,8 @@ export const GrabThrowSchema = z.object({
   pullSpeed: z.number().positive().default(7),
   /** 'hands' carries overhead with arm IK; 'telekinesis' floats it beside you, hand raised. */
   carry: z.enum(['hands', 'telekinesis']).default('hands'),
+  /** Prop archetype torn out of the ground in front of you when nothing grabbable is in range. */
+  fallbackProp: z.string().optional(),
 });
 
 export const TimeScaleSchema = z.object({
@@ -375,6 +377,10 @@ export const PowerDefSchema = z
       color: hex.optional(),
       /** Card stat line overrides, e.g. { damage: '40 + burn' }. */
       stats: z.record(z.string(), z.string()).optional(),
+      /** Particle trail on the caster while the power is active (movement and dash shape language). */
+      trail: z
+        .object({ shape: z.enum(['fireball', 'shard', 'spark', 'force', 'orb']), radius: z.number().positive().default(0.35) })
+        .optional(),
     }),
   })
   .refine((p) => p.stages.some((s) => s.on === 'activate'), { message: 'power needs an activate stage' })

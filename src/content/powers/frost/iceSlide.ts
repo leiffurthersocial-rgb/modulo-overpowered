@@ -32,5 +32,5 @@ export default {
     { on: 'end', effects: [{ type: 'zone', origin: 'self', radius: 2.6, duration: 4, tickInterval: 0.4, style: 'frost_field', applies: { status: 'chilled', magnitude: 0.35, duration: 2 } }], feedback: { vfx: { id: 'ice_burst', at: 'self', scale: 0.7 }, decal: { id: 'frost', at: 'self', radius: 2.4, life: 6 } } },
   ],
   maxDuration: 1.2,
-  presentation: { icon: 'ice_slide', anim: 'none', stats: { damage: '14 + chill per target', status: 'Chilled' } },
+  presentation: { icon: 'ice_slide', anim: 'none', trail: { shape: 'shard', radius: 0.35 }, stats: { damage: '14 + chill per target', status: 'Chilled' } },
 } satisfies PowerInput;

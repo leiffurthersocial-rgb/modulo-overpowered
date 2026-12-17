@@ -31,6 +31,8 @@ export interface CharacterView {
    * centre of the object's underside `y` up and `z` forward, hands `halfWidth` apart.
    */
   setGrip(active: boolean, y: number, z: number, halfWidth: number): void;
+  /** Flight cruise pose: both arms reach along the body's up axis (ahead of you when flying flat), 0..1. */
+  setReach(weight: number): void;
 }
 
 const _S = new THREE.Vector3();
@@ -97,6 +99,8 @@ export class GltfCharacter implements CharacterView {
   private readonly arms: Arm[] = [];
   private gripW = 0;
   private gripActive = false;
+  private reachTarget = 0;
+  private reachW = 0;
   private readonly grip = new THREE.Vector3();
   private gripHalf = 0.2;
   private prevState: LocoState | null = null;
@@ -168,6 +172,38 @@ export class GltfCharacter implements CharacterView {
     this.gripActive = active;
     this.grip.set(0, y, -z);
     this.gripHalf = halfWidth;
+  }
+
+  setReach(weight: number): void {
+    this.reachTarget = weight;
+  }
+
+  /** Arms straight out along the root's up axis, fists slightly together and forward. */
+  private solveReach(dt: number): void {
+    this.reachW += (this.reachTarget - this.reachW) * Math.min(1, dt * 8);
+    if (this.reachW < 0.01 || this.gripW > 0.5 || this.arms.length !== 2) return;
+    const root = this.root;
+    root.updateMatrixWorld(true);
+    this.arms[0]!.upper.getWorldPosition(_a);
+    this.arms[1]!.upper.getWorldPosition(_b);
+    const outward = _out.copy(_a).sub(_b);
+    if (outward.lengthSq() < 1e-6) return;
+    outward.normalize();
+    _T.set(0, 1, 0).applyQuaternion(root.getWorldQuaternion(_wq)); // body up
+    root.getWorldDirection(_P).negate(); // body forward (root +Z points backwards for this rig)
+    for (let i = 0; i < 2; i++) {
+      const arm = this.arms[i]!;
+      const sign = i === 0 ? 1 : -1;
+      // Lead arm (right) fully extended; the other a little lower, like a classic flying pose.
+      _H.copy(_T).addScaledVector(_P, i === 0 ? 0.12 : 0.35).addScaledVector(outward, -sign * 0.12);
+      arm.upper.getWorldPosition(_S);
+      arm.lower.getWorldPosition(_E);
+      aimBone(arm.upper, _E.sub(_S), _H, this.reachW);
+      arm.lower.getWorldPosition(_E);
+      arm.hand.getWorldPosition(_b);
+      _H.copy(_T).addScaledVector(_P, i === 0 ? 0.12 : 0.35).addScaledVector(outward, -sign * 0.12);
+      aimBone(arm.lower, _b.sub(_E), _H, this.reachW);
+    }
   }
 
   /** Analytic two-bone IK: both hands to the underside corners of the carried prop. */
@@ -325,6 +361,7 @@ export class GltfCharacter implements CharacterView {
     for (const [ov, slot] of this.overlays) slot.action.setEffectiveWeight(ov === overlay ? share : 0);
     this.mixer.update(dt);
     this.solveGrip(dt);
+    this.solveReach(dt);
   }
 }
 

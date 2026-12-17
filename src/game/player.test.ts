@@ -80,6 +80,25 @@ describe('air jump and flight', () => {
     expect(p.grounded).toBe(true);
   });
 
+  it('holding jump hangs longer at the apex than a tap', () => {
+    const airtime = (hold: boolean): number => {
+      const { p, input } = setup(-80, 20, 0);
+      step(p, input, 5);
+      let frames = 0;
+      let left = false;
+      step(p, input, 150, (i) => {
+        input.setButton('jump', InputSource.Script, i === 1 || (hold && i > 1));
+        if (!p.grounded) {
+          left = true;
+          frames++;
+        }
+      });
+      expect(left).toBe(true);
+      return frames;
+    };
+    expect(airtime(true)).toBeGreaterThan(airtime(false) + 3);
+  });
+
   it('flight takes off from the ground and lands again on touch-down', () => {
     const { p, input } = setup(-60, 20, 0);
     step(p, input, 5);
@@ -92,6 +111,19 @@ describe('air jump and flight', () => {
     step(p, input, 120);
     expect(p.mode).toBe('ground');
     expect(p.grounded).toBe(true);
+  });
+
+  it('takeoff clears head height and forward flight at the default camera pitch stays airborne', () => {
+    const { p, input } = setup(-60, 20, 0);
+    step(p, input, 5);
+    p.setMovementMode('flight', { type: 'movement_mode', mode: 'toggle', speed: 18, boostSpeed: 48, verticalSpeed: 13, accel: 4.5, boostDrain: 10 });
+    step(p, input, 60);
+    expect(p.pos.y).toBeGreaterThan(3);
+    p.viewPitch = -0.12; // the camera's resting pitch
+    input.setMove(InputSource.Script, 0, 1);
+    step(p, input, 120);
+    expect(p.mode).toBe('flight');
+    expect(p.pos.y).toBeGreaterThan(2.5);
   });
 });
 

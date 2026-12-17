@@ -99,7 +99,7 @@ export const PropArchetypeSchema = z.object({
    */
   tags: z.array(z.string()).default([]),
   /** Breakable props take damage and break (shatter / splinter) at 0 hp. */
-  breakable: z.object({ hp: z.number().positive(), debris: z.enum(['wood', 'metal', 'ice']).default('wood') }).optional(),
+  breakable: z.object({ hp: z.number().positive(), debris: z.enum(['wood', 'metal', 'ice', 'concrete']).default('wood') }).optional(),
   /** 'fixed' bodies never move (summoned ice walls). */
   body: z.enum(['dynamic', 'fixed']).default('dynamic'),
   /** Listed in the sandbox spawn menu. */

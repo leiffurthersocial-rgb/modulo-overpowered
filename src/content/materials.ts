@@ -104,6 +104,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   { key: 'paintYellow', color: '#e7b425', roughness: 0.62, metalness: 0 },
   // Moving props use UV-mapped (not world-space) materials so patterns stick to them.
   { key: 'propMetal', color: '#ffffff', roughness: 0.5, metalness: 1, textureSet: 'metal' },
+  { key: 'rubble', color: '#a9a39a', roughness: 0.92, metalness: 0, textureSet: 'concrete', detailOnly: true },
   // ---- Set dressing (static, merged per material)
   { key: 'decorMetal', color: '#3b4046', roughness: 0.45, metalness: 0.6 },
   { key: 'decorLight', color: '#d9d4cb', roughness: 0.5, metalness: 0.1 },

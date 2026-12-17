@@ -27,6 +27,11 @@ export const GROUND_TUNING = {
   airJumpSpeed: 12,
   /** Horizontal speed an air jump can redirect to (at least walk speed). */
   airJumpSteer: 12,
+  /** Holding jump near the apex (|vy| below apexBand) halves gravity: a moment to aim the landing. */
+  apexBand: 2.6,
+  apexGravity: 0.5,
+  /** Falling is a bit heavier than rising, so jumps feel snappy instead of floaty. */
+  fallGravity: 1.25,
 };
 
 /** Wall-run / wall-climb tuning (parkour available to every category). */
@@ -426,7 +431,7 @@ export class Player {
       if (was !== 'flight') {
         // Take off: a hop so touching the ground doesn't land you again straight away.
         this.velocity.y = Math.max(this.velocity.y, 7);
-        this.flightGrace = 0.45;
+        this.flightGrace = 0.6;
         this.grounded = false;
         this.leaveWall();
       }
@@ -552,14 +557,19 @@ export class Player {
       const f = this.flight;
       this.boosting = input.isDown('sprint') && loadout.drain(f.boostDrain * dt);
       const speed = this.boosting ? f.boostSpeed : f.speed;
-      // Fly along the full camera direction (pitch included) for forward input.
-      const cp = Math.cos(this.viewPitch);
+      // Fly along the full camera direction (pitch included) for forward input. A small dead
+      // zone around level keeps the default slightly-down camera from steering you into the ground.
+      const dz = 0.22;
+      const pitch = Math.abs(this.viewPitch) < dz ? 0 : this.viewPitch - Math.sign(this.viewPitch) * dz;
+      const cp = Math.cos(pitch);
       _target
-        .set(-Math.sin(this.viewYaw) * cp, Math.sin(this.viewPitch), -Math.cos(this.viewYaw) * cp)
+        .set(-Math.sin(this.viewYaw) * cp, Math.sin(pitch), -Math.cos(this.viewYaw) * cp)
         .multiplyScalar(input.moveY * speed)
         .addScaledVector(_right, input.moveX * speed);
       const vertical = (input.isDown('jump') ? 1 : 0) - (input.isDown('descend') ? 1 : 0);
       _target.y += vertical * f.verticalSpeed;
+      // Takeoff: keep rising for the grace window so you clear head height before hovering.
+      if (this.flightGrace > 0) _target.y = Math.max(_target.y, f.verticalSpeed);
       const k = 1 - Math.exp(-f.accel * dt * (this.boosting ? 1.6 : 1));
       v.lerp(_target, k);
     } else {
@@ -601,7 +611,12 @@ export class Player {
         }
       }
       if (this.grounded) this.airJumpsLeft = T.airJumps;
-      v.y = Math.max(-T.maxFall, v.y - g * dt);
+      let gy = g;
+      if (!this.grounded) {
+        if (Math.abs(v.y) < T.apexBand && input.isDown('jump')) gy *= T.apexGravity;
+        else if (v.y < 0) gy *= T.fallGravity;
+      }
+      v.y = Math.max(-T.maxFall, v.y - gy * dt);
     }
 
     // Collide-and-slide through Rapier's character controller.
@@ -644,7 +659,7 @@ export class Player {
       this.grounded &&
       this.flightGrace <= 0 &&
       !input.isDown('jump') &&
-      (input.isDown('descend') || Math.hypot(v.x, v.z) < FLIGHT_LAND_SPEED)
+      (input.isDown('descend') || (Math.hypot(v.x, v.z) < FLIGHT_LAND_SPEED && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1))
     )
       this.setMovementMode('ground', null);
     if (this.grounded && v.y < 0) v.y = 0;
