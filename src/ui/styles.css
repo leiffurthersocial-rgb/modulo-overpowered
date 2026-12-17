@@ -738,6 +738,10 @@ button.on {
   border-radius: inherit;
   background: conic-gradient(rgba(5, 7, 10, 0.78) calc(var(--cd) * 360deg), transparent 0);
 }
+/* While cooling down the countdown replaces the slot number (they used to overprint). */
+.slot[data-cd-text]:not([data-cd-text='']) .num {
+  opacity: 0;
+}
 .slot::after {
   content: attr(data-cd-text);
   position: absolute;

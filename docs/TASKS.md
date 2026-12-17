@@ -137,8 +137,11 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 
 ## More powers (from playtesting: "not that much to test")
 - [x] 4th power per category: Meteor, Storm Cell, Cryo Beam, Barrage, Graviton Grenade (data + projectile `launch: 'sky'`)
-- [x] Players choose which category powers fill slots 1–3 (saved per category)
-- [ ] Review round on the new powers (visual + gameplay + code), queued by the owner for the next session
-- [ ] 5th/6th powers per category from ROADMAP (needs the review round first)
+- [x] Players choose which category powers fill slots 1–4 (saved per category, positional)
+- [x] Slot 4 comes from the equipped category too (owner: "make the powers from each category all in their thing")
+- [x] 5th power per category, picked for combo and movement play: Combustion (detonate burning targets), Tesla Coil (planted arc turret), Glacial Spire (ice column; aim close to ride it up), Force Pull (feeds Grab), Gravity Lash (weightless tether). New generic fields: area_effect `requiresStatus`/`consumesStatus`/`explodeEach`/`pushFrom`, zone `arcHeight`, aim `snapToSelf`
+- [x] Code-review round 2 (sonnet code-reviewer): 0 high, 3 medium fixed (unknown saved category, missing primitive tests, explodeEach burst capped at 12), 6 low fixed (positional picks, settings v5, schema guard for target origins, summon ceiling check, gamepad A/B on menu open, empty category)
+- [x] Gameplay review round 1 (sonnet designer, overall 6.5/10): freeze pacing, Topple + Melt interactions, Freefall buff, slam/pull/tesla/storm/meteor/ring/singularity/lash tuning, channel recovery, arena wave 2 + shorter break. Frost Nova keeps its instant freeze (it is in the brief) but costs more. Deferred: ranged and fast arena archetypes, Volt Lance vs Static Dash overlap (owner likes the lance), air re-jump for Flare Jump
+- [ ] Visual review round on all 25 actives (desktop + iPad WebKit)
 - [x] Code-review round 1 fixes: enemy step allocations, mantle retrigger, arena spawn ground check, pause while editing touch layout
 

@@ -207,7 +207,7 @@ export class Hud {
       const cd = def ? l.cooldownFraction(def) : 0;
       if (Math.abs(cd - (this.lastCd[k] ?? -1)) > 0.01) {
         el.style.setProperty('--cd', cd.toFixed(3));
-        el.dataset.cdText = cd > 0 && def ? (l.cooldownRemaining(def.id)).toFixed(1) : '';
+        el.dataset.cdText = cd > 0 && def ? (Math.ceil(l.cooldownRemaining(def.id) * 10) / 10).toFixed(1) : '';
         this.lastCd[k] = cd;
       }
       let state = '';
