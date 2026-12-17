@@ -44,8 +44,8 @@ const DUST_B = new THREE.Color(0.7, 0.68, 0.64);
 const FORCE_A = new THREE.Color(2.6, 2.2, 3.6);
 const FORCE_B = new THREE.Color(0.7, 0.45, 1.6);
 const WATER = new THREE.Color(0.3, 0.6, 1.0);
-const GRAV_A = new THREE.Color(3.2, 1.1, 2.6);
-const GRAV_B = new THREE.Color(0.9, 0.15, 1.4);
+const GRAV_A = new THREE.Color(2.6, 0.45, 3.4);
+const GRAV_B = new THREE.Color(0.85, 0.06, 1.7);
 const VOID_A = new THREE.Color(0.035, 0.01, 0.06);
 const VOID_B = new THREE.Color(0.12, 0.04, 0.16);
 const WHITE = new THREE.Color(1, 1, 1);
@@ -461,6 +461,88 @@ const MAX_SPIKES = 96;
  * back: lit, flat-shaded instanced cones, so frost reads as hard-edged geometry
  * rather than another particle haze. One draw call.
  */
+/**
+ * Gravity's void: small pool of black spheres with a hot magenta fresnel rim. Particles
+ * cannot do this (additive glow brightens, and the alpha-blended smoke draws under the
+ * glow), so the dark core is real geometry drawn after both particle pools.
+ */
+const MAX_ORBS = 8;
+class VoidOrbs {
+  readonly group = new THREE.Group();
+  private readonly meshes: THREE.Mesh[] = [];
+  private readonly mats: THREE.MeshBasicNodeMaterial[] = [];
+  private readonly t = new Float32Array(MAX_ORBS).fill(1);
+  private readonly life = new Float32Array(MAX_ORBS).fill(1);
+  private readonly radius = new Float32Array(MAX_ORBS);
+
+  constructor() {
+    const geo = new THREE.SphereGeometry(1, 24, 16);
+    const fres = pow(float(1).sub(clamp(abs(dot(normalView, positionViewDirection)), 0, 1)), float(2.6));
+    for (let i = 0; i < MAX_ORBS; i++) {
+      const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+      mat.colorNode = mix(vec3(0.012, 0.0, 0.03), vec3(2.6, 0.5, 3.4), fres);
+      mat.toneMapped = false;
+      mat.fog = false;
+      const m = new THREE.Mesh(geo, mat);
+      m.visible = false;
+      m.renderOrder = 5;
+      m.frustumCulled = false;
+      m.name = 'vfx:void';
+      this.meshes.push(m);
+      this.mats.push(mat);
+      this.group.add(m);
+    }
+  }
+
+  /** A void that pops in, holds, then collapses over `life` seconds. */
+  spawn(at: THREE.Vector3, radius: number, life: number): void {
+    let i = 0;
+    for (let k = 0; k < MAX_ORBS; k++) {
+      if (this.t[k]! >= this.life[k]!) {
+        i = k;
+        break;
+      }
+    }
+    this.t[i] = 0;
+    this.life[i] = life;
+    this.radius[i] = radius;
+    this.meshes[i]!.position.copy(at);
+    this.meshes[i]!.visible = true;
+  }
+
+  /** Keep a persistent void alive at `at` (zones call this every frame). */
+  keep(at: THREE.Vector3, radius: number): void {
+    for (let k = 0; k < MAX_ORBS; k++) {
+      if (this.t[k]! < this.life[k]! && this.meshes[k]!.position.distanceToSquared(at) < 0.04) {
+        // Hold in the "full size" part of the curve.
+        this.t[k] = Math.min(this.t[k]!, this.life[k]! * 0.5);
+        this.radius[k] = radius;
+        return;
+      }
+    }
+    this.spawn(at, radius, 0.5);
+  }
+
+  update(dt: number): void {
+    for (let i = 0; i < MAX_ORBS; i++) {
+      if (this.t[i]! >= this.life[i]!) continue;
+      this.t[i]! += dt;
+      const k = this.t[i]! / this.life[i]!;
+      const m = this.meshes[i]!;
+      if (k >= 1) {
+        m.visible = false;
+        continue;
+      }
+      const grow = Math.min(1, k / 0.15);
+      const shrink = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+      // Slight breathing so a held singularity looks alive.
+      const pulse = 1 + Math.sin(this.t[i]! * 22) * 0.05;
+      m.scale.setScalar(Math.max(0.01, this.radius[i]! * (1 - Math.pow(1 - grow, 3)) * shrink * pulse));
+      this.mats[i]!.opacity = 0.97 * shrink;
+    }
+  }
+}
+
 class CrystalSpikes {
   readonly mesh: THREE.InstancedMesh;
   private readonly pos = new Float32Array(MAX_SPIKES * 3);
@@ -593,6 +675,7 @@ export class VfxSystem {
   private readonly beams: BeamRenderer;
   private readonly decals: DecalRenderer;
   private readonly spikes: CrystalSpikes;
+  private readonly voids = new VoidOrbs();
   private readonly rings: Ring[] = [];
   private readonly lights: FlashLight[] = [];
   private lightBudget = 1;
@@ -620,7 +703,7 @@ export class VfxSystem {
     this.beams = new BeamRenderer();
     this.decals = new DecalRenderer();
     this.spikes = new CrystalSpikes();
-    scene.add(this.glow.mesh, this.smoke.mesh, this.debris.mesh, this.beams.mesh, this.decals.mesh, this.spikes.mesh);
+    scene.add(this.glow.mesh, this.smoke.mesh, this.debris.mesh, this.beams.mesh, this.decals.mesh, this.spikes.mesh, this.voids.group);
 
     const ringGeo = new THREE.RingGeometry(0.82, 1, 72).rotateX(-Math.PI / 2);
     // Soft-edged band: bright leading edge, feathered trailing edge (no hard white stripe edge-on).
@@ -1005,6 +1088,11 @@ export class VfxSystem {
           this.put(this.glow, _p, rnd(-1, 1), rnd(4, 9), rnd(-1, 1), rnd(0.4, 0.7), rnd(0.15, 0.3), 0.05, 1.5, 10, SHAPE.diamond, ICE_A, ICE_B);
         }
         this.burst(this.smoke, at, 12, 3, 1.6, 0.8, 2.8, 2, -0.3, SHAPE.soft, MIST_A, MIST_B, 0.5, 0.2);
+        // Cold mist pooling along the base, lingering after the burst.
+        for (let i = 0; i < 12; i++) {
+          _p.set(at.x + rnd(-3, 3), this.groundAt(at.x, at.y + 1, at.z) + 0.2, at.z + rnd(-1, 1));
+          this.put(this.smoke, _p, rnd(-0.4, 0.4), 0.05, rnd(-0.4, 0.4), rnd(2, 3.2), 0.8, 2.2, 0.8, 0, SHAPE.soft, MIST_A, MIST_B, 0.22);
+        }
         this.debris.emit(at, 8, 6, 0.2, DEBRIS_COLORS.concrete, at.y);
         // Crystals cluster around the wall's base and linger a little longer than the burst.
         _p.set(at.x, this.groundAt(at.x, at.y + 1, at.z), at.z);
@@ -1061,8 +1149,11 @@ export class VfxSystem {
         break;
       case 'impact_ripple': {
         this.ring(at, 3.5 * s, _c.copy(FORCE_A).multiplyScalar(1.3), 0.4);
-        this.ring(at, 2 * s, _c.copy(WHITE).multiplyScalar(1.5), 0.25);
-        this.burst(this.smoke, at, 12 * s, 3, 1.1, 0.5, 1.8, 2.6, -0.3, SHAPE.soft, DUST_A, DUST_B, 0.55, 0.4);
+        this.ring(at, 2 * s, _c.copy(WHITE).multiplyScalar(1.8), 0.25);
+        // Upright violet ripple along the hit direction (when known) + white shock disc.
+        if (dir) this.ring(at, 1.6 * s, _c.copy(FORCE_B).multiplyScalar(2.4), 0.3, dir);
+        this.put(this.glow, at, 0, 0, 0, 0.14, 0.8 * s, 2.4 * s, 0, 0, SHAPE.soft, FORCE_A, FORCE_B, 0.5);
+        this.burst(this.smoke, at, 18 * s, 3.4, 0.9, 0.5, 2, 2.6, -0.3, SHAPE.soft, DUST_A, DUST_B, 0.6, 0.4);
         this.debris.emit(at, 8, 7, 0.2, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
         break;
       }
@@ -1091,16 +1182,16 @@ export class VfxSystem {
    * streaks orbiting and falling into it. Reads at a glance even without colour.
    */
   private gravityCore(at: THREE.Vector3, r: number, life: number): void {
-    this.put(this.smoke, at, 0, 0, 0, life, r * 2.4, r * 1.2, 0, 0, SHAPE.soft, VOID_A, VOID_A, 0.95);
-    this.put(this.glow, at, 0, 0, 0, life * 0.8, r * 3.4, r * 2, 0, 0, SHAPE.soft, GRAV_B, GRAV_B, 0.45);
-    const n = Math.round(26 * this.density + 6);
+    this.voids.spawn(at, r, life);
+    this.put(this.glow, at, 0, 0, 0, life * 0.8, r * 3.6, r * 2.2, 0, 0, SHAPE.soft, GRAV_B, GRAV_B, 0.35);
+    const n = Math.round(30 * this.density + 8);
     for (let i = 0; i < n; i++) {
       const d = this.randDir(0);
       // Start on a shell, move tangentially + inward: orbiting streaks that spiral in.
       _p.copy(at).addScaledVector(d, r * rnd(1.6, 2.4));
       _a.set(-d.z, rnd(-0.3, 0.3), d.x).normalize();
       const sp = rnd(5, 9) * r;
-      this.put(this.glow, _p, _a.x * sp - d.x * sp, _a.y * sp - d.y * sp, _a.z * sp - d.z * sp, rnd(0.22, 0.4), 0.08, 0.03, 0.5, 0, SHAPE.streak, GRAV_A, GRAV_B);
+      this.put(this.glow, _p, _a.x * sp - d.x * sp, _a.y * sp - d.y * sp, _a.z * sp - d.z * sp, rnd(0.22, 0.4), 0.11, 0.04, 0.5, 0, SHAPE.streak, GRAV_A, GRAV_B);
     }
   }
 
@@ -1306,7 +1397,7 @@ export class VfxSystem {
         }
         _p.set(z.center.x, z.center.y + 1.5, z.center.z);
         const pulse = 1 + Math.sin(z.elapsed * 18) * 0.08;
-        this.put(this.smoke, _p, 0, 0, 0, 0.12, 2 * pulse, 2 * pulse, 0, 0, SHAPE.soft, VOID_A, VOID_A, 0.97);
+        this.voids.keep(_p, 0.75 * pulse);
         // Glowing accretion rim around the dark core.
         if (Math.random() < dt * 40) this.put(this.glow, _p, 0, 0, 0, 0.15, 3.4 * pulse, 2.6, 0, 0, SHAPE.soft, GRAV_A, GRAV_B, 0.45);
         if (Math.random() < dt * 2.5) this.ring(_a.set(z.center.x, z.center.y, z.center.z), z.radius, _c.copy(GRAV_B).multiplyScalar(0.8), 0.5);
@@ -1535,6 +1626,7 @@ export class VfxSystem {
     this.beams.update(simDt, camPos);
     this.decals.update(simDt);
     this.spikes.update(simDt);
+    this.voids.update(simDt);
     for (const r of this.rings) {
       if (r.t >= r.dur) continue;
       r.t += simDt;

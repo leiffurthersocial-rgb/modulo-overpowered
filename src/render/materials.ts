@@ -82,6 +82,10 @@ export class MaterialLibrary {
       metalness: def.metalness,
     });
     m.name = def.key;
+    if (def.opacity < 1) {
+      m.transparent = true;
+      m.opacity = def.opacity;
+    }
     if (def.grid) m.colorNode = gridColorNode(def);
     else applySurface(m, def);
     if (def.emissive) {

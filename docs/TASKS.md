@@ -151,6 +151,8 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
   - [x] Ice material fresnel rim (new generic material `rim`); barrels flat enamel + normal detail (new `detailOnly`); gravity black core with orbiting magenta streaks; brighter force-wave front and rings
   - [x] Low: cooler hemisphere fill under the HDRI, touch buttons more opaque
   - [ ] Deferred: one consistent cast hand (the UAL cast clip fires from either hand; needs per-clip hand bones), paving macro tint, facade variety
+  - [x] Visual review round 2 (sonnet visual-reviewer, freeze-frame captures): overall 6/10 (Fire 6.5, Lightning 6, Frost 6, Kinetic 5.5, Gravity 4, materials 6.5, lighting 7). Fixed after it: gravity void orbs (black sphere + magenta fresnel rim, drawn after the particles; singularity holds one), saturated magenta, kinetic impact violet ripple + shock disc + more dust, translucent ice (new material `opacity`) with jagged top shards and pooled base mist
+  - [ ] Still open from round 2: fireball impact reads as a round blob (break into eroded puffs), paving tiling (roughness variation, macro tint, darker grout), lit/dark window variation, low-poly trees, Storm Cell/Tesla need a visible bolt in every frame
   - Capture note: the software renderer needs ~1 s per screenshot while the sim keeps running, so short effects were dead by the time they were captured. `shot.cjs` now freezes the sim (hit-stop) during each screenshot
 - [x] Code-review round 1 fixes: enemy step allocations, mantle retrigger, arena spawn ground check, pause while editing touch layout
 

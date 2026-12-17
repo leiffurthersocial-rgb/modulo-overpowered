@@ -60,6 +60,8 @@ export const MaterialDefSchema = z.object({
     .optional(),
   /** Darkens vertical faces toward the ground over this height (m): cheap contact AO. */
   contactAO: z.number().nonnegative().default(0),
+  /** < 1 makes the material translucent (ice); depth still written, so keep it to solid shapes. */
+  opacity: z.number().min(0.1).max(1).default(1),
   /** Use the texture set only for normal micro detail (flat paint colour + def roughness). */
   detailOnly: z.boolean().default(false),
   /** Fresnel rim glow (ice, glass): emissive added at grazing angles. */

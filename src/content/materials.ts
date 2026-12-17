@@ -129,7 +129,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   { key: 'hazardStripe', color: '#ffc21a', roughness: 0.5, metalness: 0.3, emissive: '#ff9d00', emissiveIntensity: 0.15 },
   { key: 'waterTank', color: '#3f7fb8', roughness: 0.4, metalness: 0.6, textureSet: 'paintedMetal' },
   // Ice: pale cyan body, faint cold glow, bright fresnel rim so walls/spires read as glassy, not plastic.
-  { key: 'ice', color: '#a9e2ff', roughness: 0.06, metalness: 0.05, emissive: '#2a8fd0', emissiveIntensity: 0.22, rim: { color: '#bfeaff', power: 2.2, intensity: 1.6 } },
+  { key: 'ice', color: '#a9e2ff', roughness: 0.06, metalness: 0.05, emissive: '#2a8fd0', emissiveIntensity: 0.22, rim: { color: '#bfeaff', power: 2.2, intensity: 1.8 }, opacity: 0.72 },
   { key: 'dummyBase', color: '#2a2d33', roughness: 0.6, metalness: 0.3 },
   // Arena enemies: dark armour shells with a glowing visor in the threat colour.
   { key: 'enemyShell', color: '#5a6270', roughness: 0.32, metalness: 0.7 },
