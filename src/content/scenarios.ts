@@ -1,0 +1,115 @@
+import { z } from 'zod';
+
+/**
+ * Sandbox "combo playground" setups, spawned in front of the player from the
+ * Sandbox menu. Offsets are in the player's frame: x right, z forward (metres),
+ * y = height of the object's base above the ground under the player.
+ * Each one is built around a combo worth trying (the hint is shown as a toast).
+ */
+const ItemSchema = z.object({
+  prop: z.string(),
+  at: z.tuple([z.number(), z.number(), z.number()]),
+  /** Yaw relative to the player's facing (degrees). */
+  yaw: z.number().default(0),
+});
+
+export const ScenarioSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  hint: z.string(),
+  items: z.array(ItemSchema).min(1),
+});
+export type Scenario = z.infer<typeof ScenarioSchema>;
+
+/** n × m grid of one prop, centred `dist` metres ahead. */
+function grid(prop: string, cols: number, rows: number, gap: number, dist: number, y = 0): z.input<typeof ItemSchema>[] {
+  const out: z.input<typeof ItemSchema>[] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ prop, at: [(c - (cols - 1) / 2) * gap, y, dist + r * gap] });
+  return out;
+}
+
+/** Props on a circle around a point `dist` metres ahead. */
+function ring(prop: string, n: number, radius: number, dist: number): z.input<typeof ItemSchema>[] {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return { prop, at: [Math.cos(a) * radius, 0, dist + Math.sin(a) * radius] as [number, number, number], yaw: (a * 180) / Math.PI };
+  });
+}
+
+const RAW: z.input<typeof ScenarioSchema>[] = [
+  {
+    id: 'crowd',
+    name: 'Crowd',
+    hint: 'Pull them together (Vortex, Force Pull), then hit the knot with one big blast.',
+    items: grid('dummy', 4, 3, 1.8, 11),
+  },
+  {
+    id: 'car_park',
+    name: 'Car park',
+    hint: 'Telekinesis: Launch a car into the dummies. Kinetic: Grab one and throw it.',
+    items: [
+      { prop: 'car', at: [-7, 0, 9], yaw: 90 },
+      { prop: 'car_yellow', at: [-2.4, 0, 9], yaw: 90 },
+      { prop: 'car', at: [2.4, 0, 9], yaw: 90 },
+      { prop: 'car_yellow', at: [7, 0, 9], yaw: 90 },
+      ...grid('dummy', 3, 1, 2.6, 20),
+    ],
+  },
+  {
+    id: 'powder_keg',
+    name: 'Powder keg',
+    hint: 'Set one barrel off and the ring goes up in a chain. Fire ignites, Lightning detonates.',
+    items: [...ring('barrel_explosive', 8, 4, 13), { prop: 'dummy', at: [0, 0, 13] }, { prop: 'dummy', at: [-1.4, 0, 12] }, { prop: 'dummy', at: [1.4, 0, 14] }],
+  },
+  {
+    id: 'storm_drain',
+    name: 'Storm drain',
+    hint: 'Wet and metal targets carry lightning further: one Arc Bolt chains through all of them.',
+    items: [
+      { prop: 'water_tank', at: [0, 0, 12] },
+      { prop: 'dummy_wet', at: [-3, 0, 10] },
+      { prop: 'dummy_wet', at: [3, 0, 10] },
+      { prop: 'dummy_metal', at: [-5, 0, 14] },
+      { prop: 'dummy_metal', at: [5, 0, 14] },
+      { prop: 'dummy_wet', at: [0, 0, 16] },
+      { prop: 'dummy', at: [-2, 0, 18] },
+      { prop: 'dummy', at: [2, 0, 18] },
+    ],
+  },
+  {
+    id: 'crate_tower',
+    name: 'Crate tower',
+    hint: 'Freeze it with Frost Nova, then hit it with something heavy to shatter it.',
+    items: [
+      ...[0, 1, 2, 3, 4, 5].flatMap((h) => [
+        { prop: 'crate', at: [-0.51, h * 1.01, 10] as [number, number, number] },
+        { prop: 'crate', at: [0.51, h * 1.01, 10] as [number, number, number] },
+      ]),
+      { prop: 'dummy', at: [0, 6.06, 10] },
+    ],
+  },
+  {
+    id: 'heavyweight',
+    name: 'Heavyweight',
+    hint: 'Two 420 kg heavies: too big to grab. Stagger them, then Launch a car or Slam them.',
+    items: [
+      { prop: 'enemy_heavy', at: [-2.5, 0, 12] },
+      { prop: 'enemy_heavy', at: [2.5, 0, 12] },
+      { prop: 'car', at: [-7, 0, 6], yaw: 90 },
+    ],
+  },
+  {
+    id: 'frozen_crowd',
+    name: 'Frozen crowd',
+    hint: 'Frost: Frost Nova in the middle, then swap to Kinetic or Telekinesis and hit the frozen crowd: Shatter chain.',
+    items: [...ring('dummy', 6, 3.2, 6), { prop: 'dummy', at: [0, 0, 6] }, { prop: 'car_yellow', at: [7, 0, 10], yaw: 90 }],
+  },
+  {
+    id: 'firing_line',
+    name: 'Firing line',
+    hint: 'Targets at 10, 18, 26 and 34 m: check what each power can reach.',
+    items: [10, 18, 26, 34].map((d, i) => ({ prop: i % 2 ? 'dummy_metal' : 'dummy', at: [(i - 1.5) * 2.5, 0, d] as [number, number, number] })),
+  },
+];
+
+export const SCENARIOS: readonly Scenario[] = RAW.map((s) => ScenarioSchema.parse(s));

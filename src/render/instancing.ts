@@ -1,0 +1,88 @@
+import * as THREE from 'three/webgpu';
+
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/**
+ * A fixed-capacity InstancedMesh with slot allocation. One pool per
+ * (geometry, material) pair keeps every prop type at one draw call.
+ */
+export class InstancePool {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly free: number[] = [];
+  private highWater = 0;
+  private dirty = false;
+
+  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly capacity: number) {
+    this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    this.mesh.count = 0;
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    // Instances move every frame; a stale bounding sphere would cull them wrongly.
+    this.mesh.frustumCulled = false;
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  }
+
+  alloc(): number {
+    const slot = this.free.pop() ?? this.highWater++;
+    if (slot >= this.capacity) {
+      this.highWater = this.capacity;
+      return -1;
+    }
+    this.mesh.count = Math.max(this.mesh.count, slot + 1);
+    return slot;
+  }
+
+  release(slot: number): void {
+    if (slot < 0) return;
+    this.mesh.setMatrixAt(slot, ZERO);
+    this.free.push(slot);
+    this.dirty = true;
+  }
+
+  set(slot: number, m: THREE.Matrix4): void {
+    if (slot < 0) return;
+    this.mesh.setMatrixAt(slot, m);
+    this.dirty = true;
+  }
+
+  setColor(slot: number, c: THREE.Color): void {
+    if (slot < 0) return;
+    this.mesh.setColorAt(slot, c);
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+
+  get used(): number {
+    return this.highWater - this.free.length;
+  }
+
+  flush(): void {
+    if (this.dirty) {
+      this.mesh.instanceMatrix.needsUpdate = true;
+      this.dirty = false;
+    }
+  }
+}
+
+export class InstanceRegistry {
+  private readonly pools = new Map<string, InstancePool>();
+  constructor(private readonly scene: THREE.Scene) {}
+
+  pool(key: string, geometry: THREE.BufferGeometry, material: THREE.Material, capacity: number): InstancePool {
+    let p = this.pools.get(key);
+    if (!p) {
+      p = new InstancePool(geometry, material, capacity);
+      p.mesh.name = `inst:${key}`;
+      this.scene.add(p.mesh);
+      this.pools.set(key, p);
+    }
+    return p;
+  }
+
+  flush(): void {
+    for (const p of this.pools.values()) p.flush();
+  }
+
+  setShadows(enabled: boolean): void {
+    for (const p of this.pools.values()) p.mesh.castShadow = enabled;
+  }
+}

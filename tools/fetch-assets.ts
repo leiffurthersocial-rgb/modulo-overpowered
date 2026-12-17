@@ -1,0 +1,102 @@
+/**
+ * Downloads CC0 source assets listed in tools/assets.manifest.ts into /assets-src.
+ *
+ * Archives are untrusted data: we only extract files whose names match an
+ * allowlist of image extensions, strip directories from entry names, and never
+ * execute anything. Re-running skips assets that are already present.
+ *
+ * Usage: npm run assets:fetch [-- --force]
+ */
+import { mkdir, writeFile, access } from 'node:fs/promises';
+import { join, basename } from 'node:path';
+import { unzipSync } from 'fflate';
+import { MATERIALS, HDRIS, AMBIENTCG_MAPS } from './assets.manifest';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const SRC = join(ROOT, 'assets-src');
+const force = process.argv.includes('--force');
+const SAFE_EXT = /\.(jpg|jpeg|png)$/i;
+
+async function exists(p: string): Promise<boolean> {
+  try {
+    await access(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function download(url: string): Promise<Uint8Array> {
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const res = await fetch(url, { redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      return new Uint8Array(await res.arrayBuffer());
+    } catch (err) {
+      if (attempt === 4) throw err;
+      const wait = 500 * 2 ** attempt;
+      console.warn(`  retry ${attempt} in ${wait}ms: ${(err as Error).message}`);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+  throw new Error('unreachable');
+}
+
+async function fetchMaterial(m: (typeof MATERIALS)[number]): Promise<void> {
+  const dir = join(SRC, 'ambientcg', m.ambientCgId);
+  if (!force && (await exists(join(dir, 'color.jpg')))) {
+    console.log(`= ${m.ambientCgId} (cached)`);
+    return;
+  }
+  const file = `${m.ambientCgId}_${m.resolution}-JPG.zip`;
+  console.log(`↓ ambientCG ${file}`);
+  const zip = await download(`https://ambientcg.com/get?file=${encodeURIComponent(file)}`);
+  const entries = unzipSync(zip, {
+    filter: (f) => SAFE_EXT.test(f.name) && f.originalSize < 64 * 1024 * 1024,
+  });
+  await mkdir(dir, { recursive: true });
+  let kept = 0;
+  for (const [name, data] of Object.entries(entries)) {
+    const base = basename(name); // never trust archive paths
+    for (const [suffix, mapName] of Object.entries(AMBIENTCG_MAPS)) {
+      if (new RegExp(`_${suffix}\\.(jpg|jpeg|png)$`, 'i').test(base)) {
+        const ext = base.split('.').pop()!.toLowerCase().replace('jpeg', 'jpg');
+        await writeFile(join(dir, `${mapName}.${ext}`), data);
+        kept++;
+      }
+    }
+  }
+  console.log(`  kept ${kept} maps`);
+}
+
+async function fetchHdri(h: (typeof HDRIS)[number]): Promise<void> {
+  const dir = join(SRC, 'polyhaven', h.polyHavenId);
+  const out = join(dir, `${h.resolution}.hdr`);
+  if (!force && (await exists(out))) {
+    console.log(`= ${h.polyHavenId} (cached)`);
+    return;
+  }
+  const info = (await (await fetch(`https://api.polyhaven.com/files/${h.polyHavenId}`)).json()) as {
+    hdri: Record<string, { hdr: { url: string; md5: string } }>;
+  };
+  const entry = info.hdri[h.resolution]?.hdr;
+  if (!entry) throw new Error(`No ${h.resolution} HDR for ${h.polyHavenId}`);
+  const url = new URL(entry.url);
+  if (url.hostname !== 'dl.polyhaven.org') throw new Error(`Unexpected host ${url.hostname}`);
+  console.log(`↓ Poly Haven ${h.polyHavenId} ${h.resolution}`);
+  const data = await download(entry.url);
+  await mkdir(dir, { recursive: true });
+  await writeFile(out, data);
+}
+
+async function main(): Promise<void> {
+  await mkdir(SRC, { recursive: true });
+  for (const m of MATERIALS) await fetchMaterial(m);
+  for (const h of HDRIS) await fetchHdri(h);
+  console.log('done → assets-src/. Next: npm run assets:build');
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
