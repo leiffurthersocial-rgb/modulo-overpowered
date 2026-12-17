@@ -115,6 +115,22 @@ export const AreaEffectSchema = z.object({
   spin: z.number().nonnegative().default(4),
   /** Also push the player (explosions), scaled by their knockback resistance. */
   affectsPlayer: z.boolean().default(false),
+  /** Only hits targets that currently carry this status (detonators like Combustion). */
+  requiresStatus: z.string().optional(),
+  /** Removes `requiresStatus` from each target it hits. */
+  consumesStatus: z.boolean().default(false),
+  /** Push direction: away from the effect origin, or away from the caster (negative force = pull to the caster). */
+  pushFrom: z.enum(['origin', 'caster']).default('origin'),
+  /** Each target hit erupts in its own explosion (detonators). */
+  explodeEach: z
+    .object({
+      radius: z.number().positive(),
+      force: z.number().nonnegative(),
+      upward: z.number().default(0),
+      damage: z.number().nonnegative(),
+      applies: StatusApplicationSchema.optional(),
+    })
+    .optional(),
   ...hitFields,
 });
 
@@ -158,6 +174,8 @@ export const ZoneSchema = z.object({
   force: z.number().default(0),
   upward: z.number().default(0),
   style: z.enum(ZONE_STYLES).default('none'),
+  /** Draw an arc from this height (m) above the zone center to every target a tick hits (tesla coil); 0 = none. */
+  arcHeight: z.number().nonnegative().default(0),
   ...hitFields,
 });
 
@@ -332,8 +350,10 @@ export const PowerDefSchema = z
         /** Preview size (m). */
         radius: z.number().positive().default(2),
         shape: z.enum(['circle', 'wall']).default('circle'),
+        /** Targets closer than this (m) snap to the caster's feet (summon-under-yourself powers); 0 = off. */
+        snapToSelf: z.number().nonnegative().default(0),
       })
-      .default({ range: 25, radius: 2, shape: 'circle' }),
+      .default({ range: 25, radius: 2, shape: 'circle', snapToSelf: 0 }),
     stages: z.array(StageSchema).min(1),
     /** Triggers that end the activation. */
     endOn: z.array(TriggerSchema).default([]),

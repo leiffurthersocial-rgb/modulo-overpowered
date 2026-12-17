@@ -9,7 +9,7 @@ describe('power library', () => {
     expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['fire', 'frost', 'gravity', 'kinetic', 'lightning']);
     for (const c of CATEGORY_LIST) {
       const ps = powersOf(c.id);
-      expect(ps.filter((p) => p.role === 'active').length, c.id).toBeGreaterThanOrEqual(3);
+      expect(ps.filter((p) => p.role === 'active').length, c.id).toBeGreaterThanOrEqual(4);
       expect(ps.filter((p) => p.role === 'movement'), c.id).toHaveLength(1);
       expect(ps.filter((p) => p.role === 'basic'), c.id).toHaveLength(1);
     }

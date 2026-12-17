@@ -22,7 +22,7 @@ Wall-run, wall-jump and wall-climb shipped as base parkour for every category. N
 * Per-category movement identity stays (Flare Jump, Ice Slide, Static Dash, Kinetic Vault, Zero-G Leap); each gets an air variant.
 
 ### 3.2 More sub-powers per category
-The HUD stays 3 actives + 1 secondary; variety comes from **swappable variants per slot** chosen on the Powers screen (no extra buttons):
+The HUD stays 4 actives from the equipped category; variety comes from **swappable variants per slot** chosen on the Powers screen (no extra buttons):
 * Each category grows from 3 to 6-8 actives, grouped by role: *projectile*, *area*, *control*, *finisher*. A slot accepts any power of its role.
 * Variants must change behaviour, not just numbers (Fireball → Cluster Fireball that splits; Arc Bolt → Lightning Spear that pins).
 * First batch (data only where possible):

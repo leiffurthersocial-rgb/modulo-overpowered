@@ -76,7 +76,7 @@ export class Hud {
     const hints = BUTTON_HINTS.desktop;
     const key = hints[SLOT_ACTIONS[i]!] ?? String(i + 1);
     const color = powerUiColor(def);
-    const kind = i === 3 ? 'secondary' : i === 4 ? 'movement' : '';
+    const kind = i === 4 ? 'movement' : '';
     return html`<div class="slot ${kind}" style="--c:${color}" data-slot=${i}>
       <div class="cd"></div>
       <span class="num">${i === 4 ? 'MOVE' : i + 1}</span>

@@ -136,6 +136,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   { key: 'enemyGlacier', color: '#9fc4d6', roughness: 0.2, metalness: 0.1, emissive: '#5fd0ff', emissiveIntensity: 0.1 },
   { key: 'visorRed', color: '#ff3b2f', roughness: 0.3, metalness: 0, emissive: '#ff2a1a', emissiveIntensity: 2.2 },
   { key: 'visorOrange', color: '#ff9a2f', roughness: 0.3, metalness: 0, emissive: '#ff7a10', emissiveIntensity: 2.2 },
+  { key: 'teslaGlow', color: '#bfe8ff', roughness: 0.2, metalness: 0, emissive: '#59c8ff', emissiveIntensity: 3.2 },
   { key: 'visorCyan', color: '#7fe6ff', roughness: 0.3, metalness: 0, emissive: '#3fd2ff', emissiveIntensity: 2.2 },
   // Quaternius UAL mannequin's own colors (yellow body, purple joints), kept as the placeholder hero look.
   { key: 'player', color: '#e8a63a', roughness: 0.5, metalness: 0.05 },

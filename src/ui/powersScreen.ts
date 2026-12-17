@@ -4,7 +4,7 @@ import { CATEGORIES, CATEGORY_LIST, powersOf } from '../content/powers';
 import { INTERACTIONS } from '../content/interactions';
 import { STATUS_DEFS } from '../content/statuses';
 import type { CategoryDef, PowerDef } from '../powers/schema';
-import { PRIMARY_SLOTS, SECONDARY_SLOT } from '../powers/loadout';
+import { PRIMARY_SLOTS } from '../powers/loadout';
 import { categoryColor, INPUT_LABEL, powerUiColor } from './theme';
 import { icon } from './icons';
 
@@ -64,18 +64,14 @@ export function powersScreen(game: Game, s: PowersScreenState, redraw: () => voi
   };
   const equip = (slot: number) => {
     game.runtime.cancelAll();
-    if (slot === SECONDARY_SLOT) l.setSecondary(sel.id);
-    else {
-      // Category switch goes through the game (drops held props, speed passive, HUD event).
-      game.setCategory(sel.category);
-      l.equipPrimary(slot, sel.id);
-    }
+    // Category switch goes through the game (drops held props, speed passive, HUD event).
+    game.setCategory(sel.category);
+    l.equipPrimary(slot, sel.id);
     game.saveLoadout();
     redraw();
   };
 
   const slotOf = l.slotOf(sel);
-  const canSecondary = sel.role === 'active' && sel.category !== l.primary.id;
   const stats: [string, string][] = [
     ['Input', INPUT_LABEL[sel.input]],
     ...Object.entries(sel.presentation.stats ?? {}).map(([k, v]): [string, string] => [k[0]!.toUpperCase() + k.slice(1), v]),
@@ -112,14 +108,14 @@ export function powersScreen(game: Game, s: PowersScreenState, redraw: () => voi
       ${powers.map((p) => {
         const slot = l.slotOf(p);
         return html`<button
-          class="ps-card ${p.id === sel.id ? 'on' : ''} ${slot >= 0 && slot <= SECONDARY_SLOT ? 'slotted' : ''}"
+          class="ps-card ${p.id === sel.id ? 'on' : ''} ${slot >= 0 && slot < PRIMARY_SLOTS ? 'slotted' : ''}"
           aria-pressed=${p.id === sel.id}
           @click=${() => ((s.power = p.id), redraw())}
         >
           <span class="ps-card-icon in-${p.input}">${icon(p.presentation.icon, color)}</span>
           <span class="ps-card-text">
             <span class="ps-card-name">${p.name}</span>
-            <span class="ps-card-role">${ROLE_LABEL[p.role]}${slot >= 0 && slot <= SECONDARY_SLOT ? html` · Slot ${slot + 1}` : nothing}</span>
+            <span class="ps-card-role">${ROLE_LABEL[p.role]}${slot >= 0 && slot < PRIMARY_SLOTS ? html` · Slot ${slot + 1}` : nothing}</span>
           </span>
         </button>`;
       })}
@@ -134,14 +130,13 @@ export function powersScreen(game: Game, s: PowersScreenState, redraw: () => voi
             <span class="ps-equip-label">Equip to</span>
             <div class="ps-equip-row">
               ${Array.from({ length: PRIMARY_SLOTS }, (_, i) => html`<button class=${slotOf === i ? 'on' : ''} @click=${() => equip(i)} aria-label="Equip to slot ${i + 1}">${i + 1}</button>`)}
-              <button class=${slotOf === SECONDARY_SLOT ? 'on' : ''} ?disabled=${!canSecondary} @click=${() => equip(SECONDARY_SLOT)} aria-label="Equip to slot 4">4</button>
             </div>
-            <span class="ps-hint">${canSecondary ? 'Slots 1–3 switch to this category. Slot 4 keeps it alongside your current one.' : 'Slot 4 takes a power from another category.'}</span>
+            <span class="ps-hint">${sel.category === l.primary.id ? 'Equipping swaps it with the power in that slot.' : `Equipping switches you to ${cat.name}.`}</span>
           </div>`
         : html`<p class="ps-hint">${sel.role === 'movement' ? 'Always equipped while this category is active.' : 'Your basic attack while this category is active.'}</p>`}
     </section>
     <footer class="ps-foot">
-      <div class="ps-loadout">${[0, 1, 2, 3].map(slotChip)}</div>
+      <div class="ps-loadout">${Array.from({ length: PRIMARY_SLOTS }, (_, i) => slotChip(i))}</div>
       <div class="ps-inter">
         ${interactionsOf(cat).map((r) => html`<div class="ps-rule"><b>${r.name}</b> ${r.description}</div>`)}
       </div>

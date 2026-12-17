@@ -64,6 +64,11 @@ const ICONS: Record<string, SVGTemplateResult> = {
   cryo_beam: svg`<path d="M4 16 H28"/><path d="M4 12.5 H20 M4 19.5 H20"/><path d="M26 10 V22 M21.8 12.5 L30.2 19.5 M21.8 19.5 L30.2 12.5"/>`,
   barrage: svg`<circle cx="9" cy="16" r="2.5"/><circle cx="17" cy="10" r="2"/><circle cx="17" cy="22" r="2"/><circle cx="25" cy="16" r="2.5"/><path d="M3 16 H5 M11 10 H14 M11 22 H14 M19 16 H21"/>`,
   graviton_grenade: svg`<circle cx="16" cy="18" r="6"/><path d="M5 18 a11 4 0 0 0 22 0" transform="rotate(-15 16 18)"/><path d="M16 4 V8 M10 6 L12 9 M22 6 L20 9"/>`,
+  combustion: svg`<path d="M16 29c-4 0-6.5-3-6.5-6.5 0-3.5 3-5 3.5-8.5 2 1.5 3 3.5 3 5 1-1.5 1-3 0-5 3.5 2 6.5 5 6.5 8.5 0 3.5-2.5 6.5-6.5 6.5z"/><path d="M5 8 L9 11 M16 3 V7 M27 8 L23 11 M3 17 H6 M26 17 H29"/>`,
+  tesla_coil: svg`<circle cx="16" cy="7" r="3.5"/><path d="M16 10.5 V27 M11 27 H21 M12.5 15 H19.5 M13 20 H19"/><path d="M4 5 L7 8 L5 10 L9 13 M28 5 L25 8 L27 10 L23 13"/>`,
+  glacial_spire: svg`<path d="M11 29 V10 L16 3 L21 10 V29"/><path d="M16 3 V29 M4 29 H28"/><path d="M5 22 L11 18 M27 22 L21 18"/>`,
+  force_pull: svg`<path d="M27 9 V23"/><path d="M21 8 C17 12 17 20 21 24 M15 6 C10 11 10 21 15 26 M9 4 C3 10 3 22 9 28"/>`,
+  gravity_lash: svg`<circle cx="25" cy="8" r="3.5"/><path d="M5 26 C9 20 12 22 14 17 C16 12 19 14 22 10.5"/><path d="M6 13 a5 2.4 0 0 0 10 0" transform="rotate(-30 11 13)"/>`,
   generic: svg`<circle cx="16" cy="16" r="9"/>`,
 };
 

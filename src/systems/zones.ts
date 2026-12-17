@@ -11,6 +11,7 @@ const MAX_ZONES = 16;
 const _hits: Entity[] = [];
 const _targets: Entity[] = [];
 const _v = new THREE.Vector3();
+const _a = new THREE.Vector3();
 const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 const _spec: HitSpec = { damage: 0, stun: 0, applies: undefined, element: '', kinetic: false, inst: null };
 
@@ -118,6 +119,10 @@ export class ZoneSystem {
       _spec.kinetic = inst.element === 'kinetic';
       _spec.inst = inst;
       this.combat.hit(e, _spec);
+      if (fx.arcHeight > 0) {
+        _a.set(z.center.x, z.center.y + fx.arcHeight, z.center.z);
+        this.combat.arc(_a, t.pos);
+      }
       if (fx.force !== 0 || fx.upward !== 0) this.combat.push(e, z.center, fx.force, fx.upward, 1, fx.force < 0 ? 0.6 : 3);
     }
   }

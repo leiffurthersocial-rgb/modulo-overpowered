@@ -48,4 +48,4 @@ export const LIBRARY: PowerLibrary = {
   power: (id) => POWERS.get(id),
 };
 
-export const DEFAULT_LOADOUT: SavedLoadout = { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' };
+export const DEFAULT_LOADOUT: SavedLoadout = { primary: 'fire' };

@@ -11,7 +11,7 @@ import { MaterialLibrary, type AssetManifest } from '../render/materials';
 import { TIERS, adjustTierForBenchmark, detectTier, percentile, type TierConfig } from '../render/quality';
 import { GameWorld } from './world';
 import { LevelBuilder } from './level';
-import { Player, PLAYER_HEIGHT } from './player';
+import { Player, PLAYER_HEIGHT, PLAYER_RADIUS } from './player';
 import { OverShoulderCamera } from './camera';
 import { TEST_BLOCK } from '../content/levels/testBlock';
 import { CATEGORIES, DEFAULT_LOADOUT, LIBRARY, powerColor, powerElement } from '../content/powers';
@@ -427,7 +427,10 @@ export class Game {
         const half = !c ? 0 : c.shape === 'ball' ? c.size[0]! : (c.size[1] ?? 0) / 2;
         _summonAt.set(at.x, at.y + half, at.z);
         const e = this.level.spawnProp(fx.archetype, _summonAt, (yaw * 180) / Math.PI, false);
-        if (e !== -1) this.world.summon.add(e, { ttl: fx.lifetime });
+        if (e !== -1) {
+          this.world.summon.add(e, { ttl: fx.lifetime });
+          if (c) this.liftOffSummon(at, yaw, c, half * 2);
+        }
         return e;
       },
       beam: (from, to, style, color, width) => this.vfx.beam(from, to, style, color, width),
@@ -570,6 +573,34 @@ export class Game {
     this.look.invertY = this.settings.invertY;
     this.cam.baseFov = this.settings.fov;
     saveSettings(this.settings);
+  }
+
+  /**
+   * A prop summoned around the player would trap them inside its collider: stand them on
+   * top instead with a small hop (aiming an ice spire at your feet becomes a launch pad).
+   */
+  private liftOffSummon(at: THREE.Vector3, yaw: number, c: { shape: string; size: number[] }, height: number): void {
+    const p = this.player.pos;
+    const dx = p.x - at.x;
+    const dz = p.z - at.z;
+    const feet = p.y - PLAYER_HEIGHT / 2;
+    if (feet > at.y + height || p.y < at.y - PLAYER_HEIGHT) return;
+    const m = PLAYER_RADIUS + 0.05;
+    let inside: boolean;
+    if (c.shape === 'box') {
+      // Player offset in the prop's local frame (yaw about +Y).
+      const cs = Math.cos(yaw);
+      const sn = Math.sin(yaw);
+      const lx = dx * cs - dz * sn;
+      const lz = dx * sn + dz * cs;
+      inside = Math.abs(lx) < (c.size[0] ?? 0) / 2 + m && Math.abs(lz) < (c.size[2] ?? 0) / 2 + m;
+    } else {
+      inside = Math.hypot(dx, dz) < (c.size[0] ?? 0) + m;
+    }
+    if (!inside) return;
+    _summonAt.set(p.x, at.y + height + PLAYER_HEIGHT / 2 + 0.05, p.z);
+    this.player.teleport(_summonAt, this.player.yaw);
+    this.player.knock(0, 7, 0);
   }
 
   saveLoadout(): void {

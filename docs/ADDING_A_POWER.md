@@ -66,8 +66,8 @@ purpose, so a category's button layout never silently changes.
 
 ## Rules
 
-* **Roles.** Each category has exactly 3 `active` powers (slots 1–3; any of them can go in
-  slot 4 of another category), 1 `movement` power (its own button) and 1 `basic` attack
+* **Roles.** Each category has at least 4 `active` powers (the player picks which 4 fill
+  slots 1–4 on the Powers screen), 1 `movement` power (its own button) and 1 `basic` attack
   (free, no cooldown). The schema test enforces this.
 * **Flight is out for Milestone 2**: no power may use `movement_mode` (tested).
 * **Combos.** `combo: { steps, window }` advances a step on each press inside the window;

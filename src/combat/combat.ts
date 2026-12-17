@@ -245,6 +245,23 @@ export class CombatSystem {
     this.events.onBreak(e, this.posOf(e, _a), prop?.archetype.breakable?.debris ?? 'wood');
   }
 
+  /** Visual lightning arc between two points (tesla zones). */
+  arc(from: THREE.Vector3, to: THREE.Vector3): void {
+    this.events.onArc(from, to);
+  }
+
+  /** True when the entity currently carries the status (or material tag). */
+  hasStatus(e: Entity, id: string): boolean {
+    const sc = this.world.status.get(e);
+    return !!sc && sc.set.has(id);
+  }
+
+  /** Ends a status early (detonators that consume it). */
+  clearStatus(e: Entity, id: string): void {
+    const sc = this.world.status.get(e);
+    if (sc) removeStatus(sc.set, id);
+  }
+
   /** Radial velocity change on a body, damped by mass and the target's knockback statuses. */
   push(e: Entity, origin: THREE.Vector3, force: number, upward: number, fall: number, spin: number): void {
     const b = this.world.body.get(e);

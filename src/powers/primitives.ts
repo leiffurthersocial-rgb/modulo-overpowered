@@ -42,6 +42,8 @@ const _d = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _hits: Entity[] = [];
+/** Scratch detonation for `explodeEach` (explode() copies what it keeps). */
+const _det: Parameters<CombatSystem['explode']>[1] = { delay: 0, radius: 1, force: 0, upward: 0, damage: 0, element: '', applies: undefined };
 const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
 
 export function lerpCharge(charge: number, scale: number): number {
@@ -204,11 +206,26 @@ const areaEffect: Executor<'area_effect'> = (fx, inst, svc, rt) => {
     if (cone && dist > 0.5 && _v.divideScalar(dist).dot(_d) < cosHalf) continue;
     const fall = fx.falloff === 'linear' ? Math.max(0, 1 - dist / radius) : 1;
     if (fall <= 0) continue;
+    if (fx.requiresStatus && !svc.combat.hasStatus(e, fx.requiresStatus)) continue;
     hits[w++] = e;
+    if (fx.requiresStatus && fx.consumesStatus) svc.combat.clearStatus(e, fx.requiresStatus);
     svc.combat.hit(e, hitSpec(fx, inst, fall));
-    svc.combat.push(e, _o, force, fx.upward, fall, fx.spin);
+    svc.combat.push(e, fx.pushFrom === 'caster' ? svc.player.pos : _o, force, fx.upward, fall, fx.spin);
   }
   hits.length = w;
+  if (fx.explodeEach) {
+    const x = fx.explodeEach;
+    _det.radius = x.radius;
+    _det.force = x.force;
+    _det.upward = x.upward;
+    _det.damage = x.damage;
+    _det.applies = x.applies;
+    _det.element = inst.element;
+    for (let i = 0; i < w; i++) {
+      const t = svc.world.transform.get(hits[i]!);
+      if (t) svc.combat.explode(t.pos, _det, -1);
+    }
+  }
   // Hit-confirm: once per activation, at the first target (melee feedback, finishers).
   if (w > 0 && !inst.hitFired) {
     inst.hitFired = true;

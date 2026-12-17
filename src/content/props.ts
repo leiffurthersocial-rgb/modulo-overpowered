@@ -233,6 +233,45 @@ const RAW: unknown[] = [
     tags: ['frozen', 'ice'],
     breakable: { hp: 90, debris: 'ice' },
   },
+  {
+    // Glacial Spire: a climbable ice column (wall-run / climb / mantle onto it).
+    id: 'ice_spire',
+    label: 'Ice spire',
+    collider: { shape: 'box', size: [2.4, 6, 2.4] },
+    mass: 1,
+    parts: [
+      { geometry: 'box', size: [2.4, 6, 2.4], material: 'ice' },
+      { geometry: 'box', size: [1.3, 2.2, 1.3], material: 'ice', offset: [0.9, -1.6, 0.7], rotation: [8, 20, -14] },
+      { geometry: 'box', size: [1.1, 1.8, 1.1], material: 'ice', offset: [-0.95, -2, -0.6], rotation: [-10, 35, 16] },
+      { geometry: 'box', size: [0.7, 1.4, 0.7], material: 'ice', offset: [1.05, 3.1, -0.9], rotation: [-14, 30, -20] },
+      { geometry: 'box', size: [0.6, 1.1, 0.6], material: 'ice', offset: [-1.1, 3.0, 0.95], rotation: [16, 15, 22] },
+    ],
+    capacity: 6,
+    grabbable: false,
+    body: 'fixed',
+    spawnable: false,
+    tags: ['frozen', 'ice'],
+    breakable: { hp: 120, debris: 'ice' },
+  },
+  {
+    // Tesla Coil: a fixed metal pylon; its zone arcs from the top ball to nearby targets.
+    id: 'tesla_coil',
+    label: 'Tesla coil',
+    collider: { shape: 'cylinder', size: [0.45, 2.6] },
+    mass: 1,
+    parts: [
+      { geometry: 'cylinder', size: [0.7, 0.3, 0], material: 'dummyBase', offset: [0, -1.15, 0] },
+      { geometry: 'cylinder', size: [0.2, 2.2, 0], material: 'propMetal', offset: [0, 0, 0] },
+      { geometry: 'cylinder', size: [0.42, 0.12, 0], material: 'decorMetal', offset: [0, 0.2, 0] },
+      { geometry: 'cylinder', size: [0.36, 0.12, 0], material: 'decorMetal', offset: [0, 0.6, 0] },
+      { geometry: 'sphere', size: [0.45, 0, 0], material: 'teslaGlow', offset: [0, 1.35, 0] },
+    ],
+    capacity: 4,
+    grabbable: false,
+    body: 'fixed',
+    spawnable: false,
+    tags: ['metal'],
+  },
 ];
 
 export const PROP_ARCHETYPES: ReadonlyMap<string, PropArchetype> = new Map(

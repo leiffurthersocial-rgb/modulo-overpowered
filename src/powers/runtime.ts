@@ -273,9 +273,18 @@ export class PowerRuntime {
 
   private updateAim(inst: PowerInstance): void {
     const a = inst.def.aim;
-    this.svc.groundTarget(a.range, inst.targetPoint);
+    const t = this.svc.groundTarget(a.range, inst.targetPoint);
     const p = this.svc.player.pos;
-    inst.targetYaw = Math.atan2(-(inst.targetPoint.x - p.x), -(inst.targetPoint.z - p.z));
+    const dx = t.x - p.x;
+    const dz = t.z - p.z;
+    // Close-in aims snap under the caster (the reticle can't reach your own feet).
+    if (a.snapToSelf > 0 && dx * dx + dz * dz < a.snapToSelf * a.snapToSelf && Math.abs(t.y - p.y) < 3) {
+      t.x = p.x;
+      t.z = p.z;
+      inst.targetYaw = this.svc.player.viewYaw;
+      return;
+    }
+    inst.targetYaw = Math.atan2(-dx, -dz);
   }
 
   /** Cancels a charging / aiming / channeling instance (swap, menus, drag-cancel on touch). */

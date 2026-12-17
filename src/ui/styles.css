@@ -707,7 +707,6 @@ button.on {
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   transition: transform 150ms var(--ease), border-color 150ms, box-shadow 150ms;
 }
-.slot.secondary,
 .slot.movement {
   width: 58px;
   height: 58px;

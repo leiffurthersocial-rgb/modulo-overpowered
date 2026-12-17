@@ -3,26 +3,17 @@ import { Loadout, SWAP_TIME } from './loadout';
 import { LIBRARY, powersOf } from '../content/powers';
 
 describe('Loadout (category model)', () => {
-  it('fills slots 1–3 from the primary category and slot 4 from another', () => {
-    const l = new Loadout(LIBRARY, { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' });
-    expect(l.slots.slice(0, 3).map((p) => p?.id)).toEqual(powersOf('fire').filter((p) => p.role === 'active').slice(0, 3).map((p) => p.id));
+  it('fills slots 1–4, movement and basic from the equipped category', () => {
+    const l = new Loadout(LIBRARY, { primary: 'fire' });
+    expect(l.slots.slice(0, 4).map((p) => p?.id)).toEqual(powersOf('fire').filter((p) => p.role === 'active').slice(0, 4).map((p) => p.id));
     expect(l.movement?.role).toBe('movement');
     expect(l.basic?.role).toBe('basic');
-    expect(l.movement?.category).toBe('fire');
-    expect(l.secondary?.id).toBe('grab_throw');
+    for (const p of l.slots) expect(p?.category).toBe('fire');
   });
 
-  it('never puts a primary-category power in slot 4', () => {
-    const l = new Loadout(LIBRARY, { primary: 'kinetic', secondary: 'kinetic', secondaryPower: 'grab_throw' });
-    expect(l.secondary?.category).not.toBe('kinetic');
-    l.setPrimary('fire', false);
-    expect(l.setSecondary('fireball')).toBe(false);
-  });
-
-  it('swapping onto the secondary category hands slot 4 to the category just left', () => {
-    const l = new Loadout(LIBRARY, { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' });
-    l.setPrimary('kinetic');
-    expect(l.secondary?.category).toBe('fire');
+  it('ignores the cross-category fields of older saves', () => {
+    const l = new Loadout(LIBRARY, { primary: 'kinetic', secondary: 'fire', secondaryPower: 'fireball' } as never);
+    for (const p of l.slots) expect(p?.category).toBe('kinetic');
   });
 
   it('blocks casting during the swap transition', () => {
@@ -70,15 +61,15 @@ describe('Loadout (category model)', () => {
   });
 
   it('round-trips through toSaved', () => {
-    const l = new Loadout(LIBRARY, { primary: 'frost', secondary: 'lightning', secondaryPower: 'arc_bolt' });
+    const l = new Loadout(LIBRARY, { primary: 'frost' });
     expect(new Loadout(LIBRARY, l.toSaved()).toSaved()).toEqual(l.toSaved());
   });
 
-  it('lets the player choose which category powers fill slots 1–3, and remembers it', () => {
-    const l = new Loadout(LIBRARY, { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' });
+  it('lets the player choose which category powers fill slots 1–4, and remembers it', () => {
+    const l = new Loadout(LIBRARY, { primary: 'fire' });
     const fire = powersOf('fire').filter((p) => p.role === 'active');
-    expect(fire.length).toBeGreaterThan(3);
-    const extra = fire[3]!;
+    expect(fire.length).toBeGreaterThan(4);
+    const extra = fire[4]!;
     expect(l.equipPrimary(1, extra.id)).toBe(true);
     expect(l.slots[1]?.id).toBe(extra.id);
     // Equipping a power already slotted swaps it with the target slot.
@@ -95,8 +86,8 @@ describe('Loadout (category model)', () => {
     expect(again.slots[1]?.id).toBe(first);
   });
 
-  it('equipping another category power in slots 1–3 switches the primary category', () => {
-    const l = new Loadout(LIBRARY, { primary: 'fire', secondary: 'kinetic', secondaryPower: 'grab_throw' });
+  it('equipping another category power in slots 1–4 switches the primary category', () => {
+    const l = new Loadout(LIBRARY, { primary: 'fire' });
     expect(l.equipPrimary(2, 'cryo_beam')).toBe(true);
     expect(l.primary.id).toBe('frost');
     expect(l.slots[2]?.id).toBe('cryo_beam');

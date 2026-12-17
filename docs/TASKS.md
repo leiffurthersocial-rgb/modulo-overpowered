@@ -15,7 +15,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 - [x] Interaction table `src/content/interactions.ts` (thaw+steam, wet conducts, shatter, extinguish, freefall)
 - [x] Prop material tags: flammable, metal, wet, breakable (+ explosive)
 - [x] Powers: 5 categories × (3 actives + movement power + basic-attack combo) = 25 power files
-- [x] Loadout: primary category (slots 1–3) + secondary power (slot 4); quick-swap (Q / wheel / swipe / bumpers) with 0.3 s transition
+- [x] Loadout: equipped category fills slots 1–4 (picks chosen on the Powers screen; the cross-category slot 4 was dropped at the owner's request); quick-swap (Q / wheel / swipe / bumpers) with 0.3 s transition
 - [x] Sandbox toggles: infinite energy, no cooldowns, slow-mo
 - [x] Power Lab (`?lab`): dummies, metal/wet/flammable props, damage + status readout
 - [x] `docs/ADDING_A_POWER.md` with a worked example
