@@ -13,6 +13,8 @@ beforeAll(async () => {
   // Floor, plus a long wall along +X at x = 3 (west face at x = 2.5).
   physics.addStatic({ shape: 'box', size: [200, 1, 200] }, { x: 0, y: -0.5, z: 0 });
   physics.addStatic({ shape: 'box', size: [1, 12, 80] }, { x: 3, y: 6, z: 0 });
+  // A 2.6 m ledge (top at y = 2.6, above a plain jump), north face at z = -48.
+  physics.addStatic({ shape: 'box', size: [6, 2.6, 4] }, { x: -30, y: 1.3, z: -50 });
 });
 
 function setup(x: number, z: number, yaw: number): { p: Player; input: ActionState } {
@@ -126,5 +128,34 @@ describe('wall-run', () => {
     expect(r.p.wall.mode).toBe('none');
     expect(r.p.wall.coyote).toBe(0);
     expect(r.p.wall.climbUsed).toBe(false);
+  });
+});
+
+describe('mantle', () => {
+  it('pulls up onto a ledge above jump height', () => {
+    // Facing -Z (yaw 0), 4 m in front of the block's face.
+    const { p, input } = setup(-30, -44, 0);
+    input.setMove(InputSource.Script, 0, 1);
+    step(p, input, 20);
+    input.setButton('jump', InputSource.Script, true);
+    step(p, input, 2);
+    input.setButton('jump', InputSource.Script, false);
+    step(p, input, 38);
+    input.setMove(InputSource.Script, 0, 0);
+    step(p, input, 30);
+    expect(p.mantles).toBe(1);
+    expect(p.grounded).toBe(true);
+    expect(p.pos.y - 0.9).toBeGreaterThan(2.5); // feet on top
+    expect(p.pos.z).toBeLessThan(-48);
+  });
+
+  it('does not mantle onto a wall that is too tall', () => {
+    const { p, input } = setup(1.5, 20, -Math.PI / 2);
+    input.setMove(InputSource.Script, 0, 1);
+    input.setButton('jump', InputSource.Script, true);
+    step(p, input, 2);
+    input.setButton('jump', InputSource.Script, false);
+    step(p, input, 60);
+    expect(p.mantles).toBe(0);
   });
 });

@@ -44,6 +44,12 @@ export const WALL_TUNING = {
   jumpUp: 9.5,
   /** Same wall can't be re-caught for this long after leaving it. */
   regrab: 0.45,
+  /** Mantle: ledge tops between these heights above the feet can be pulled onto. */
+  mantleMin: 0.45,
+  mantleMax: 2.0,
+  /** Minimum rise speed (m/s) and the longest a mantle may take. */
+  mantleRise: 9.5,
+  mantleTime: 0.55,
   /** Head-on: run up the wall. */
   climbTime: 0.5,
   climbSpeed: 7.5,
@@ -110,7 +116,11 @@ export class Player {
   sinceHurt = 10;
   /** Parkour state: read by animation (lean) and camera (tilt). */
   readonly wall = {
-    mode: 'none' as 'none' | 'run' | 'climb',
+    mode: 'none' as 'none' | 'run' | 'climb' | 'mantle',
+    /** Mantle: ledge top height and the point on it to pull up onto. */
+    ledgeY: 0,
+    ledgeX: 0,
+    ledgeZ: 0,
     t: 0,
     /** Wall normal (horizontal, unit). */
     nx: 0,
@@ -128,6 +138,8 @@ export class Player {
   knockouts = 0;
   /** Wall jumps so far; the frame loop compares it to fire VFX/SFX exactly once each. */
   wallJumps = 0;
+  /** Mantles so far (same pattern as wallJumps). */
+  mantles = 0;
 
   constructor(private readonly physics: Physics) {
     const R = physics.R;
@@ -193,6 +205,42 @@ export class Player {
     return true;
   }
 
+  /**
+   * Finds a ledge to pull up onto in front of the player: a wall ahead whose top is
+   * between knee and above-head height with room to stand on it. Fills wall.ledge*.
+   */
+  private findLedge(dirX: number, dirZ: number): boolean {
+    if (!this.wallAhead(dirX, dirZ)) return false;
+    const nx = _ray.nx;
+    const nz = _ray.nz;
+    if (dirX * nx + dirZ * nz > -0.55) return false; // only roughly head-on
+    const feet = this.pos.y - PLAYER_HEIGHT / 2;
+    const M = WALL_TUNING;
+    const x = _ray.x - nx * 0.45;
+    const z = _ray.z - nz * 0.45;
+    const top = feet + M.mantleMax + 0.15;
+    if (!this.physics.raycast(x, top, z, 0, -1, 0, top - feet - M.mantleMin, GROUPS.queryStatic, _ray)) return false;
+    if (_ray.ny < 0.7 || _ray.distance < 0.01) return false;
+    const ledgeY = _ray.y;
+    // Room to stand on top.
+    if (this.physics.raycast(x, ledgeY + 0.05, z, 0, 1, 0, PLAYER_HEIGHT, GROUPS.queryStatic, _ray)) return false;
+    const w = this.wall;
+    w.ledgeY = ledgeY;
+    w.ledgeX = x;
+    w.ledgeZ = z;
+    w.nx = nx;
+    w.nz = nz;
+    return true;
+  }
+
+  private startMantle(): void {
+    const w = this.wall;
+    w.mode = 'mantle';
+    w.t = 0;
+    this.jumpBuffer = 0;
+    this.mantles++;
+  }
+
   private leaveWall(): void {
     const w = this.wall;
     if (w.mode === 'none') return;
@@ -225,6 +273,15 @@ export class Player {
     const v = this.velocity;
     w.regrab = Math.max(0, w.regrab - dt);
     w.coyote = Math.max(0, w.coyote - dt);
+    if (w.mode === 'mantle') return this.updateMantle(dt);
+    // Vault: jump at a waist-high obstacle from the ground.
+    if (this.grounded && input.wasPressed('jump') && input.moveY > 0.3) {
+      this.moveDirection(input, _h);
+      if (this.findLedge(_h.x, _h.z) && w.ledgeY - (this.pos.y - PLAYER_HEIGHT / 2) > 0.45) {
+        this.startMantle();
+        return this.updateMantle(dt);
+      }
+    }
     if (this.grounded) {
       w.climbUsed = false;
       this.leaveWall();
@@ -241,6 +298,12 @@ export class Player {
     if (w.mode === 'none') {
       const hs = Math.hypot(v.x, v.z);
       if (!pushing || v.y < -9) return false;
+      // Ledge in reach: pull up instead of running or climbing.
+      this.moveDirection(input, _h);
+      if (this.findLedge(_h.x, _h.z)) {
+        this.startMantle();
+        return this.updateMantle(dt);
+      }
       // Travel direction: velocity if moving, else where we're trying to go.
       this.moveDirection(input, _h);
       if (hs > 1) _h.set(v.x / hs, 0, v.z / hs);
@@ -386,6 +449,29 @@ export class Player {
       out.copy(_fwd);
     }
     return out.normalize();
+  }
+
+  /** Mantle: rise until the feet clear the ledge, then step forward onto it. */
+  private updateMantle(dt: number): boolean {
+    const w = this.wall;
+    const v = this.velocity;
+    w.t += dt;
+    const feet = this.pos.y - PLAYER_HEIGHT / 2;
+    const clear = feet >= w.ledgeY + 0.06;
+    if (w.t > WALL_TUNING.mantleTime || (clear && Math.hypot(this.pos.x - w.ledgeX, this.pos.z - w.ledgeZ) < 0.25)) {
+      w.mode = 'none';
+      w.climbUsed = false;
+      v.set(-w.nx * 2.5, 0, -w.nz * 2.5);
+      return false;
+    }
+    if (!clear) {
+      const up = Math.max(WALL_TUNING.mantleRise, (w.ledgeY + 0.08 - feet) / 0.12);
+      v.set(-w.nx * 0.6, Math.min(up, 14), -w.nz * 0.6);
+    } else {
+      _h.set(w.ledgeX - this.pos.x, 0, w.ledgeZ - this.pos.z).normalize();
+      v.set(_h.x * 5.5, 0.5, _h.z * 5.5);
+    }
+    return true;
   }
 
   fixedUpdate(dt: number, input: ActionState, loadout: Pick<Loadout, 'drain'>): void {

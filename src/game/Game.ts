@@ -156,6 +156,7 @@ export class Game {
   private lastSinceHurt = 0;
   private wallLean = 0;
   private seenWallJumps = 0;
+  private seenMantles = 0;
   private hdriLoaded = false;
   /** Sandbox toggles. */
   readonly sandbox = { infiniteEnergy: false, noCooldowns: false, slowMo: false, gravityScale: 1 };
@@ -877,7 +878,7 @@ export class Game {
       speed: Math.hypot(v.x, v.z),
       verticalSpeed: v.y,
       // Wall-running reads as running (the lean below sells the wall).
-      grounded: p.grounded || p.wall.mode !== 'none',
+      grounded: p.grounded || p.wall.mode === 'run' || p.wall.mode === 'climb',
       flying: p.mode === 'flight',
       dashing: p.override.active && p.hasStatus('afterimage'),
       slamming: p.hasStatus('slamming'),
@@ -912,6 +913,12 @@ export class Game {
       this.seenWallJumps = p.wallJumps;
       _fbAt.set(_renderPos.x - p.wall.lastNx * 0.4, _renderPos.y - 0.3, _renderPos.z - p.wall.lastNz * 0.4);
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.8);
+      this.sfx.play('swing', 0);
+    }
+    if (p.mantles !== this.seenMantles) {
+      this.seenMantles = p.mantles;
+      _fbAt.set(p.wall.ledgeX, p.wall.ledgeY + 0.05, p.wall.ledgeZ);
+      this.vfx.play('dust', _fbAt, '#bfb6a8', 0.5);
       this.sfx.play('swing', 0);
     }
     const gi = this.grab.gripInfo;
