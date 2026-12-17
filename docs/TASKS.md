@@ -41,7 +41,8 @@ Status legend: `[x]` done · `[ ]` open · `[~]` partial (blocker noted)
 
 ## Part 3: UI/UX
 - [x] HUD: health + energy, numbered power cluster (1-4, MOVE, ATK) with radial cooldowns, insufficient-energy state, category accent, dynamic crosshair. Per owner feedback: no energy costs, no cast-name popup, no passive text, no status icons over targets
-- [x] Powers screen: category tabs, power cards, stats, equip flow, interactions
+- [x] Powers screen: full-screen, category tabs, power cards with looping icon, stats, equip to slot 1–4, loadout strip, element interactions (was a sandbox tab until 343e784)
+- [x] Gamepad menu navigation (D-pad/stick focus, A select, B back)
 - [x] Quick-swap radial wheel (hold Tab / long-press category badge / hold View) with slow-mo while open
 - [x] Touch: arc cluster, drag-to-aim, safe areas, ≥ 44 pt; layout editor (pause menu → Edit touch layout: drag, resize, reset)
 - [x] ~~Onboarding hints~~ dropped at the owner's request (not needed)
@@ -133,4 +134,11 @@ Round 2: Frost Nova, Ground Slam, Static Dash and arena HUD rated good. Still op
 - [ ] Facade repetition (macro noise, floor bands, ~8 % lit windows) and plank tiling on the big crates
 - [ ] Ice material: refraction / Fresnel rim (currently lit faceted boxes)
 Disagreement noted: the reviewer reads lingering decals/burning ground as a leak; their lifetimes are game-time (6-10 s, burning ground 4 s) and the container runs game time ~6x slower than wall time.
+
+## More powers (from playtesting: "not that much to test")
+- [x] 4th power per category: Meteor, Storm Cell, Cryo Beam, Barrage, Graviton Grenade (data + projectile `launch: 'sky'`)
+- [x] Players choose which category powers fill slots 1–3 (saved per category)
+- [ ] Review round on the new powers (visual + gameplay + code), queued by the owner for the next session
+- [ ] 5th/6th powers per category from ROADMAP (needs the review round first)
+- [x] Code-review round 1 fixes: enemy step allocations, mantle retrigger, arena spawn ground check, pause while editing touch layout
 
