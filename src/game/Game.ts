@@ -414,6 +414,15 @@ export class Game {
         this.pendingDestroy.push(e);
       },
       hitPlayer: (amount, origin, force, upward) => this.combat.hitPlayer(amount, origin, force, upward),
+      hasLineOfSight: (from, to) => {
+        // Chest to chest; static geometry only (props and dummies don't block a bolt).
+        const dx = to.x - from.x;
+        const dy = to.y + 0.6 - (from.y + 0.6);
+        const dz = to.z - from.z;
+        const len = Math.hypot(dx, dy, dz);
+        if (len < 0.5) return true;
+        return !this.physics.raycast(from.x, from.y + 0.6, from.z, dx / len, dy / len, dz / len, len - 0.5, GROUPS.queryStatic, _ray);
+      },
     });
     this.arena = new Arena(
       this.player,

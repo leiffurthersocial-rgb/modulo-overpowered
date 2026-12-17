@@ -40,7 +40,7 @@ export default {
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'zone', origin: 'target', radius: 4, duration: 2.6, tickInterval: 0.5, damage: 2, applies: { status: 'shocked', duration: 0.6 }, style: 'static_field' }],
+      effects: [{ type: 'zone', origin: 'target', radius: 4, duration: 2.6, tickInterval: 0.5, damage: 2, applies: { status: 'shocked', duration: 0.6 }, style: 'storm' }],
       feedback: { anim: 'cast', vfx: { id: 'lightning_warn', at: 'target', scale: 4 }, sfx: 'lightning_charge' },
     },
     bolt(0.45),

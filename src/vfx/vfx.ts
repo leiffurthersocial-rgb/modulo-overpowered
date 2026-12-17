@@ -474,6 +474,10 @@ class VoidOrbs {
   private readonly t = new Float32Array(MAX_ORBS).fill(1);
   private readonly life = new Float32Array(MAX_ORBS).fill(1);
   private readonly radius = new Float32Array(MAX_ORBS);
+  /** Wall-clock age for the breathing pulse (t is clamped while a zone holds the orb). */
+  private readonly phase = new Float32Array(MAX_ORBS);
+  /** Kept alive by a zone this frame or last: never evicted for a one-shot. */
+  private readonly held = new Uint8Array(MAX_ORBS);
 
   constructor() {
     const geo = new THREE.SphereGeometry(1, 24, 16);
@@ -496,14 +500,24 @@ class VoidOrbs {
 
   /** A void that pops in, holds, then collapses over `life` seconds. */
   spawn(at: THREE.Vector3, radius: number, life: number): void {
-    let i = 0;
+    // Free slot first; otherwise evict the one-shot closest to its end.
+    let i = -1;
+    let best = -1;
     for (let k = 0; k < MAX_ORBS; k++) {
       if (this.t[k]! >= this.life[k]!) {
         i = k;
         break;
       }
+      const age = this.t[k]! / this.life[k]!;
+      if (!this.held[k] && age > best) {
+        best = age;
+        i = k;
+      }
     }
+    if (i < 0) return;
     this.t[i] = 0;
+    this.phase[i] = 0;
+    this.held[i] = 0;
     this.life[i] = life;
     this.radius[i] = radius;
     this.meshes[i]!.position.copy(at);
@@ -517,6 +531,7 @@ class VoidOrbs {
         // Hold in the "full size" part of the curve.
         this.t[k] = Math.min(this.t[k]!, this.life[k]! * 0.5);
         this.radius[k] = radius;
+        this.held[k] = 2;
         return;
       }
     }
@@ -527,6 +542,8 @@ class VoidOrbs {
     for (let i = 0; i < MAX_ORBS; i++) {
       if (this.t[i]! >= this.life[i]!) continue;
       this.t[i]! += dt;
+      this.phase[i]! += dt;
+      if (this.held[i]! > 0) this.held[i]!--;
       const k = this.t[i]! / this.life[i]!;
       const m = this.meshes[i]!;
       if (k >= 1) {
@@ -536,7 +553,7 @@ class VoidOrbs {
       const grow = Math.min(1, k / 0.15);
       const shrink = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
       // Slight breathing so a held singularity looks alive.
-      const pulse = 1 + Math.sin(this.t[i]! * 22) * 0.05;
+      const pulse = 1 + Math.sin(this.phase[i]! * 22) * 0.05;
       m.scale.setScalar(Math.max(0.01, this.radius[i]! * (1 - Math.pow(1 - grow, 3)) * shrink * pulse));
       this.mats[i]!.opacity = 0.97 * shrink;
     }
@@ -1089,8 +1106,9 @@ export class VfxSystem {
         }
         this.burst(this.smoke, at, 12, 3, 1.6, 0.8, 2.8, 2, -0.3, SHAPE.soft, MIST_A, MIST_B, 0.5, 0.2);
         // Cold mist pooling along the base, lingering after the burst.
+        const gy = this.groundAt(at.x, at.y + 1, at.z) + 0.2;
         for (let i = 0; i < 12; i++) {
-          _p.set(at.x + rnd(-3, 3), this.groundAt(at.x, at.y + 1, at.z) + 0.2, at.z + rnd(-1, 1));
+          _p.set(at.x + rnd(-3, 3), gy, at.z + rnd(-1, 1));
           this.put(this.smoke, _p, rnd(-0.4, 0.4), 0.05, rnd(-0.4, 0.4), rnd(2, 3.2), 0.8, 2.2, 0.8, 0, SHAPE.soft, MIST_A, MIST_B, 0.22);
         }
         this.debris.emit(at, 8, 6, 0.2, DEBRIS_COLORS.concrete, at.y);
@@ -1403,20 +1421,49 @@ export class VfxSystem {
         if (Math.random() < dt * 2.5) this.ring(_a.set(z.center.x, z.center.y, z.center.z), z.radius, _c.copy(GRAV_B).multiplyScalar(0.8), 0.5);
         break;
       }
-      case 'frost_field':
-      case 'static_field': {
-        const n = Math.round(z.radius * dt * 18 * this.density);
-        for (let i = 0; i < n; i++) {
+      case 'storm': {
+        // A dark cell hangs over the spot (soot-coloured puffs at cloud height) and arcs
+        // crawl across the ground under it between strikes.
+        if (Math.random() < dt * 22 * this.density) {
+          const th = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * z.radius * 1.3;
+          _p.set(z.center.x + Math.cos(th) * r, z.center.y + rnd(8.5, 10.5), z.center.z + Math.sin(th) * r);
+          this.put(this.smoke, _p, rnd(-0.6, 0.6), rnd(-0.1, 0.2), rnd(-0.6, 0.6), rnd(1.4, 2.2), 2.4, 4.2, 0.6, 0, SHAPE.soft, SOOT_A, SOOT_B, 0.55);
+        }
+        if (Math.random() < dt * 9) {
           const th = Math.random() * Math.PI * 2;
           const r = Math.sqrt(Math.random()) * z.radius;
-          _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.15, z.center.z + Math.sin(th) * r);
-          if (fx.style === 'frost_field') this.put(this.smoke, _p, 0, 0.2, 0, 1.2, 0.4, 1.4, 1, 0, SHAPE.soft, MIST_A, MIST_B, 0.35);
-          else this.put(this.glow, _p, 0, rnd(2, 5), 0, 0.2, 0.05, 0.02, 1, 0, SHAPE.streak, VOLT_A, VOLT_B);
+          _a.set(z.center.x + Math.cos(th) * r, z.center.y + 0.15, z.center.z + Math.sin(th) * r);
+          _b.set(_a.x + rnd(-2.2, 2.2), _a.y + rnd(0, 0.5), _a.z + rnd(-2.2, 2.2));
+          this.beams.add(_a, _b, 'lightning', VOLT_HALO, 0.14, 0.16);
         }
+        this.fieldMotes(z.center, z.radius, dt, false);
         break;
       }
+      case 'frost_field':
+      case 'static_field':
+        this.fieldMotes(z.center, z.radius, dt, fx.style === 'frost_field');
+        // Raised emitters (Tesla Coil) crackle from their top even with nothing in range.
+        if (fx.arcHeight > 0 && Math.random() < dt * 7) {
+          _a.set(z.center.x, z.center.y + fx.arcHeight, z.center.z);
+          _b.copy(this.randDir(0)).multiplyScalar(rnd(0.8, 1.8)).add(_a);
+          this.beams.add(_a, _b, 'lightning', VOLT_HALO, 0.12, 0.14);
+        }
+        break;
       default:
         break;
+    }
+  }
+
+  /** Ground-level motes inside a field zone: rising sparks, or low mist for frost. */
+  private fieldMotes(center: THREE.Vector3, radius: number, dt: number, frost: boolean): void {
+    const n = Math.round(radius * dt * 18 * this.density);
+    for (let i = 0; i < n; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * radius;
+      _p.set(center.x + Math.cos(th) * r, center.y + 0.15, center.z + Math.sin(th) * r);
+      if (frost) this.put(this.smoke, _p, 0, 0.2, 0, 1.2, 0.4, 1.4, 1, 0, SHAPE.soft, MIST_A, MIST_B, 0.35);
+      else this.put(this.glow, _p, 0, rnd(2, 5), 0, 0.2, 0.05, 0.02, 1, 0, SHAPE.streak, VOLT_A, VOLT_B);
     }
   }
 

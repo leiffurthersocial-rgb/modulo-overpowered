@@ -11,6 +11,8 @@ export interface EnemyEvents {
   /** The attack landed (hitPlayer = the player was inside its radius). */
   onAttack(e: Entity, at: THREE.Vector3, def: EnemyDef, hitPlayer: boolean, target: THREE.Vector3): void;
   onDeath(e: Entity, at: THREE.Vector3, def: EnemyDef): void;
+  /** True when nothing static blocks the straight line (ranged attacks need a clear shot). */
+  hasLineOfSight(from: THREE.Vector3, to: THREE.Vector3): boolean;
   /** Damage the player from `origin` (goes through combat so passives/invulnerability apply). */
   hitPlayer(amount: number, origin: THREE.Vector3, force: number, upward: number): void;
 }
@@ -82,7 +84,8 @@ export class EnemySystem {
       let speed = 0;
       if (en.state === 'chase') {
         const bolt = def.attack.kind === 'bolt';
-        if (dist < def.attackRange && en.cooldown <= 0 && (bolt || Math.abs(p.y - t.pos.y) < 2.5)) {
+        const canStrike = bolt ? this.events.hasLineOfSight(t.pos, p) : Math.abs(p.y - t.pos.y) < 2.5;
+        if (dist < def.attackRange && en.cooldown <= 0 && canStrike) {
           en.state = 'windup';
           en.t = def.windup;
           en.aim.copy(p);
