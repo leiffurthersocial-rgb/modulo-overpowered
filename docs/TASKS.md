@@ -142,6 +142,13 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] 5th power per category, picked for combo and movement play: Combustion (detonate burning targets), Tesla Coil (planted arc turret), Glacial Spire (ice column; aim close to ride it up), Force Pull (feeds Grab), Gravity Lash (weightless tether). New generic fields: area_effect `requiresStatus`/`consumesStatus`/`explodeEach`/`pushFrom`, zone `arcHeight`, aim `snapToSelf`
 - [x] Code-review round 2 (sonnet code-reviewer): 0 high, 3 medium fixed (unknown saved category, missing primitive tests, explodeEach burst capped at 12), 6 low fixed (positional picks, settings v5, schema guard for target origins, summon ceiling check, gamepad A/B on menu open, empty category)
 - [x] Gameplay review round 1 (sonnet designer, overall 6.5/10): freeze pacing, Topple + Melt interactions, Freefall buff, slam/pull/tesla/storm/meteor/ring/singularity/lash tuning, channel recovery, arena wave 2 + shorter break. Frost Nova keeps its instant freeze (it is in the brief) but costs more. Deferred: ranged and fast arena archetypes, Volt Lance vs Static Dash overlap (owner likes the lance), air re-jump for Flare Jump
-- [ ] Visual review round on all 25 actives (desktop + iPad WebKit)
+- [x] Visual review round on all 25 actives (sonnet visual-reviewer, desktop + iPad WebKit): overall 5/10 (Fire 5, Lightning 3, Frost 5, Kinetic 4, Gravity 3, materials 5, lighting 6). Grab hold pose judged fine
+- [ ] VFX pass from that review (next session), high first:
+  - Lightning: 3-5x thicker bolts (0.15 m core in a 0.4 m blue sheath, halo #3aa0ff at HDR 4-6), full-height thunder column + ground flash, visible tesla arcs. Part of the score is capture timing (bolts live ~0.15 s game time), but the bolts are genuinely thin
+  - Fire explosions (Fireball, Combustion, Meteor): white-yellow hot core -> #ff6a10 -> dark alpha-blended smoke #3a2a22, 30-60 embers, halve the meteor haze
+  - Flame Stream / Inferno Ring: stretched, noise-eroded flame billboards; ring as 1.5 m ground-hugging columns
+  - Frost Nova: fog -60% and under 0.5 m; translucent cyan spikes with a bright rim
+  - Medium: ice material (fresnel rim, #bfe9ff→#4aa8e0 gradient), Kinetic distortion shockwave + dust, Gravity dark core + magenta rim + inward streaks, red barrel blotch scale/contrast, one consistent cast hand
+  - Low: paving macro tint variation, facade variety, cooler shadow fill, touch-button opacity over effects
 - [x] Code-review round 1 fixes: enemy step allocations, mantle retrigger, arena spawn ground check, pause while editing touch layout
 
