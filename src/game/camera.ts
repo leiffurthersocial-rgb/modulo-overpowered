@@ -33,7 +33,7 @@ export class OverShoulderCamera {
   private time = 0;
   private smoothY = 0;
   private speedFov = 0;
-  /** 0..1, set by the game while the player carries something overhead. */
+  /** Set by the game while the player carries something overhead (smoothed into `carryK`). */
   carrying = false;
   private carryK = 0;
   /** Aim ray results, updated each frame. */

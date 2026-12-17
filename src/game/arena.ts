@@ -35,7 +35,8 @@ export class Arena {
 
   constructor(
     private readonly player: Player,
-    private readonly spawn: (def: EnemyDef, at: THREE.Vector3) => void,
+    /** Returns false when the point is unusable (inside geometry, on a roof); the enemy is retried. */
+    private readonly spawn: (def: EnemyDef, at: THREE.Vector3) => boolean,
     private readonly alive: () => number,
     private readonly changed: (s: ArenaStatus) => void,
     private readonly rng: () => number = Math.random,
@@ -55,6 +56,8 @@ export class Arena {
     s.time = 0;
     s.timer = 3;
     this.queue.length = 0;
+    this.spawnTimer = 0;
+    this.dirty = false;
     this.knockoutsAtStart = this.player.knockouts;
     this.changed(s);
   }
@@ -93,8 +96,15 @@ export class Arena {
     } else if (s.phase === 'fighting') {
       this.spawnTimer -= dt;
       if (this.queue.length > 0 && this.spawnTimer <= 0 && this.alive() < ARENA.maxAlive) {
-        const def = ENEMY_DEFS.get(this.queue.pop()!);
-        if (def) this.spawn(def, this.spawnPoint(_p));
+        const id = this.queue.pop()!;
+        const def = ENEMY_DEFS.get(id);
+        if (!def) {
+          // Unknown id (validated in tests, but never stall a wave on it).
+          s.remaining = Math.max(0, s.remaining - 1);
+          this.dirty = true;
+        } else if (!this.spawn(def, this.spawnPoint(_p))) {
+          this.queue.unshift(id); // try again at another point shortly
+        }
         this.spawnTimer = 0.45;
       }
       if (this.queue.length === 0 && this.alive() === 0) {

@@ -665,10 +665,15 @@ export class Game {
     this.resetLevel(true);
   }
 
-  private spawnEnemy(def: EnemyDef, at: THREE.Vector3): void {
+  private spawnEnemy(def: EnemyDef, at: THREE.Vector3): boolean {
+    // Stand it on real ground: reject points inside or on top of buildings.
+    if (!this.physics.raycast(at.x, 40, at.z, 0, -1, 0, 60, GROUPS.queryStatic, _ray) || _ray.ny < 0.7 || _ray.y > 2) return false;
+    const half = at.y; // `at.y` is the archetype's standing height above ground
+    at.y = _ray.y + half;
+    if (this.physics.raycast(at.x, _ray.y + 0.2, at.z, 0, 1, 0, half * 2, GROUPS.queryStatic, _ray)) return false;
     const yaw = Math.atan2(-(this.player.pos.x - at.x), -(this.player.pos.z - at.z));
     const e = this.level.spawnProp(def.archetype, at, (yaw * 180) / Math.PI, false);
-    if (e === -1) return;
+    if (e === -1) return false;
     this.spawned.push(e);
     const d = this.world.dummy.get(e);
     if (d) {
@@ -679,6 +684,7 @@ export class Game {
     _fbAt.set(at.x, at.y - 1, at.z);
     this.vfx.ring(_fbAt, 2, _tint.set(def.color).multiplyScalar(2), 0.5);
     this.vfx.play('dust', _fbAt, '#9a948a', 0.8);
+    return true;
   }
 
   resetLevel(quiet = false): void {

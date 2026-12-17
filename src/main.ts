@@ -87,6 +87,9 @@ async function boot(): Promise<void> {
   menus.touchActive = () => touch.active;
   menus.onEditTouch = () => {
     menus.show('none');
+    // Freeze the world while buttons are moved: arena enemies must not hit a player who can't act.
+    game.paused = true;
+    editor.onDone = () => (game.paused = menus.open === 'pause');
     editor.begin();
   };
 

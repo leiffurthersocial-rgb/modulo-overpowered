@@ -73,7 +73,10 @@ export class ArenaHud {
         const en = es.data[i]!;
         const d = g.world.dummy.get(e);
         const t = g.world.transform.get(e);
-        if (!d || !t || en.dead) continue;
+        if (!d || !t || en.dead) {
+          this.seen.delete(e);
+          continue;
+        }
         let s = this.seen.get(e);
         if (!s) this.seen.set(e, (s = { hp: d.hp, t: BAR_SHOW }));
         if (d.hp < s.hp) s.t = 0;

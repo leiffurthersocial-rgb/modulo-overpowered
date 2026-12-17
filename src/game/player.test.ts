@@ -15,6 +15,11 @@ beforeAll(async () => {
   physics.addStatic({ shape: 'box', size: [1, 12, 80] }, { x: 3, y: 6, z: 0 });
   // A 2.6 m ledge (top at y = 2.6, above a plain jump), north face at z = -48.
   physics.addStatic({ shape: 'box', size: [6, 2.6, 4] }, { x: -30, y: 1.3, z: -50 });
+  // The same ledge with a slab 1 m above its top: no room to stand, so no mantle.
+  physics.addStatic({ shape: 'box', size: [6, 2.6, 4] }, { x: 30, y: 1.3, z: -50 });
+  physics.addStatic({ shape: 'box', size: [6, 3, 4] }, { x: 30, y: 5.1, z: -50 });
+  // A 1.2 m crate-height block to vault from the ground.
+  physics.addStatic({ shape: 'box', size: [6, 1.2, 4] }, { x: 60, y: 0.6, z: -50 });
 });
 
 function setup(x: number, z: number, yaw: number): { p: Player; input: ActionState } {
@@ -157,5 +162,34 @@ describe('mantle', () => {
     input.setButton('jump', InputSource.Script, false);
     step(p, input, 60);
     expect(p.mantles).toBe(0);
+  });
+
+  it('does not mantle onto a ledge with no room to stand', () => {
+    const { p, input } = setup(30, -44, 0);
+    input.setMove(InputSource.Script, 0, 1);
+    step(p, input, 20);
+    input.setButton('jump', InputSource.Script, true);
+    step(p, input, 2);
+    input.setButton('jump', InputSource.Script, false);
+    // (Pushing on may wall-climb the tall face above and mantle its roof: that's fine.)
+    let lowMantle = false;
+    step(p, input, 120, () => {
+      if (p.wall.mode === 'mantle' && p.wall.ledgeY < 3) lowMantle = true;
+    });
+    expect(lowMantle).toBe(false);
+  });
+
+  it('vaults a ledge from the ground with a jump press while pushing', () => {
+    const { p, input } = setup(60, -46.6, 0);
+    input.setMove(InputSource.Script, 0, 1);
+    step(p, input, 12);
+    input.setButton('jump', InputSource.Script, true);
+    step(p, input, 2);
+    input.setButton('jump', InputSource.Script, false);
+    step(p, input, 30);
+    input.setMove(InputSource.Script, 0, 0);
+    step(p, input, 30);
+    expect(p.mantles).toBe(1);
+    expect(p.pos.y - 0.9).toBeGreaterThan(1.1);
   });
 });

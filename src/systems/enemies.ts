@@ -17,6 +17,8 @@ export interface EnemyEvents {
 
 const _up = new THREE.Vector3();
 const _to = new THREE.Vector3();
+/** Reused setter argument (Rapier copies it). */
+const _vel = { x: 0, y: 0, z: 0 };
 
 /**
  * Arena enemy brains: chase the player, stop and telegraph, hit, recover.
@@ -87,7 +89,10 @@ export class EnemySystem {
       } else if (en.state === 'windup') {
         if (en.t <= 0) {
           // Lunge into the strike so it reads physically, then resolve the hit.
-          b.body.setLinvel({ x: _to.x * 6, y: 2.5, z: _to.z * 6 }, true);
+          _vel.x = _to.x * 6;
+          _vel.y = 2.5;
+          _vel.z = _to.z * 6;
+          b.body.setLinvel(_vel, true);
           const hit = Math.hypot(p.x - t.pos.x, p.y - t.pos.y, p.z - t.pos.z) < def.attack.radius;
           if (hit) this.events.hitPlayer(def.attack.damage, t.pos, def.attack.force, def.attack.upward);
           this.events.onAttack(e, t.pos, def, hit);
@@ -101,15 +106,24 @@ export class EnemySystem {
       const k = Math.min(1, def.accel * dt);
       const tx = _to.x * speed;
       const tz = _to.z * speed;
-      b.body.setLinvel({ x: lv.x + (tx - lv.x) * k, y: lv.y, z: lv.z + (tz - lv.z) * k }, true);
-      // Face the player (yaw only) so the visor reads.
+      const lvx = lv.x;
+      const lvz = lv.z;
+      _vel.x = lvx + (tx - lvx) * k;
+      _vel.y = lv.y;
+      _vel.z = lvz + (tz - lvz) * k;
+      b.body.setLinvel(_vel, true);
+      // Face the player (yaw only) so the visor reads. The synced transform already holds
+      // the body's rotation, so no extra Rapier read (each one allocates).
       const yaw = Math.atan2(-(p.x - t.pos.x), -(p.z - t.pos.z));
-      const r = b.body.rotation();
+      const r = t.quat;
       const cur = Math.atan2(2 * (r.w * r.y + r.x * r.z), 1 - 2 * (r.y * r.y + r.x * r.x));
       let dy = yaw - cur;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      const av = b.body.angvel();
-      b.body.setAngvel({ x: av.x, y: dy * 8, z: av.z }, true);
+      // Upright enemies (checked above) have ~no pitch/roll spin worth keeping.
+      _vel.x = 0;
+      _vel.y = dy * 8;
+      _vel.z = 0;
+      b.body.setAngvel(_vel, true);
     }
   }
 }

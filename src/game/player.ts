@@ -133,6 +133,8 @@ export class Player {
     coyote: 0,
     /** Climb is spent until the player lands again. */
     climbUsed: false,
+    /** A mantle that failed (timed out) is spent until the player lands again. */
+    mantleUsed: false,
   };
   /** Times the player has been knocked out (the Arena ends its run on a change). */
   knockouts = 0;
@@ -284,6 +286,7 @@ export class Player {
     }
     if (this.grounded) {
       w.climbUsed = false;
+      w.mantleUsed = false;
       this.leaveWall();
       w.coyote = 0;
       return false;
@@ -300,7 +303,7 @@ export class Player {
       if (!pushing || v.y < -9) return false;
       // Ledge in reach: pull up instead of running or climbing.
       this.moveDirection(input, _h);
-      if (this.findLedge(_h.x, _h.z)) {
+      if (!w.mantleUsed && this.findLedge(_h.x, _h.z)) {
         this.startMantle();
         return this.updateMantle(dt);
       }
@@ -458,9 +461,16 @@ export class Player {
     w.t += dt;
     const feet = this.pos.y - PLAYER_HEIGHT / 2;
     const clear = feet >= w.ledgeY + 0.06;
-    if (w.t > WALL_TUNING.mantleTime || (clear && Math.hypot(this.pos.x - w.ledgeX, this.pos.z - w.ledgeZ) < 0.25)) {
+    const done = clear && Math.hypot(this.pos.x - w.ledgeX, this.pos.z - w.ledgeZ) < 0.25;
+    if (w.t > WALL_TUNING.mantleTime || done) {
       w.mode = 'none';
-      w.climbUsed = false;
+      // Blocked (ceiling, snag): don't re-grab the same ledge every 0.55 s until we land.
+      if (!done) {
+        w.mantleUsed = true;
+        w.climbUsed = true;
+      }
+      w.lastNx = w.nx;
+      w.lastNz = w.nz;
       v.set(-w.nx * 2.5, 0, -w.nz * 2.5);
       return false;
     }

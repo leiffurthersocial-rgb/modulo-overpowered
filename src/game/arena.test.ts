@@ -9,14 +9,20 @@ function setup() {
   const player = { pos: new THREE.Vector3(), knockouts: 0 } as unknown as Player;
   const spawned: EnemyDef[] = [];
   let alive = 0;
+  let failNext = 0;
   const events: ArenaStatus['phase'][] = [];
   let seed = 1;
   const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const arena = new Arena(
     player,
     (def) => {
+      if (failNext > 0) {
+        failNext--;
+        return false;
+      }
       spawned.push(def);
       alive++;
+      return true;
     },
     () => alive,
     (s) => events.push(s.phase),
@@ -31,7 +37,7 @@ function setup() {
       alive--;
     }
   };
-  return { arena, player, spawned, step, killAll, events, setAlive: (n: number) => (alive = n) };
+  return { arena, player, spawned, step, killAll, events, setAlive: (n: number) => (alive = n), failSpawns: (n: number) => (failNext = n) };
 }
 
 describe('enemy content', () => {
@@ -89,5 +95,21 @@ describe('Arena', () => {
     expect(arena.status.best).toBe(score);
     arena.stop();
     expect(arena.active).toBe(false);
+  });
+
+  it('retries a rejected spawn point instead of losing the enemy', () => {
+    const { arena, spawned, step, killAll, failSpawns } = setup();
+    arena.start();
+    failSpawns(3);
+    step(3.1);
+    const total = arena.status.remaining;
+    for (let i = 0; i < 40 && arena.status.phase === 'fighting'; i++) {
+      step(1);
+      killAll();
+    }
+    step(0.1);
+    expect(arena.status.kills).toBe(total);
+    expect(spawned.length).toBe(0);
+    expect(arena.status.phase).toBe('intermission');
   });
 });

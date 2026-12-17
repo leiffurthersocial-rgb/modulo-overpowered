@@ -15,6 +15,9 @@ export class TouchEditor {
     touch.onEditSelect = () => this.draw();
   }
 
+  /** Called once when editing ends (the game unpauses here). */
+  onDone: (() => void) | null = null;
+
   begin(): void {
     this.active = true;
     this.touch.setEditing('attack');
@@ -27,6 +30,9 @@ export class TouchEditor {
     this.touch.saveLayout();
     this.touch.setEditing(null);
     this.draw();
+    const cb = this.onDone;
+    this.onDone = null;
+    cb?.();
   }
 
   private scale(delta: number): void {
