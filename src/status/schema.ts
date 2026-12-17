@@ -99,6 +99,8 @@ export const InteractionRuleSchema = z.object({
     bonusDamage: z.number().default(0),
     /** Lightning chains reach further from/to this target. */
     chainRadiusMul: z.number().positive().default(1),
+    /** How hard the payoff hits (0–1): scales hit-stop and camera shake when the rule fires. */
+    impact: z.number().min(0).max(1).default(0.4),
     vfx: z
       .object({
         id: z.string(),

@@ -15,7 +15,7 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'impulse', direction: 'move', strength: 40, mode: 'set', sustain: 0.22, gravity: false, contactRadius: 1.4 },
+        { type: 'impulse', direction: 'move', strength: 40, mode: 'set', sustain: 0.26, gravity: false, contactRadius: 1.4 },
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.35 },
         { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 0.3 },
       ],

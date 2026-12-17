@@ -9,7 +9,7 @@ export default {
   order: 5,
   input: 'aim_release',
   energyCost: 28,
-  cooldown: 9,
+  cooldown: 6,
   recovery: 0.25,
   aim: { range: 20, radius: 7, shape: 'circle' },
   stages: [
@@ -24,7 +24,7 @@ export default {
           duration: 7,
           tickInterval: 0.6,
           arcHeight: 2.9,
-          damage: 5,
+          damage: 9,
           stun: 0.25,
           applies: { status: 'shocked', duration: 0.8 },
           style: 'static_field',
@@ -42,5 +42,5 @@ export default {
     },
   ],
   maxDuration: 0.6,
-  presentation: { icon: 'tesla_coil', anim: 'cast', stats: { damage: '5 per arc + shock', lasts: '7 s', radius: '7 m' } },
+  presentation: { icon: 'tesla_coil', anim: 'cast', stats: { damage: '9 per arc + shock', lasts: '7 s', radius: '7 m' } },
 } satisfies PowerInput;

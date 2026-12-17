@@ -24,9 +24,9 @@ export const GROUND_TUNING = {
   turnRate: 14,
   /** Extra jumps in the air (reset on ground and on walls). */
   airJumps: 1,
-  airJumpSpeed: 10.5,
+  airJumpSpeed: 12,
   /** Horizontal speed an air jump can redirect to (at least walk speed). */
-  airJumpSteer: 9,
+  airJumpSteer: 12,
 };
 
 /** Wall-run / wall-climb tuning (parkour available to every category). */
@@ -65,6 +65,8 @@ export const WALL_TUNING = {
 export type MovementMode = 'ground' | 'flight';
 /** Below this horizontal speed (m/s), touching the ground in flight lands you. */
 export const FLIGHT_LAND_SPEED = 6;
+/** Fraction of a sustained impulse's velocity (dash) kept when it ends, so dashes chain into a sprint. */
+export const DASH_EXIT_CARRY = 0.5;
 export type FlightParams = EffectOf<'movement_mode'>;
 
 export interface PlayerEvents {
@@ -544,7 +546,7 @@ export class Player {
       if (this.override.remaining <= 0) {
         this.override.active = false;
         // Exit with some carry-over momentum instead of a dead stop.
-        v.multiplyScalar(0.35);
+        v.multiplyScalar(DASH_EXIT_CARRY);
       }
     } else if (this.mode === 'flight' && this.flight) {
       const f = this.flight;

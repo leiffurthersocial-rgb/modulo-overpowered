@@ -917,7 +917,10 @@ button.on {
 .toast {
   position: absolute;
   left: 50%;
-  bottom: calc(180px + var(--safe-b));
+  /* Top centre: clear of the power cluster, vitals and the crosshair. */
+  top: calc(86px + var(--safe-t));
+  max-width: min(640px, 70vw);
+  text-align: center;
   transform: translateX(-50%);
   padding: 10px 18px;
   background: rgba(8, 10, 14, 0.82);
@@ -925,7 +928,6 @@ button.on {
   font: 600 15px/1.2 var(--font);
   opacity: 0;
   transition: opacity 200ms;
-  white-space: nowrap;
 }
 
 /* ---- top-right menu buttons */

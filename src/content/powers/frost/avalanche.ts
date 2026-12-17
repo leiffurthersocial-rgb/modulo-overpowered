@@ -21,7 +21,10 @@ export default {
     {
       on: 'land',
       once: true,
-      effects: [{ type: 'area_effect', origin: 'self', radius: 6, force: 10, upward: 4, spin: 4, damage: 14, applies: { status: 'chilled', magnitude: 0.8, duration: 4 } }],
+      effects: [
+        { type: 'area_effect', origin: 'self', radius: 6, force: 10, upward: 4, spin: 4, damage: 14, applies: { status: 'chilled', magnitude: 1, duration: 4 } },
+        { type: 'zone', origin: 'self', radius: 4, duration: 3, tickInterval: 0.4, style: 'frost_field', applies: { status: 'chilled', magnitude: 0.35, duration: 2 } },
+      ],
       feedback: {
         anim: 'land_heavy',
         shake: 0.5,

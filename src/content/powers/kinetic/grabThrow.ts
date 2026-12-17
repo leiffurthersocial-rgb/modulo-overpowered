@@ -24,7 +24,7 @@ export default {
       on: 'impact',
       once: true,
       effects: [
-        { type: 'area_effect', origin: 'impact', radius: 3.5, force: 9, upward: 3, damage: 30, applies: { status: 'staggered', duration: 0.8 } },
+        { type: 'area_effect', origin: 'impact', radius: 3.5, force: 9, upward: 3, damage: 45, applies: { status: 'staggered', duration: 0.8 } },
       ],
       feedback: {
         shake: 0.45,
@@ -37,5 +37,5 @@ export default {
     },
   ],
   maxDuration: 4,
-  presentation: { icon: 'grab', anim: 'throw', stats: { damage: '30 on impact' } },
+  presentation: { icon: 'grab', anim: 'throw', stats: { damage: '45 on impact' } },
 } satisfies PowerInput;

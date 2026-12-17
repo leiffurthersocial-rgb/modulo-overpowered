@@ -354,11 +354,15 @@ export class Game {
         const v = rule.effects.vfx;
         if (v?.id === 'steam') this.vfx.steam(at, v.radius, v.duration);
         else if (v) this.vfx.play(v.id as never, at, undefined, v.radius / 2);
-        if (rule.id === 'shatter') {
-          this.cam.addTrauma(0.25);
-          this.clock.addHitStop(0.05);
-          this.sfx.play('shatter', at.distanceTo(this.player.pos));
-        } else if (v?.id === 'steam') this.sfx.play('steam', at.distanceTo(this.player.pos));
+        // Every combo payoff lands with a beat: hit-stop and shake scaled by the rule's impact.
+        const k = rule.effects.impact;
+        if (k > 0) {
+          this.cam.addTrauma(0.35 * k * this.settings.cameraShake);
+          this.clock.addHitStop(0.07 * k);
+        }
+        if (v?.id === 'shatter') this.sfx.play('shatter', at.distanceTo(this.player.pos));
+        else if (v?.id === 'steam') this.sfx.play('steam', at.distanceTo(this.player.pos));
+        else if (k >= 0.5) this.sfx.play('impact_heavy', at.distanceTo(this.player.pos));
         this.events.emit('interaction', { rule, entity });
       },
       onStatus: (entity, ev) => {

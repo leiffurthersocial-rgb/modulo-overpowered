@@ -9,14 +9,14 @@ export default {
   order: 5,
   input: 'aim_release',
   energyCost: 22,
-  cooldown: 4,
+  cooldown: 2.5,
   recovery: 0.2,
   aim: { range: 20, radius: 1.6, shape: 'circle', snapToSelf: 4.5 },
   stages: [
     {
       on: 'activate',
       effects: [
-        { type: 'area_effect', origin: 'target', radius: 2.6, force: 3, upward: 16, falloff: 'none', spin: 3, damage: 18, applies: { status: 'chilled', magnitude: 0.4, duration: 3 } },
+        { type: 'area_effect', origin: 'target', radius: 2.6, force: 3, upward: 16, falloff: 'none', spin: 3, damage: 26, applies: { status: 'chilled', magnitude: 0.4, duration: 3 } },
         { type: 'summon_prop', archetype: 'ice_spire', origin: 'target', lifetime: 14, orient: 'random' },
       ],
       feedback: {
@@ -31,5 +31,5 @@ export default {
     },
   ],
   maxDuration: 0.6,
-  presentation: { icon: 'glacial_spire', anim: 'push', stats: { damage: '18 + launch', height: '6 m', lasts: '14 s' } },
+  presentation: { icon: 'glacial_spire', anim: 'push', stats: { damage: '26 + launch', height: '6 m', lasts: '14 s' } },
 } satisfies PowerInput;

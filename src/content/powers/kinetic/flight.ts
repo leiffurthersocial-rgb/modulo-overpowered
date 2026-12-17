@@ -13,13 +13,13 @@ export default {
   order: 1,
   input: 'tap',
   energyCost: 0,
-  cooldown: 0.35,
+  cooldown: 0.6,
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'movement_mode', mode: 'toggle', speed: 18, boostSpeed: 48, verticalSpeed: 13, accel: 4.5, boostDrain: 10 }],
+      effects: [{ type: 'movement_mode', mode: 'toggle', speed: 18, boostSpeed: 55, verticalSpeed: 13, accel: 4.5, boostDrain: 10 }],
       feedback: { shake: 0.12, fovKick: 5 },
     },
   ],
-  presentation: { icon: 'kinetic_vault', anim: 'none', stats: { speed: '18 m/s, 48 boosted' } },
+  presentation: { icon: 'kinetic_vault', anim: 'none', stats: { speed: '18 m/s, 55 boosted' } },
 } satisfies PowerInput;

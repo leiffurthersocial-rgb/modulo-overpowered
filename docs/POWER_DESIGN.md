@@ -1,5 +1,7 @@
 # Power design: what makes a power feel great
 
+Background research with sources (game feel, hit-stop, traversal, telekinesis, chemistry systems, VFX readability, touch): `docs/RESEARCH.md`.
+
 Research notes and the quality bar every power, movement move and combo is reviewed against.
 Reviewers (`.claude/agents/gameplay-reviewer.md`, `visual-reviewer.md`) score against the bar at the end.
 

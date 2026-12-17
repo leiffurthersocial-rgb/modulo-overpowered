@@ -34,13 +34,13 @@ export default {
     },
     {
       on: 'activate',
-      delay: 0.85,
+      delay: 0.7,
       effects: [
         {
           type: 'area_effect',
           origin: 'self',
           radius: 15,
-          force: 38,
+          force: 44,
           upward: 2,
           falloff: 'none',
           pushFrom: 'aim',

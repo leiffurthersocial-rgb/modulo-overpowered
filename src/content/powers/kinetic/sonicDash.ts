@@ -15,7 +15,7 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'impulse', direction: 'move', strength: 44, mode: 'set', sustain: 0.22, gravity: false, contactRadius: 1.8 },
+        { type: 'impulse', direction: 'move', strength: 44, mode: 'set', sustain: 0.3, gravity: false, contactRadius: 1.8 },
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.35 },
       ],
       feedback: { anim: 'dash', shake: 0.18, fovKick: 14, blur: 0.55, vfx: { id: 'force_wave', at: 'self', scale: 0.7 }, sfx: 'force_push' },

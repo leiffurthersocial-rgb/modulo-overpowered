@@ -22,10 +22,10 @@ export default {
     },
     {
       on: 'impact',
-      effects: [{ type: 'area_effect', origin: 'impact', radius: 1.4, force: 6.5, upward: 1.5, spin: 2, falloff: 'none', damage: 5, applies: { status: 'staggered', duration: 0.4 } }],
+      effects: [{ type: 'area_effect', origin: 'impact', radius: 1.4, force: 6.5, upward: 1.5, spin: 2, falloff: 'none', damage: 7, applies: { status: 'staggered', duration: 0.4 } }],
       feedback: { vfx: { id: 'impact_ripple', at: 'impact', scale: 0.5 }, sfx: 'hit' },
     },
   ],
   maxDuration: 3.5,
-  presentation: { icon: 'barrage', anim: 'push', stats: { damage: '5 per bolt, ~38/s', status: 'Stagger' } },
+  presentation: { icon: 'barrage', anim: 'push', stats: { damage: '7 per bolt, ~54/s', status: 'Stagger' } },
 } satisfies PowerInput;

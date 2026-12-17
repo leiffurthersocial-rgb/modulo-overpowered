@@ -30,6 +30,7 @@ export class Hud {
   private renderedVersion = -1;
   private toastTimer = 0;
   private calloutTimer = 0;
+  private comboCount = 0;
   private flash = 0;
   private hurt = 0;
   private hitTimer = 0;
@@ -163,11 +164,13 @@ export class Hud {
 
   private callout(text: string): void {
     if (!this.calloutEl) return;
-    this.calloutEl.textContent = text;
+    // Interactions inside the callout window chain into a combo count.
+    this.comboCount = this.calloutTimer > 0 ? this.comboCount + 1 : 1;
+    this.calloutEl.textContent = this.comboCount > 1 ? `${text}  ×${this.comboCount}` : text;
     this.calloutEl.classList.remove('show');
     void this.calloutEl.offsetWidth;
     this.calloutEl.classList.add('show');
-    this.calloutTimer = 1.4;
+    this.calloutTimer = 2;
   }
 
   setVisible(v: boolean): void {

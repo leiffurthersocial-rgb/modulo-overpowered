@@ -20,8 +20,8 @@ export default {
         {
           type: 'area_effect',
           origin: 'self',
-          radius: 7,
-          force: 5,
+          radius: 9,
+          force: 9,
           upward: 1,
           spin: 0,
           falloff: 'none',
@@ -33,8 +33,8 @@ export default {
         anim: 'stomp',
         shake: 0.35,
         hitStop: 0.05,
-        vfx: { id: 'frost_nova', at: 'self', scale: 7 },
-        decal: { id: 'frost', at: 'self', radius: 7, life: 10 },
+        vfx: { id: 'frost_nova', at: 'self', scale: 9 },
+        decal: { id: 'frost', at: 'self', radius: 9, life: 10 },
         light: { at: 'self', intensity: 40, radius: 12, duration: 0.4 },
         flash: 0.12,
         sfx: 'frost_nova',
@@ -43,5 +43,5 @@ export default {
     },
   ],
   maxDuration: 1,
-  presentation: { icon: 'frost_nova', anim: 'push', stats: { damage: '12 + freeze', radius: '7 m' } },
+  presentation: { icon: 'frost_nova', anim: 'push', stats: { damage: '12 + freeze', radius: '9 m' } },
 } satisfies PowerInput;

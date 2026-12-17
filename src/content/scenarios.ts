@@ -89,6 +89,22 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
     ],
   },
   {
+    id: 'heavyweight',
+    name: 'Heavyweight',
+    hint: 'Two 420 kg heavies: too big to grab. Stagger them, then Launch a car or Slam them.',
+    items: [
+      { prop: 'enemy_heavy', at: [-2.5, 0, 12] },
+      { prop: 'enemy_heavy', at: [2.5, 0, 12] },
+      { prop: 'car', at: [-7, 0, 6], yaw: 90 },
+    ],
+  },
+  {
+    id: 'frozen_crowd',
+    name: 'Frozen crowd',
+    hint: 'Frost: Frost Nova in the middle, then swap to Kinetic or Telekinesis and hit the frozen crowd: Shatter chain.',
+    items: [...ring('dummy', 6, 3.2, 6), { prop: 'dummy', at: [0, 0, 6] }, { prop: 'car_yellow', at: [7, 0, 10], yaw: 90 }],
+  },
+  {
     id: 'firing_line',
     name: 'Firing line',
     hint: 'Targets at 10, 18, 26 and 34 m: check what each power can reach.',

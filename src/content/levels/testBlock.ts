@@ -124,6 +124,22 @@ const raw = {
     { pos: [-12, 2.3, 45], size: [1, 4.6, 1], material: 'metal' },
     { pos: [12, 2.3, 45], size: [1, 4.6, 1], material: 'metal' },
 
+    // Parkour park (east of the east road): a wall-run corridor, stepped ledges to climb
+    // and mantle, and a line of platforms with growing gaps (double jump, then movement powers).
+    // Wall-run corridor: 5 m between two 7 m walls, 24 m long.
+    { pos: [68, 3.5, -10], size: [1, 7, 24], material: 'gridDark', tag: 'parkour' },
+    { pos: [74, 3.5, -10], size: [1, 7, 24], material: 'gridDark', tag: 'parkour' },
+    // Stepped ledges, 1.4 m apart (each within mantle reach), ending on a 5.6 m perch.
+    { pos: [71, 0.7, 6], size: [6, 1.4, 3], material: 'concreteDark', tag: 'parkour' },
+    { pos: [71, 1.4, 9], size: [6, 2.8, 3], material: 'concreteDark', tag: 'parkour' },
+    { pos: [71, 2.1, 12], size: [6, 4.2, 3], material: 'concreteDark', tag: 'parkour' },
+    { pos: [71, 2.8, 15.5], size: [6, 5.6, 4], material: 'concrete', tag: 'parkour' },
+    // Gap line: 8 m (plain sprint jump), 12 m (double jump), 18 m (a dash or a movement power).
+    { pos: [81, 1.5, 20], size: [4, 3, 4], material: 'concrete', tag: 'parkour' },
+    { pos: [81, 1.5, 8], size: [4, 3, 4], material: 'concrete', tag: 'parkour' },
+    { pos: [81, 2, -8], size: [4, 4, 4], material: 'concrete', tag: 'parkour' },
+    { pos: [81, 3, -30], size: [4, 6, 4], material: 'concrete', tag: 'parkour' },
+
     // Training area backstop wall
     { pos: [-26, 2, -40], size: [24, 4, 1], material: 'gridDark' },
 

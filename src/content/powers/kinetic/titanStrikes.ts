@@ -11,6 +11,6 @@ export default meleeCombo({
   finisherVfx: 'impact_ripple',
   finisherSfx: 'impact_heavy',
   finisherApplies: { status: 'staggered', magnitude: 1, duration: 1.5 },
-  finisherForce: 22,
+  finisherForce: 30,
   finisherDamage: 20,
 });
