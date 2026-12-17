@@ -50,8 +50,8 @@ const VOID_A = new THREE.Color(0.035, 0.01, 0.06);
 const VOID_B = new THREE.Color(0.12, 0.04, 0.16);
 const WHITE = new THREE.Color(1, 1, 1);
 /** Explosion hot core (white-yellow, well above the bloom threshold). */
-const HOT_A = new THREE.Color(7, 5.6, 3.2);
-const HOT_B = new THREE.Color(4.2, 1.6, 0.3);
+const HOT_A = new THREE.Color(4.6, 3.5, 1.9);
+const HOT_B = new THREE.Color(2.8, 1.05, 0.2);
 /** Sooty explosion smoke (alpha-blended, reads dark against the warm paving). */
 const SOOT_A = new THREE.Color(0.075, 0.06, 0.05);
 const SOOT_B = new THREE.Color(0.23, 0.2, 0.18);
@@ -874,6 +874,15 @@ export class VfxSystem {
           _p.copy(at).addScaledVector(_b, rnd(0.25, 1.1));
           this.put(this.glow, _p, _b.x * sp, _b.y * sp, _b.z * sp, rnd(0.3, 0.48), rnd(0.2, 0.3), rnd(1.5, 2.6), 2.6, -5, SHAPE.flame, STREAM_A, STREAM_B, 0.42);
         }
+        // Billows: where the stream slows it rolls up into big, slow, rising fireballs,
+        // which gives the flamethrower its shape instead of a straight jet of sparks.
+        const nb = Math.round(4 * this.density) + 1;
+        for (let i = 0; i < nb; i++) {
+          _p.copy(d0).multiplyScalar(rnd(3.2, 6)).add(at);
+          _p.x += rnd(-0.5, 0.5);
+          _p.z += rnd(-0.5, 0.5);
+          this.put(this.glow, _p, d0.x * 4 + rnd(-1, 1), rnd(1.2, 2.6), d0.z * 4 + rnd(-1, 1), rnd(0.4, 0.65), rnd(0.9, 1.3), rnd(2.2, 3.2), 2, -2.5, SHAPE.flame, FIRE_A, FIRE_B, 0.32);
+        }
         if (Math.random() < 0.7) {
           _p.copy(d0).multiplyScalar(6).add(at);
           this.put(this.smoke, _p, d0.x * 4, 1.5, d0.z * 4, rnd(1, 1.6), 0.8, 2.6, 1.5, -1.2, SHAPE.soft, SMOKE_A, SMOKE_B, 0.35);
@@ -1154,7 +1163,7 @@ export class VfxSystem {
     // Soot rises out of the fire and outlives it: the dark read the flat cloud lacked.
     this.burst(this.smoke, at, 14 * k, 2.4 * s, 2.6, 0.8 * s, 3.4 * s, 1.6, -2.2, SHAPE.soft, SOOT_A, SOOT_B, 0.62, 0.7);
     this.burst(this.smoke, at, 6 * k, 3 * s, 1.4, 0.6 * s, 2.2 * s, 2.4, -0.4, SHAPE.soft, DUST_A, DUST_B, 0.4, 0.1);
-    this.put(this.glow, at, 0, 0, 0, 0.1, 2 * s, 2.8 * s, 0, 0, SHAPE.soft, HOT_B, FIRE_B, 0.55);
+    this.put(this.glow, at, 0, 0, 0, 0.1, 1.6 * s, 2.6 * s, 0, 0, SHAPE.soft, FIRE_A, FIRE_B, 0.28);
     this.ring(at, 3.2 * s, _c.copy(FIRE_A).multiplyScalar(0.6), 0.3);
   }
 
@@ -1272,7 +1281,13 @@ export class VfxSystem {
           const th = Math.random() * Math.PI * 2;
           const r = z.current - Math.random() * (fx.ringWidth ?? 1);
           _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.2, z.center.z + Math.sin(th) * r);
-          this.put(this.glow, _p, Math.cos(th) * 3, rnd(3, 5.5), Math.sin(th) * 3, rnd(0.3, 0.5), rnd(0.35, 0.55), rnd(0.8, 1.2), 2, -4, SHAPE.flame, FIRE_A, FIRE_B, 0.7);
+          // Tall wall of flame tongues (~1.5 m) riding the expanding front.
+          this.put(this.glow, _p, Math.cos(th) * 2, rnd(4.5, 7.5), Math.sin(th) * 2, rnd(0.38, 0.62), rnd(0.45, 0.7), rnd(1.1, 1.6), 2.4, -5, SHAPE.flame, FIRE_A, FIRE_B, 0.6);
+        }
+        if (Math.random() < dt * 30 * this.density) {
+          const th = Math.random() * Math.PI * 2;
+          _p.set(z.center.x + Math.cos(th) * z.current, z.center.y + 1.6, z.center.z + Math.sin(th) * z.current);
+          this.put(this.smoke, _p, 0, rnd(1.2, 2), 0, rnd(1.2, 1.8), 0.8, 2.4, 1, -0.6, SHAPE.soft, SOOT_A, SOOT_B, 0.4);
         }
         break;
       }

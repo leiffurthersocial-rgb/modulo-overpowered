@@ -408,7 +408,7 @@ button.on {
   width: calc(var(--s) * var(--touch));
   height: calc(var(--s) * var(--touch));
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, rgba(34, 40, 52, 0.72), rgba(8, 10, 14, 0.72));
+  background: radial-gradient(circle at 50% 35%, rgba(34, 40, 52, 0.84), rgba(8, 10, 14, 0.84));
   border: 2px solid color-mix(in srgb, var(--c, #fff) 70%, transparent);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   display: grid;

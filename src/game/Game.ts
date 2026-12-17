@@ -325,7 +325,10 @@ export class Game {
       this.scene.environmentRotation.set(0, rot, 0);
       this.scene.environmentIntensity = atm.envIntensity;
       this.scene.backgroundIntensity = atm.skyIntensity;
-      this.hemi.intensity = 0.15;
+      // Keep a little cool sky fill on top of the IBL: shadowed sides pick up blue against
+      // the warm golden-hour sun, the classic warm-key / cool-fill read.
+      this.hemi.color.set('#9fc2ff');
+      this.hemi.intensity = 0.32;
       this.hdriLoaded = true;
     } catch (err) {
       console.warn('HDRI failed to load; keeping hemisphere light', err);

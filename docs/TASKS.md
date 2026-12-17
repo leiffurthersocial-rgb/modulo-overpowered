@@ -143,12 +143,14 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] Code-review round 2 (sonnet code-reviewer): 0 high, 3 medium fixed (unknown saved category, missing primitive tests, explodeEach burst capped at 12), 6 low fixed (positional picks, settings v5, schema guard for target origins, summon ceiling check, gamepad A/B on menu open, empty category)
 - [x] Gameplay review round 1 (sonnet designer, overall 6.5/10): freeze pacing, Topple + Melt interactions, Freefall buff, slam/pull/tesla/storm/meteor/ring/singularity/lash tuning, channel recovery, arena wave 2 + shorter break. Frost Nova keeps its instant freeze (it is in the brief) but costs more. Deferred: ranged and fast arena archetypes, Volt Lance vs Static Dash overlap (owner likes the lance), air re-jump for Flare Jump
 - [x] Visual review round on all 25 actives (sonnet visual-reviewer, desktop + iPad WebKit): overall 5/10 (Fire 5, Lightning 3, Frost 5, Kinetic 4, Gravity 3, materials 5, lighting 6). Grab hold pose judged fine
-- [ ] VFX pass from that review (next session), high first:
-  - Lightning: 3-5x thicker bolts (0.15 m core in a 0.4 m blue sheath, halo #3aa0ff at HDR 4-6), full-height thunder column + ground flash, visible tesla arcs. Part of the score is capture timing (bolts live ~0.15 s game time), but the bolts are genuinely thin
-  - Fire explosions (Fireball, Combustion, Meteor): white-yellow hot core -> #ff6a10 -> dark alpha-blended smoke #3a2a22, 30-60 embers, halve the meteor haze
-  - Flame Stream / Inferno Ring: stretched, noise-eroded flame billboards; ring as 1.5 m ground-hugging columns
-  - Frost Nova: fog -60% and under 0.5 m; translucent cyan spikes with a bright rim
-  - Medium: ice material (fresnel rim, #bfe9ff→#4aa8e0 gradient), Kinetic distortion shockwave + dust, Gravity dark core + magenta rim + inward streaks, red barrel blotch scale/contrast, one consistent cast hand
-  - Low: paving macro tint variation, facade variety, cooler shadow fill, touch-button opacity over effects
+- [x] VFX pass from that review:
+  - [x] Lightning: beam shader no longer squares the halo away (falloff in colour only under additive blending); 0.4 m+ blue sheath + hot strand, thunder ground flash, tesla/shock arcs use the same sheath colour
+  - [x] Explosions: white-hot core, sqrt-scaled flame count (meteor haze gone), dark rising soot, 40 embers
+  - [x] Flame Stream billows rolling up at 3-6 m; Inferno Ring front is a ~1.5 m flame wall with soot
+  - [x] Frost Nova mist thin and under 0.5 m; spikes translucent cyan with a fresnel rim
+  - [x] Ice material fresnel rim (new generic material `rim`); barrels flat enamel + normal detail (new `detailOnly`); gravity black core with orbiting magenta streaks; brighter force-wave front and rings
+  - [x] Low: cooler hemisphere fill under the HDRI, touch buttons more opaque
+  - [ ] Deferred: one consistent cast hand (the UAL cast clip fires from either hand; needs per-clip hand bones), paving macro tint, facade variety
+  - Capture note: the software renderer needs ~1 s per screenshot while the sim keeps running, so short effects were dead by the time they were captured. `shot.cjs` now freezes the sim (hit-stop) during each screenshot
 - [x] Code-review round 1 fixes: enemy step allocations, mantle retrigger, arena spawn ground check, pause while editing touch layout
 
