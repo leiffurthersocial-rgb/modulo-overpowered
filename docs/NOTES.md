@@ -63,4 +63,3 @@ the checklist; this file holds the "why" and the ideas.
 - Decoy power for Shadow ("Umbral Clone"): leave a shade, re-tap to swap places. Needs a `decoy` primitive plus a re-cast trigger.
 - Flood should make the caster faster while standing in it. Needs a zone `selfStatus` option.
 - Combo meter or style rank (DMC-style) for chaining different elements. It would make "pull off cool combos" visible.
-- A 4th "ultimate" power per category on a long cooldown (roadmap).
