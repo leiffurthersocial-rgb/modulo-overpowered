@@ -17,6 +17,7 @@ export const KEY_BINDINGS: Record<string, ButtonAction> = {
   KeyF: 'power4',
   KeyC: 'movement',
   KeyV: 'dash',
+  KeyX: 'ultimate',
   AltLeft: 'dash',
   KeyQ: 'swap_next',
   KeyG: 'grab',
@@ -56,7 +57,7 @@ export const GAMEPAD_BINDINGS: Record<number, ButtonAction> = {
   10: 'sprint', // L3
   11: 'power4', // R3
   12: 'power4', // D-pad up
-  13: 'grab', // D-pad down
+  13: 'ultimate', // D-pad down
   14: 'sandbox_menu', // D-pad left
   15: 'swap_prev', // D-pad right
 };
@@ -71,6 +72,7 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     power4: 'F',
     movement: 'C',
     dash: 'V',
+    ultimate: 'X',
     swap_next: 'Q',
     wheel: 'Tab',
     grab: 'G',
@@ -88,7 +90,7 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     swap_next: 'RB',
     swap_prev: 'D-pad right',
     wheel: 'View',
-    grab: 'D-pad down',
+    ultimate: 'D-pad down',
     jump: 'A',
   },
 };

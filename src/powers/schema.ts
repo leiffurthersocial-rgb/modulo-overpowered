@@ -308,6 +308,20 @@ export const FeedbackSchema = z.object({
   decal: z.object({ id: z.enum(DECAL_IDS), at: OriginSchema.default('impact'), radius: z.number().positive(), life: z.number().positive().default(8) }).optional(),
   /** Short-lived point light (budgeted per tier). */
   light: z.object({ at: OriginSchema.default('impact'), intensity: z.number().positive(), radius: z.number().positive(), duration: z.number().positive() }).optional(),
+  /**
+   * World colour grade for `duration` s (ultimates, "domain" moments): the whole scene is
+   * tinted toward `tint`, darkened by `dark` and desaturated by `desat`, fading in and out.
+   */
+  grade: z
+    .object({
+      tint: hex,
+      dark: z.number().min(0).max(0.95).default(0.4),
+      desat: z.number().min(0).max(1).default(0.3),
+      duration: z.number().positive(),
+      fadeIn: z.number().positive().default(0.35),
+      fadeOut: z.number().positive().default(1),
+    })
+    .optional(),
   /** Screen-space impact flash 0..1. */
   flash: z.number().min(0).max(1).optional(),
   /** Radial motion blur 0..1 (dash, big impacts; respects the motion-blur setting). */
@@ -342,7 +356,7 @@ export const INPUT_TYPES = ['tap', 'hold_charge', 'hold_channel', 'aim_release']
 export type InputType = (typeof INPUT_TYPES)[number];
 
 /** Upper-body animation overlay used while casting. */
-export const POWER_ROLES = ['active', 'movement', 'dash', 'basic'] as const;
+export const POWER_ROLES = ['active', 'movement', 'dash', 'basic', 'ultimate'] as const;
 export type PowerRole = (typeof POWER_ROLES)[number];
 
 export const CAST_ANIMS = ['cast', 'charge', 'channel', 'throw', 'push', 'none'] as const;

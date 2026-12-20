@@ -178,6 +178,9 @@ export class Game {
   readonly sandbox = { infiniteEnergy: false, noCooldowns: false, slowMo: false, gravityScale: 1 };
   /** Radial blur strength requested by feedback (post pipeline reads + decays it). */
   blurAmount = 0;
+  /** Active world grade (ultimates). */
+  private readonly grade = { t: 0, dur: 0, fadeIn: 0.35, fadeOut: 1, dark: 0, desat: 0, tint: new THREE.Color(), active: false };
+  private readonly gradeBase = { sun: 0, env: 1, sky: 1, hemi: 0, fog: new THREE.Color() };
   /** Broken spawned/summoned props, destroyed after the fixed steps. */
   private readonly pendingDestroy: Entity[] = [];
   /** Seconds the wheel action has been held (UI: tap = Powers screen, hold = wheel). */
@@ -352,6 +355,8 @@ export class Game {
   private setupPowers(): void {
     this.loadout = new Loadout(LIBRARY, this.settings.loadout ?? DEFAULT_LOADOUT);
     this.tintHero(this.loadout.primary);
+    // Everything the player hurts fills the ultimate meter.
+    this.events.on('damage', ({ amount }) => this.loadout.addUltimateCharge(amount));
     const aim = { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() };
     this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity, () => this.loadout.passive, (a, at) => this.tearOut(a, at));
     this.combat = new CombatSystem(this.world, this.physics, this.player, STATUS_DEFS, INTERACTIONS, () => this.loadout.passive, {
@@ -531,6 +536,48 @@ export class Game {
     return out;
   }
 
+  private startGrade(g: NonNullable<Feedback['grade']>): void {
+    const G = this.grade;
+    if (!G.active) {
+      const B = this.gradeBase;
+      B.sun = this.sun.intensity;
+      B.env = this.scene.environmentIntensity;
+      B.sky = this.scene.backgroundIntensity;
+      B.hemi = this.hemi.intensity;
+      if (this.scene.fog) B.fog.copy(this.scene.fog.color);
+    }
+    G.active = true;
+    G.t = 0;
+    G.dur = g.duration;
+    G.fadeIn = g.fadeIn;
+    G.fadeOut = g.fadeOut;
+    G.dark = g.dark;
+    G.desat = g.desat;
+    G.tint.set(g.tint);
+  }
+
+  /** Grade envelope: post tint plus a darker sun/sky/env, so it also reads on the low tier. */
+  private updateGrade(dt: number): void {
+    const G = this.grade;
+    if (!G.active) return;
+    G.t += dt;
+    const w = G.t < G.fadeIn ? G.t / G.fadeIn : G.t < G.dur ? 1 : Math.max(0, 1 - (G.t - G.dur) / G.fadeOut);
+    const B = this.gradeBase;
+    const k = 1 - G.dark * w;
+    this.sun.intensity = B.sun * k;
+    this.scene.environmentIntensity = B.env * (1 - G.dark * 0.8 * w);
+    this.scene.backgroundIntensity = B.sky * k;
+    this.hemi.intensity = B.hemi * k;
+    if (this.scene.fog) this.scene.fog.color.copy(B.fog).lerp(_c2.copy(G.tint).multiplyScalar(0.25), w * G.dark);
+    this.post.gradeMix.value = w;
+    this.post.gradeTint.value.copy(G.tint);
+    this.post.gradeDesat.value = G.desat;
+    if (G.t >= G.dur + G.fadeOut) {
+      G.active = false;
+      this.post.gradeMix.value = 0;
+    }
+  }
+
   private feedback(fb: Feedback, inst: PowerInstance, at: THREE.Vector3): void {
     const dist = at.distanceTo(this.player.pos);
     const falloff = Math.max(0, 1 - dist / 60);
@@ -555,6 +602,7 @@ export class Game {
       this.vfx.light(_fbAt, inst.color, fb.light.intensity * grow, fb.light.radius * grow, fb.light.duration);
     }
     if (fb.flash) this.events.emit('flash', { strength: fb.flash * (0.4 + 0.6 * falloff), color: inst.color });
+    if (fb.grade) this.startGrade(fb.grade);
     if (fb.blur && this.settings.motionBlur) this.blurAmount = Math.max(this.blurAmount, fb.blur);
     if (fb.rumble) this.gamepad.rumble(fb.rumble.strong, fb.rumble.weak, fb.rumble.duration);
     if (fb.sfx) this.sfx.play(fb.sfx, dist);
@@ -997,6 +1045,7 @@ export class Game {
     this.followShadow(_renderPos);
     const t0 = performance.now();
     this.post.blur.value = this.blurAmount;
+    this.updateGrade(realDt);
     if (!this.post.render()) this.renderer.render(this.scene, this.camera);
     this.lastRenderMs = performance.now() - t0;
     this.lastDrawCalls = this.renderer.info.render.drawCalls;

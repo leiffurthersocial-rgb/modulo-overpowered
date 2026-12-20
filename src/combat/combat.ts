@@ -319,6 +319,12 @@ export class CombatSystem {
     const d = _v.length();
     if (d > 1e-3) _v.divideScalar(d);
     else _v.set(0, 1, 0);
+    // A blast from above throws things outward, never into the ground (the floor would eat it).
+    if (force > 0 && _v.y < 0) {
+      _v.y = 0;
+      if (_v.lengthSq() < 1e-6) _v.set(0, 1, 0);
+      else _v.normalize();
+    }
     // Velocity-change semantics: light and heavy props both visibly react,
     // heavy ones less (sqrt mass damping keeps cars from flying like crates).
     const massFactor = Math.min(1, Math.sqrt(150 / b.mass)) * kb;

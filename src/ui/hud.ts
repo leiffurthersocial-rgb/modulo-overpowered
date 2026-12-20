@@ -22,6 +22,8 @@ export class Hud {
   private enBar!: HTMLElement;
   private slotEls: HTMLElement[] = [];
   private clusterEl!: HTMLElement;
+  private ultEl: HTMLElement | null = null;
+  private lastUlt = -1;
   private crosshair!: HTMLElement;
   private toastEl!: HTMLElement;
   private calloutEl!: HTMLElement;
@@ -128,6 +130,13 @@ export class Hud {
                 ${l.slots.slice(0, 3).map((d, i) => this.slot(d, i))}
                 <div class="slot-sep"></div>
                 ${this.slot(l.slots[3] ?? null, 3)} ${this.slot(l.movement, 4)} ${l.slots[6] ? this.slot(l.slots[6], 6) : ''}
+                ${l.ultimate
+                  ? html`<div class="ult" style="--c:${color}" title=${l.ultimate.name}>
+                      <div class="ult-ring"></div>
+                      <span class="num">ULT</span>
+                      <span class="key">${hints.ultimate ?? 'X'}</span>
+                    </div>`
+                  : ''}
               </div>
               <div class="attack-hint"><span class="key">${hints.attack ?? 'LMB'}</span>${l.basic?.name ?? 'Attack'}</div>
             </div>`}
@@ -146,6 +155,8 @@ export class Hud {
     this.flashEl = q('.flash');
     this.hurtEl = q('.hurt');
     this.clusterEl = this.root.querySelector('.cluster') as HTMLElement;
+    this.ultEl = this.root.querySelector<HTMLElement>('.ult');
+    this.lastUlt = -1;
     this.slotEls = [...this.root.querySelectorAll<HTMLElement>('.slot')];
     this.renderedVersion = l.version;
     this.lastEnergy = -1;
@@ -226,6 +237,15 @@ export class Hud {
         this.lastState[k] = state;
       }
       if (held && held.slot === i && held.phase === 'charging') el.style.setProperty('--charge', held.charge.toFixed(3));
+    }
+    // ---- ultimate meter: fills with damage dealt, pulses when ready
+    if (this.ultEl) {
+      const u = l.ultimateReady ? 1 : l.ultCharge;
+      if (Math.abs(u - this.lastUlt) > 0.004) {
+        this.ultEl.style.setProperty('--u', u.toFixed(3));
+        this.ultEl.classList.toggle('ready', u >= 1);
+        this.lastUlt = u;
+      }
     }
     if (this.swapTimer > 0) {
       this.swapTimer -= dt;

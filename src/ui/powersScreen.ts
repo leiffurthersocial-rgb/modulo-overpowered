@@ -14,8 +14,8 @@ export interface PowersScreenState {
   power: string;
 }
 
-const ROLE_LABEL: Record<PowerDef['role'], string> = { active: 'Power', movement: 'Movement', dash: 'Dash', basic: 'Basic attack' };
-const ROLE_ORDER: Record<PowerDef['role'], number> = { active: 0, movement: 1, dash: 2, basic: 3 };
+const ROLE_LABEL: Record<PowerDef['role'], string> = { active: 'Power', movement: 'Movement', dash: 'Dash', basic: 'Basic attack', ultimate: 'Ultimate' };
+const ROLE_ORDER: Record<PowerDef['role'], number> = { ultimate: -1, active: 0, movement: 1, dash: 2, basic: 3 };
 
 /** Statuses a power can apply (first one per stage effect), for the stat table. */
 function statusesOf(p: PowerDef): string[] {

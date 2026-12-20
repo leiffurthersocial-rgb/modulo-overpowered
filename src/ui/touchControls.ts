@@ -51,6 +51,7 @@ export const TOUCH_LAYOUT: readonly TouchButtonDef[] = [
   { id: 'dash', action: 'dash', x: 300, y: 40, size: 64, slot: 6 },
   { id: 'p4', action: 'power4', x: 26, y: 220, size: 64, slot: 3 },
   { id: 'cat', action: 'category', x: 128, y: 196, size: 64 },
+  { id: 'ult', action: 'ultimate', x: 292, y: 136, size: 70, slot: 7 },
 ];
 /** Attack button center from the screen's bottom-right corner (px at scale 1). */
 const ANCHOR = 76;
@@ -218,7 +219,7 @@ export class TouchControls {
               aria-label=${label}
               @pointerdown=${(e: PointerEvent) => this.btnDown(e, b)}
             >
-              <span class="lbl ${b.slot !== undefined && b.slot < 4 ? 'num' : ''}">${b.slot !== undefined && b.slot < 4 ? b.slot + 1 : b.action === 'attack' ? 'ATK' : b.action === 'movement' ? 'MOVE' : b.action === 'dash' ? 'DASH' : b.label}</span>
+              <span class="lbl ${b.slot !== undefined && b.slot < 4 ? 'num' : ''}">${b.slot !== undefined && b.slot < 4 ? b.slot + 1 : b.action === 'attack' ? 'ATK' : b.action === 'movement' ? 'MOVE' : b.action === 'dash' ? 'DASH' : b.action === 'ultimate' ? 'ULT' : b.label}</span>
               ${def ? html`<div class="cd"></div>` : ''}
             </button>`;
           })}
@@ -404,6 +405,13 @@ export class TouchControls {
       const def = l.slots[slot];
       if (!def) continue;
       el.style.setProperty('--cd', l.cooldownFraction(def).toFixed(3));
+      if (def.role === 'ultimate') {
+        const u = l.ultimateReady ? 1 : l.ultCharge;
+        el.style.setProperty('--u', u.toFixed(3));
+        const st = u >= 1 ? 'ultready' : 'ult';
+        if (el.dataset.state !== st) el.dataset.state = st;
+        continue;
+      }
       const state = held && held.slot === slot ? 'held' : !l.infiniteEnergy && l.energy < l.cost(def) ? 'noenergy' : '';
       if (el.dataset.state !== state) el.dataset.state = state;
     }

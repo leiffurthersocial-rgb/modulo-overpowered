@@ -45,6 +45,10 @@ export class PostFX {
   readonly blur = uniform(0);
   readonly bloomStrength = uniform(0.75);
   readonly aoStrength = uniform(0.85);
+  /** World grade override (ultimates): 0 = off. */
+  readonly gradeMix = uniform(0);
+  readonly gradeTint = uniform(new THREE.Color(1, 1, 1));
+  readonly gradeDesat = uniform(0);
   private key = '';
 
   constructor(
@@ -127,7 +131,12 @@ export class PostFX {
       const sat = mix(vec3(luma), c0, 1.16);
       const contrast = sat.sub(0.42).mul(1.26).add(0.42);
       const split = mix(vec3(0.975, 0.995, 1.04), vec3(1.035, 1.0, 0.955), smoothstep(0.2, 0.85, luma));
-      const toned = contrast.mul(split);
+      const base = contrast.mul(split);
+      // Ultimate grade: desaturate, then multiply toward the tint (keeps highlights, so emissive
+      // powers still glow through the darkness).
+      const bl = dot(base, vec3(0.2126, 0.7152, 0.0722));
+      const gd = mix(base, vec3(bl), this.gradeDesat);
+      const toned = mix(base, gd.mul(this.gradeTint).mul(1.25), this.gradeMix);
       // Vignette: soft, only in the corners.
       const d = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
       const vig = mix(float(1), float(0.62), smoothstep(0.36, 0.95, d));

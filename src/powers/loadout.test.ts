@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Loadout, SWAP_TIME } from './loadout';
+import { Loadout, SWAP_TIME, ULTIMATE_DAMAGE } from './loadout';
 import { LIBRARY, powersOf } from '../content/powers';
 
 describe('Loadout (category model)', () => {
@@ -107,5 +107,39 @@ describe('Loadout (category model)', () => {
     expect(l.primary.id).toBe('frost');
     expect(l.slots[2]?.id).toBe('cryo_beam');
     expect(l.equipPrimary(0, 'meteor_does_not_exist')).toBe(false);
+  });
+});
+
+describe('ultimate', () => {
+  it('every category has exactly one ultimate in its ultimate slot', () => {
+    for (const c of LIBRARY.categories) {
+      expect(powersOf(c.id).filter((p) => p.role === 'ultimate')).toHaveLength(1);
+      const l = new Loadout(LIBRARY, { primary: c.id });
+      expect(l.ultimate?.category).toBe(c.id);
+    }
+  });
+
+  it('is locked until the meter is filled by damage, then empties on use', () => {
+    const l = new Loadout(LIBRARY, { primary: 'fire' });
+    const ult = l.ultimate!;
+    expect(l.canActivate(ult)).toBe('ultimate');
+    l.addUltimateCharge(ULTIMATE_DAMAGE * 0.6);
+    expect(l.canActivate(ult)).toBe('ultimate');
+    l.addUltimateCharge(ULTIMATE_DAMAGE);
+    expect(l.ultCharge).toBe(1);
+    expect(l.commit(ult)).toBe(true);
+    expect(l.ultCharge).toBe(0);
+  });
+
+  it('keeps its charge across category swaps and is free with infinite energy', () => {
+    const l = new Loadout(LIBRARY, { primary: 'fire' });
+    l.addUltimateCharge(ULTIMATE_DAMAGE);
+    l.setPrimary('frost', false);
+    expect(l.canActivate(l.ultimate)).toBe(null);
+    const m = new Loadout(LIBRARY, { primary: 'fire' });
+    m.infiniteEnergy = true;
+    m.noCooldowns = true;
+    expect(m.commit(m.ultimate!)).toBe(true);
+    expect(m.canActivate(m.ultimate)).toBe(null);
   });
 });

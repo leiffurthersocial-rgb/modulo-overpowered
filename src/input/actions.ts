@@ -18,6 +18,8 @@ export const BUTTON_ACTIONS = [
   'attack',
   /** The category's second movement power (a dash or burst). */
   'dash',
+  /** The category's ultimate (needs a full meter). */
+  'ultimate',
   /** Unbound: flight is toggled by its own movement power. */
   'fly_toggle',
   'grab',

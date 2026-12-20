@@ -1,15 +1,18 @@
 import type { CategoryDef, PowerDef } from './schema';
 
-/** Slots: 0–3 the equipped category's powers, 4 its movement power, 5 its basic attack, 6 its dash. */
-export const SLOT_COUNT = 7;
+/** Slots: 0–3 the equipped category's powers, 4 its movement power, 5 its basic attack, 6 its dash, 7 its ultimate. */
+export const SLOT_COUNT = 8;
 export const PRIMARY_SLOTS = 4;
 export const MOVEMENT_SLOT = 4;
 export const BASIC_SLOT = 5;
 export const DASH_SLOT = 6;
+export const ULTIMATE_SLOT = 7;
+/** Damage dealt to fill the ultimate meter from empty. */
+export const ULTIMATE_DAMAGE = 650;
 /** Seconds after a category swap during which no power can start. */
 export const SWAP_TIME = 0.3;
 
-export type DenyReason = 'empty' | 'cooldown' | 'energy' | 'swapping' | 'busy' | null;
+export type DenyReason = 'empty' | 'cooldown' | 'energy' | 'swapping' | 'busy' | 'ultimate' | null;
 
 export interface EnergyConfig {
   max: number;
@@ -51,6 +54,8 @@ export class Loadout {
   private readonly cooldowns = new Map<string, number>();
   /** Per category: chosen slot 1–4 power ids. */
   private readonly picks = new Map<string, string[]>();
+  /** Ultimate meter 0..1: fills by dealing damage, shared across categories. */
+  ultCharge = 0;
   /** Bumped on any slot change so UI can re-render lazily. */
   version = 0;
 
@@ -69,6 +74,19 @@ export class Loadout {
 
   get movement(): PowerDef | null {
     return this.slots[MOVEMENT_SLOT] ?? null;
+  }
+
+  get ultimate(): PowerDef | null {
+    return this.slots[ULTIMATE_SLOT] ?? null;
+  }
+
+  /** Damage the player dealt (any source): fills the ultimate meter. */
+  addUltimateCharge(damage: number): void {
+    if (damage > 0) this.ultCharge = Math.min(1, this.ultCharge + damage / ULTIMATE_DAMAGE);
+  }
+
+  get ultimateReady(): boolean {
+    return this.ultCharge >= 1 || this.infiniteEnergy;
   }
 
   get basic(): PowerDef | null {
@@ -96,6 +114,7 @@ export class Loadout {
     this.slots[MOVEMENT_SLOT] = all.find((p) => p.role === 'movement') ?? null;
     this.slots[BASIC_SLOT] = all.find((p) => p.role === 'basic') ?? null;
     this.slots[DASH_SLOT] = all.find((p) => p.role === 'dash') ?? null;
+    this.slots[ULTIMATE_SLOT] = all.find((p) => p.role === 'ultimate') ?? null;
     if (animate && prev.id !== cat.id) this.swapLock = SWAP_TIME;
     this.version++;
     return true;
@@ -181,6 +200,7 @@ export class Loadout {
     if (!def) return 'empty';
     if (this.swapLock > 0) return 'swapping';
     if (this.cooldownRemaining(def.id) > 0) return 'cooldown';
+    if (def.role === 'ultimate' && !this.ultimateReady) return 'ultimate';
     if (!this.infiniteEnergy && this.energy < this.cost(def, charge)) return 'energy';
     return null;
   }
@@ -189,6 +209,7 @@ export class Loadout {
   commit(def: PowerDef, charge = 0): boolean {
     if (this.canActivate(def, charge) !== null) return false;
     this.spend(this.cost(def, charge));
+    if (def.role === 'ultimate' && !this.infiniteEnergy) this.ultCharge = 0;
     if (def.cooldown > 0 && !this.noCooldowns) this.cooldowns.set(def.id, def.cooldown);
     return true;
   }
