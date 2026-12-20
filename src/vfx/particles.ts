@@ -169,7 +169,7 @@ export class GpuParticles {
       const col = select(isFlame, mix(CB.xyz, CA.xyz, heat), mix(CA.xyz, CB.xyz, t));
       const a = mask.mul(fade).mul(CB.w).mul(camFade);
       if (!additive) return vec4(col, a);
-      const occlusion = select(isFlame, float(0.5), select(shape.lessThan(0.5), float(0.12), float(0)));
+      const occlusion = select(isFlame, float(0.78), select(shape.lessThan(0.5), float(0.12), float(0)));
       return vec4(col.mul(a), a.mul(occlusion));
     })();
     this.mesh = new THREE.Mesh(geo, mat);

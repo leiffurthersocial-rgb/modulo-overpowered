@@ -41,6 +41,8 @@ export const MaterialDefSchema = z.object({
         stagger: z.boolean().default(false),
         /** Large-scale grime noise amount. */
         grime: z.number().min(0).max(0.5).default(0.08),
+        /** Share of up-facing area covered by glossy rain puddles (0 = dry). */
+        wet: z.number().min(0).max(0.6).default(0),
       }),
       z.object({
         /** Building facade: floor bands and a window grid on vertical faces, plain roof on top. */
@@ -55,6 +57,8 @@ export const MaterialDefSchema = z.object({
         litIntensity: z.number().nonnegative().default(0.55),
         roof: hexColor.optional(),
         grime: z.number().min(0).max(0.5).default(0.1),
+        /** Ground floor reads as a shopfront: big glazing, a fascia band, warm interiors. */
+        shops: z.boolean().default(true),
       }),
     ])
     .optional(),

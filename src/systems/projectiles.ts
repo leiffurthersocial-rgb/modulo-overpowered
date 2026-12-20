@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { abs, dot, float, mix, normalView, positionViewDirection, pow, vec3 } from 'three/tsl';
 import { GROUPS, type Physics, type RayHit } from '../physics/physics';
 import type { PowerInstance } from '../powers/runtime';
 import type { EffectOf } from '../powers/schema';
@@ -50,8 +51,12 @@ export class ProjectileSystem {
   ) {
     const mat = new THREE.MeshBasicNodeMaterial({ color: 0xffffff });
     mat.toneMapped = false;
+    // Energy-ball read: white-hot where the surface faces the camera, the element colour
+    // deepening toward the rim (multiplied by the per-instance HDR colour).
+    const facing = pow(abs(dot(normalView, positionViewDirection)), float(2.2));
+    mat.colorNode = mix(vec3(0.45, 0.4, 0.38), vec3(1.5, 1.4, 1.3), facing);
     // Low-poly icosahedron: round enough for orbs, faceted like a crystal when stretched into a shard.
-    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, MAX);
+    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), mat, MAX);
     this.mesh.frustumCulled = false;
     this.mesh.count = MAX;
     this.mesh.name = 'projectiles';

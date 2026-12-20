@@ -28,8 +28,8 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Element palettes for the particle language (linear HDR). */
 // Fire stays saturated: hot additive values desaturate toward white under AgX.
-const FIRE_A = new THREE.Color(2.6, 1.25, 0.32);
-const FIRE_B = new THREE.Color(0.95, 0.16, 0.02);
+const FIRE_A = new THREE.Color(2.1, 0.9, 0.2);
+const FIRE_B = new THREE.Color(0.85, 0.11, 0.01);
 const EMBER_A = new THREE.Color(4, 1.7, 0.35);
 const EMBER_B = new THREE.Color(2.2, 0.5, 0.08);
 const SMOKE_A = new THREE.Color(0.2, 0.185, 0.17);
@@ -60,8 +60,8 @@ const SOOT_B = new THREE.Color(0.23, 0.2, 0.18);
 /** Lightning sheath: saturated electric blue so the bolt doesn't read as plain white. */
 const VOLT_HALO = new THREE.Color(0.3, 0.85, 2.4);
 /** Flamethrower stream: less hot than FIRE_A so dozens of overlapping tongues stay orange. */
-const STREAM_A = new THREE.Color(1.7, 0.62, 0.12);
-const STREAM_B = new THREE.Color(0.75, 0.1, 0.015);
+const STREAM_A = new THREE.Color(1.25, 0.42, 0.07);
+const STREAM_B = new THREE.Color(0.6, 0.06, 0.008);
 
 const DEBRIS_COLORS = {
   wood: new THREE.Color(0.42, 0.28, 0.16),

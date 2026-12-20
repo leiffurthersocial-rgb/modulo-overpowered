@@ -107,10 +107,23 @@ function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, {
     const bevel = smoothstep(float(0), float(0.06), min(edge.x, edge.y));
     base = base.mul(mix(float(0.84), float(1), bevel)) as V3;
   }
-  const col = mix(base.mul(grime), color(s.jointColor), j) as V3;
+  let col = mix(base.mul(grime), color(s.jointColor), j) as V3;
   // Polished / scuffed patches: low-frequency roughness drift, plus per-slab variation.
   const polish = mx_noise_float(positionWorld.mul(0.09)).mul(0.16);
-  const rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)).add(polish), float(1), j).clamp(0.04, 1) as F;
+  let rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)).add(polish), float(1), j).clamp(0.04, 1) as F;
+  if (s.wet > 0) {
+    // Puddles: a low-frequency noise threshold on up faces. The water is a mirror (roughness
+    // ~0.04) over a darkened surface, with a damp, darker rim; joints fill first.
+    const [, up] = planarCoord();
+    const n = mx_noise_float(vec3(positionWorld.x.mul(0.05), float(0), positionWorld.z.mul(0.07)))
+      .add(mx_noise_float(positionWorld.mul(0.31)).mul(0.25))
+      .add(j.mul(0.12));
+    const t = 0.36 - s.wet * 1.3;
+    const pool = smoothstep(t, t + 0.05, n).mul(up) as F;
+    const damp = smoothstep(t - 0.14, t, n).mul(up) as F;
+    col = col.mul(mix(float(1), float(0.72), damp)).mul(mix(float(1), float(0.55), pool)) as V3;
+    rough = mix(mix(rough, rough.mul(0.55), damp), float(0.035), pool) as F;
+  }
   return { color: col, roughness: rough };
 }
 
@@ -132,6 +145,17 @@ function facade(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, 
   const pilaster = smoothstep(float(0.02).sub(fwu.div(4)), float(0.02).add(fwu.div(4)), bay4).mul(float(1).sub(smoothstep(float(0.98).sub(fwu.div(4)), float(0.98).add(fwu.div(4)), bay4)));
   const aboveBase = smoothstep(-0.02, 0.02, vAbove);
   const win = inU.mul(inV).mul(pilaster).mul(aboveBase).mul(float(1).sub(up)) as F;
+  // Shopfront: tall glazing between the pilasters, under a dark fascia band.
+  let shop = float(0) as F;
+  let fascia = float(0) as F;
+  if (s.shops && s.base > 0) {
+    const vb = coord.y.div(s.base);
+    const fwb = max(fwidth(vb), float(1e-4));
+    const sU = smoothstep(float(0.05).sub(fwu), float(0.05).add(fwu), fu).mul(float(1).sub(smoothstep(float(0.95).sub(fwu), float(0.95).add(fwu), fu)));
+    const sV = smoothstep(float(0.04).sub(fwb), float(0.04).add(fwb), vb).mul(float(1).sub(smoothstep(float(0.7).sub(fwb), float(0.7).add(fwb), vb)));
+    shop = sU.mul(sV).mul(pilaster).mul(float(1).sub(up)) as F;
+    fascia = smoothstep(float(0.76).sub(fwb), float(0.76).add(fwb), vb).mul(float(1).sub(smoothstep(float(0.92).sub(fwb), float(0.92).add(fwb), vb))).mul(float(1).sub(up)) as F;
+  }
   // Slab line at each floor + a darker plinth band at the ground floor.
   const slabLine = float(1).sub(smoothstep(float(0.035).sub(fwv), float(0.035).add(fwv), fv)).mul(aboveBase).mul(0.18);
   const plinth = float(1).sub(aboveBase).mul(0.12);
@@ -142,10 +166,18 @@ function facade(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, 
   const lit = h.greaterThan(1 - s.litChance).select(float(1), float(0)).mul(win);
   // Glass varies a touch per pane so the grid doesn't read as one decal.
   const glass = color(s.glass).mul(float(0.85).add(h.mul(0.3)));
-  const col = mix(mix(wall, roofCol, up), glass, win) as V3;
-  const rough = mix(float(def.roughness), float(0.06), win) as F;
-  const emissive = color(s.lit).mul(lit.mul(s.litIntensity).mul(float(0.7).add(h.mul(0.6)))) as V3;
-  return { color: col, roughness: rough, metalness: mix(float(def.metalness), float(0.1), win) as F, emissive };
+  const shopId = hash2(vec2(floor(u), floor(positionWorld.x.add(positionWorld.z).div(23))).add(vec2(31.0, 5.0)));
+  const shopGlass = color(s.glass).mul(0.75);
+  let col = mix(mix(wall, roofCol, up), glass, win) as V3;
+  col = mix(mix(col, color('#26282c'), fascia), shopGlass, shop) as V3;
+  const glazing = win.add(shop);
+  const rough = mix(mix(float(def.roughness), float(0.06), glazing), float(0.5), fascia) as F;
+  // Most shops are lit inside (a warm, dim glow low in the glazing); a few are dark.
+  const shopLit = shop.mul(shopId.greaterThan(0.3).select(float(1), float(0))).mul(float(1).sub(smoothstep(0.1, 0.7, coord.y.div(s.base)).mul(0.6)));
+  const emissive = color(s.lit)
+    .mul(lit.mul(s.litIntensity).mul(float(0.7).add(h.mul(0.6))))
+    .add(color('#ffc890').mul(shopLit.mul(0.12).mul(float(0.7).add(shopId.mul(0.5))))) as V3;
+  return { color: col, roughness: rough, metalness: mix(float(def.metalness), float(0.1), glazing) as F, emissive };
 }
 
 /** Applies a material's procedural style (if any) and contact AO to a node material. */

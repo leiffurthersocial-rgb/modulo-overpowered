@@ -15,7 +15,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
     roughness: 0.94,
     metalness: 0,
     textureSet: 'concrete',
-    style: { type: 'slabs', cell: [3, 3], joint: 0.03, jointColor: '#625d57', variation: 0.05, grime: 0.12 },
+    style: { type: 'slabs', cell: [3, 3], joint: 0.03, jointColor: '#625d57', variation: 0.05, grime: 0.16, wet: 0.1 },
   },
   {
     key: 'paving',
@@ -24,7 +24,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
     roughness: 0.88,
     metalness: 0,
     textureSet: 'concrete',
-    style: { type: 'slabs', cell: [1.5, 0.75], joint: 0.014, jointColor: '#69635b', variation: 0.045, accent: '#a99f92', accentChance: 0.12, stagger: true, grime: 0.1 },
+    style: { type: 'slabs', cell: [1.5, 0.75], joint: 0.014, jointColor: '#69635b', variation: 0.06, accent: '#a99f92', accentChance: 0.12, stagger: true, grime: 0.14, wet: 0.14 },
   },
   {
     key: 'asphalt',
@@ -32,7 +32,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
     roughness: 0.95,
     metalness: 0,
     textureSet: 'asphalt',
-    style: { type: 'slabs', cell: [8, 8], joint: 0, variation: 0.03, grime: 0.18 },
+    style: { type: 'slabs', cell: [8, 8], joint: 0, variation: 0.03, grime: 0.2, wet: 0.15 },
   },
   {
     key: 'curb',
@@ -77,7 +77,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
     metalness: 0,
     textureSet: 'concrete',
     contactAO: 4,
-    style: { type: 'facade', floor: 3.8, bay: 2.2, glass: '#18202a', roof: '#8f7a68', litChance: 0.09 },
+    style: { type: 'facade', floor: 3.8, bay: 2.2, glass: '#18202a', roof: '#8f7a68', litChance: 0.05 },
   },
   {
     key: 'facadeSlate',
@@ -86,7 +86,7 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
     metalness: 0.2,
     textureSet: 'concrete',
     contactAO: 4,
-    style: { type: 'facade', floor: 4, bay: 3.4, base: 6, glass: '#223142', roof: '#565b62', litChance: 0.06 },
+    style: { type: 'facade', floor: 4, bay: 3.4, base: 6, glass: '#223142', roof: '#565b62', litChance: 0.04 },
   },
   // Training area: the one place that keeps the prototype grid, as a readable "test zone".
   { key: 'gridDark', color: '#3b3f46', roughness: 0.75, metalness: 0.05, grid: { lineColor: '#d99a1e', cell: 1, major: 4 } },
