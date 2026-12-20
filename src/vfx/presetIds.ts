@@ -34,6 +34,8 @@ export const VFX_IDS = [
   'impact_ripple',
   // gravity
   'gravity_pulse',
+  // shadow
+  'shadow_burst',
   'implosion',
   'gravity_crush',
 ] as const;

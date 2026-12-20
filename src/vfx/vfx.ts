@@ -50,6 +50,11 @@ const GRAV_A = new THREE.Color(2.6, 0.45, 3.4);
 const GRAV_B = new THREE.Color(0.85, 0.06, 1.7);
 const VOID_A = new THREE.Color(0.035, 0.01, 0.06);
 const VOID_B = new THREE.Color(0.12, 0.04, 0.16);
+/** Shadow: ink-black smoke with a cold violet glow at its edges. */
+const SHADOW_A = new THREE.Color(1.3, 0.35, 2.6);
+const SHADOW_B = new THREE.Color(0.35, 0.05, 0.75);
+const INK_A = new THREE.Color(0.02, 0.008, 0.035);
+const INK_B = new THREE.Color(0.08, 0.03, 0.12);
 const WHITE = new THREE.Color(1, 1, 1);
 /** Explosion hot core (white-yellow, well above the bloom threshold). */
 const HOT_A = new THREE.Color(4.6, 3.5, 1.9);
@@ -1164,6 +1169,22 @@ export class VfxSystem {
       case 'gravity_pulse':
         this.gravityPulse(at, s);
         break;
+      case 'shadow_burst': {
+        // Ink: a dark smoke bloom that swallows light, torn by violet wisps flung outward.
+        for (let i = 0; i < 14 + 8 * s; i++) {
+          const d = this.randDir(0.1);
+          const sp = rnd(1.5, 4.5) * Math.sqrt(s);
+          this.put(this.smoke, at, d.x * sp, d.y * sp * 0.6 + 0.4, d.z * sp, rnd(0.7, 1.3), 0.4 * Math.sqrt(s), rnd(1.4, 2.4) * Math.sqrt(s), 2.2, -0.4, SHAPE.soft, INK_A, INK_B, 0.85);
+        }
+        for (let i = 0; i < 18 + 10 * s; i++) {
+          const d = this.randDir(0.2);
+          const sp = rnd(6, 15) * Math.sqrt(s);
+          this.put(this.glow, at, d.x * sp, d.y * sp, d.z * sp, rnd(0.25, 0.5), 0.07, 0.02, 3, 0, SHAPE.streak, SHADOW_A, SHADOW_B);
+        }
+        this.put(this.glow, at, 0, 0, 0, 0.18, 0.4 * s, 1.1 * s, 0, 0, SHAPE.soft, SHADOW_A, SHADOW_B, 0.45);
+        this.ring(at, Math.max(1, s), _c.copy(SHADOW_A).multiplyScalar(0.9), 0.4);
+        break;
+      }
       case 'implosion':
         this.implosion(at, s);
         break;
@@ -1581,6 +1602,17 @@ export class VfxSystem {
         }
         break;
       }
+      case 'shadow': {
+        // Darkness gathers: ink wisps drift in and a violet ember pulses in the palm.
+        for (let i = this.emitCount(14 + 30 * charge, dt); i > 0; i--) {
+          const d = this.randDir(0);
+          const r = rnd(0.6, 1.1);
+          _p.copy(hand).addScaledVector(d, r);
+          this.put(this.smoke, _p, -d.x * r * 2.4, -d.y * r * 2.4, -d.z * r * 2.4, rnd(0.35, 0.5), 0.2, 0.05, 0, 0, SHAPE.soft, INK_A, INK_B, 0.7);
+        }
+        if (Math.random() < dt * 30) this.put(this.glow, hand, 0, 0, 0, 0.12, 0.08 + charge * 0.2, 0.04, 0, 0, SHAPE.soft, SHADOW_A, SHADOW_B, 0.8);
+        break;
+      }
       case 'gravity': {
         // Motes spiral in on a tilted disc; a dark core swells at the centre.
         for (let i = this.emitCount(24 + 60 * charge, dt); i > 0; i--) {
@@ -1661,6 +1693,13 @@ export class VfxSystem {
         for (let i = this.emitCount(9 * k, dt); i > 0; i--) {
           _p.set(body.x + rnd(-0.4, 0.4), body.y + rnd(-0.6, 0.7), body.z + rnd(-0.4, 0.4));
           this.put(this.glow, _p, 0, -0.1, 0, rnd(0.35, 0.6), 0.065, 0.015, 0, 0, SHAPE.diamond, ICE_A, ICE_B);
+        }
+        break;
+      case 'shadow':
+        // Smoke bleeding off the body and rising, like the hero is burning dark.
+        for (let i = this.emitCount(12 * k, dt); i > 0; i--) {
+          _p.set(body.x + rnd(-0.35, 0.35), body.y + rnd(-0.8, 0.6), body.z + rnd(-0.35, 0.35));
+          this.put(this.smoke, _p, rnd(-0.1, 0.1), rnd(0.3, 0.7), rnd(-0.1, 0.1), rnd(0.7, 1.1), 0.12, 0.5, 1, -0.3, SHAPE.soft, INK_A, INK_B, 0.45);
         }
         break;
       case 'gravity':

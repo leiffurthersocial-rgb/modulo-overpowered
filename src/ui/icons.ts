@@ -13,6 +13,8 @@ const ICONS: Record<string, SVGTemplateResult> = {
   cat_frost: svg`<path d="M16 3 V29 M4.7 9.5 L27.3 22.5 M4.7 22.5 L27.3 9.5"/><path d="M12.5 5 L16 8.5 L19.5 5 M12.5 27 L16 23.5 L19.5 27"/>`,
   cat_kinetic: svg`<path d="M9 22 C5 17 6 10 11 7"/><path d="M23 22 C27 17 26 10 21 7"/><circle cx="16" cy="15" r="4.5"/><path d="M16 22 V29 M11 26 L8 29 M21 26 L24 29"/>`,
   cat_gravity: svg`<circle cx="16" cy="16" r="4"/><path d="M5 16 a11 5 0 0 0 22 0 M27 16 a11 5 0 0 0 -22 0" transform="rotate(-25 16 16)"/>`,
+  cat_shadow: svg`<path d="M22 5 a11 11 0 1 0 5 17 a9 9 0 0 1 -5 -17z"/><path d="M9 27 c2 -2 4 -2 6 0 M17 29 c2 -2 4 -2 6 0"/>`,
+  dread: svg`<path d="M4 16 C9 8 23 8 28 16 C23 24 9 24 4 16z"/><circle cx="16" cy="16" r="3.5"/>`,
   // ---- gravity powers
   singularity: svg`<circle cx="16" cy="16" r="3.5"/><path d="M16 4 C24 4 28 10 26 16 M28 16 C28 24 22 28 16 26 M16 28 C8 28 4 22 6 16 M4 16 C4 8 10 4 16 6"/>`,
   uplift: svg`<path d="M4 27 H28"/><path d="M10 22 V9 M6 13 L10 9 L14 13 M22 22 V9 M18 13 L22 9 L26 13"/><rect x="12.5" y="15" width="7" height="6" rx="1"/>`,
