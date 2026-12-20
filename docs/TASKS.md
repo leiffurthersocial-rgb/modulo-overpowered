@@ -184,3 +184,8 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] Asset tools: materials can come from Poly Haven textures (`polyHavenId`) as well as ambientCG
 - [x] Review round (visual + code): lighting rebalanced (cool fog, stronger key, darker fill, calmer grade), saturated element flashes + hit pop + element light, rounded shrubs, CSM swaps the light on tier change, fixed props solid to static rays, tests added
 - [ ] Next: texture pass (facades `concrete_wall_008`/`brick_wall_006` style sets via `polyHavenId`, verify ids; paving rescale), re-capture lighting on high and run the visual reviewer again
+
+## Next milestone (see docs/NOTES.md → Next up)
+- [ ] Performance pass: per-tier perf table, perf-reviewer, merge prop parts, cascade/shadow-caster budget, dynamic resolution on iPad
+- [ ] Map rework: districts built for movement (rooftop chains, wall-run corridors, arenas, destructible zone), texture pass via Poly Haven
+- [ ] Parkour and movement: momentum chaining, ledge grab/climb, vault, wall-run transfers, coyote/buffer everywhere, camera lean, movement test course

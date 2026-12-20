@@ -63,3 +63,45 @@ the checklist; this file holds the "why" and the ideas.
 - Decoy power for Shadow ("Umbral Clone"): leave a shade, re-tap to swap places. Needs a `decoy` primitive plus a re-cast trigger.
 - Flood should make the caster faster while standing in it. Needs a zone `selfStatus` option.
 - Combo meter or style rank (DMC-style) for chaining different elements. It would make "pull off cool combos" visible.
+
+## Next up (owner priorities, 2026-12-20)
+
+1. **Performance pass**: measure first, then cut.
+   - Collect a per-tier perf table (draw calls, triangles, frame ms), plus real iPad and desktop numbers.
+   - Use the `perf-reviewer` agent on the Playwright `fps.json`.
+   - Suspects:
+     - CSM: 3 cascades re-render every shadow caster.
+     - The fog node on every material.
+     - Unmerged prop parts: one pool per part per archetype. Bench, planter and barrier add about 15 pools.
+     - Particle overdraw on big ultimates.
+     - GTAO on high.
+   - Ideas:
+     - Merge prop parts into one geometry with vertex colours or a material atlas, so each archetype is 1 draw call.
+     - Shadow-cast only from large props.
+     - Cap the cascade map size on high (1024 per cascade).
+     - Scale render resolution dynamically on iPad.
+     - Freeze matrices of sleeping bodies (already skipped).
+     - Profile the WebGPU vs WebGL2 paths separately.
+2. **Map rework**: the 300 × 300 m test block is a greybox gym, not a place.
+   - Design it around movement and powers:
+     - Vertical lanes: rooftops at staggered heights that chain together, and gaps a double jump or dash clears.
+     - Wall-run corridors: long flat facades and alleys.
+     - Grind or ledge lines.
+     - Open arenas for big AoE, plus a destructible zone.
+   - Use readable landmarks and districts (plaza, industrial yard, construction site, rooftop park).
+   - Fewer, better props instead of scattered boxes.
+   - Texture pass alongside: Poly Haven facade and paving sets via `polyHavenId` (verify ids). The paving is the main cause of the peach cast.
+   - Keep everything level data (`src/content/levels/`), and keep the draw-call budget in mind (merge static geometry per material).
+3. **Parkour and movement focus**: movement should be fun with no powers equipped.
+   - Momentum: speed carries through slides, wall-jumps and landings (bunny-hop-style chaining). Add a slide-to-jump boost.
+   - Ledge grab and climb-up, vault over waist-high objects, wall-run to wall-run transfers, corner and edge correction.
+   - Air control tuning, coyote time and jump buffering everywhere (check wall-jump too).
+   - Camera: lean into wall-runs, FOV and speed lines by speed, landing dip.
+   - Animations from UAL: vault, climb, ledge hang, roll on hard landings.
+   - Movement powers should extend the parkour, not replace it (e.g. Skybolt off a wall-run).
+   - Add a movement test course to the new map with timed lines as the tuning benchmark, plus Rapier-backed tests in `player.test.ts` for each new move.
+
+Still open from this round:
+- Re-run the visual reviewer on the new lighting.
+- Two-box cars or market stalls instead of cargo blocks.
+- Real facade textures.
