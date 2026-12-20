@@ -13,14 +13,19 @@ export default {
   cooldown: 7,
   recovery: 0.3,
   stages: [
-    { on: 'charge_start', feedback: { anim: 'cast', sfx: 'gravity_windup' } },
+    {
+      on: 'charge_start',
+      // The light drains inward while you hold: everything around you is dragged closer.
+      effects: [{ type: 'zone', origin: 'self', radius: 9, duration: 1.2, tickInterval: 0.2, force: -4, damage: 0, style: 'none' }],
+      feedback: { anim: 'cast', sfx: 'gravity_windup', vfx: { id: 'shadow_burst', at: 'self', scale: 1.2 } },
+    },
     {
       on: 'activate',
       effects: [{ type: 'area_effect', origin: 'self', radius: 6, radiusChargeScale: 1.7, force: 12, chargeScale: 1.6, upward: 6, damage: 20, damageChargeScale: 2, applies: { status: 'dread', magnitude: 2, duration: 4 } }],
       feedback: {
         anim: 'stomp',
-        shake: 0.6,
-        hitStop: 0.08,
+        shake: 0.75,
+        hitStop: 0.12,
         vfx: { id: 'shadow_burst', at: 'self', scale: 4 },
         decal: { id: 'char', at: 'self', radius: 6, life: 8 },
         flash: 0.15,
@@ -30,6 +35,6 @@ export default {
       },
     },
   ],
-  maxDuration: 1,
+  maxDuration: 2,
   presentation: { icon: 'crush', anim: 'charge', stats: { damage: '20–40 + dread', radius: '6–10 m' } },
 } satisfies PowerInput;

@@ -16,7 +16,7 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'zone', origin: 'target', radius: 6, duration: 4, tickInterval: 0.4, damage: 3, force: -1.5, applies: { status: 'chilled', magnitude: 0.5, duration: 1.5 }, style: 'frost_field' },
+        { type: 'zone', origin: 'target', radius: 6, duration: 4, tickInterval: 0.4, damage: 3, force: -1.5, applies: { status: 'chilled', magnitude: 0.7, duration: 1.5 }, style: 'frost_field' },
       ],
       feedback: { anim: 'cast', vfx: { id: 'frost_nova', at: 'target', scale: 6 }, decal: { id: 'frost', at: 'target', radius: 6, life: 8 }, sfx: 'frost_nova' },
     },

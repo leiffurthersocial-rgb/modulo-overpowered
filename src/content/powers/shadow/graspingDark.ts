@@ -15,13 +15,13 @@ export default {
   order: 2,
   input: 'aim_release',
   energyCost: 24,
-  cooldown: 6,
+  cooldown: 5,
   recovery: 0.3,
   aim: { range: 28, radius: 5, shape: 'circle' },
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'zone', origin: 'target', radius: 6, duration: 3, tickInterval: 0.3, force: -5, damage: 3, stun: 0.35, applies: { status: 'dread', magnitude: 0.5, duration: 2 }, style: 'none' }],
+      effects: [{ type: 'zone', origin: 'target', radius: 6, duration: 3, tickInterval: 0.3, force: -9, damage: 6, stun: 0.5, applies: { status: 'dread', magnitude: 0.5, duration: 2 }, style: 'none' }],
       feedback: { anim: 'cast', vfx: { id: 'shadow_burst', at: 'target', scale: 2.6 }, decal: { id: 'char', at: 'target', radius: 5, life: 5 }, sfx: 'singularity' },
     },
     grasp(0.8),

@@ -105,6 +105,24 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
     items: [...ring('dummy', 6, 3.2, 6), { prop: 'dummy', at: [0, 0, 6] }, { prop: 'car_yellow', at: [7, 0, 10], yaw: 90 }],
   },
   {
+    id: 'juggle',
+    name: 'Juggle',
+    hint: 'Kinetic: Skyward Uppercut launches them weightless. Hit them in the air for Freefall, or swap to Fire and Phoenix Dive into the pile.',
+    items: grid('dummy', 3, 1, 1.6, 4),
+  },
+  {
+    id: 'dread_line',
+    name: 'Dread line',
+    hint: 'Shadow: Reaper Wave fills the line with dread. Then punch one (Devour spreads it), burn them (Nightfire) or shock them (Blackout).',
+    items: grid('dummy', 5, 2, 1.8, 8),
+  },
+  {
+    id: 'storm_drain_ice',
+    name: 'Whiteout',
+    hint: 'Frost: Blizzard on the group until it freezes, then Thunderclap or Crowd Sling the frozen pile for a Shatter chain.',
+    items: [...ring('dummy', 7, 2.6, 12), { prop: 'dummy', at: [0, 0, 12] }],
+  },
+  {
     id: 'firing_line',
     name: 'Firing line',
     hint: 'Targets at 10, 18, 26 and 34 m: check what each power can reach.',

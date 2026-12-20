@@ -15,8 +15,8 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'impulse', direction: [0, 0.85, 1], strength: 22, mode: 'set' },
-        { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.5 },
+        { type: 'impulse', direction: [0, 0.5, 1], strength: 26, mode: 'set' },
+        { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.9 },
       ],
       feedback: { anim: 'leap', shake: 0.12, fovKick: 8, vfx: { id: 'shadow_burst', at: 'self', scale: 0.8 }, sfx: 'leap' },
     },

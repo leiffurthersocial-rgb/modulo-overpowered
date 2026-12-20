@@ -45,7 +45,7 @@ export default {
       },
     },
     { on: 'impact', feedback: { vfx: { id: 'dash_burst', at: 'impact' } } },
-    { on: 'hit', effects: [{ type: 'time_scale', scale: 0.35, duration: 0.28 }], feedback: { shake: 0.28, hitStop: 0.05, sfx: 'lightning_impact' } },
+    { on: 'hit', once: true, effects: [{ type: 'time_scale', scale: 0.35, duration: 0.28 }], feedback: { shake: 0.28, hitStop: 0.05, sfx: 'lightning_impact' } },
   ],
   maxDuration: 0.4,
   presentation: { icon: 'static_dash', anim: 'none', trail: { shape: 'spark', radius: 0.35 }, stats: { damage: '18 per target', range: '14 m' } },

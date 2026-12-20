@@ -18,6 +18,8 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
+import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
+import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
 import type { TierConfig } from './quality';
 
 export interface PostOptions {
@@ -99,6 +101,21 @@ export class PostFX {
       const b = bloom(col, 1, 0.3, 1.5);
       b.strength = this.bloomStrength as unknown as typeof b.strength;
       col = col.add(b) as unknown as THREE.Node<'vec4'>;
+      if (c.aa === 'smaa') {
+        // High+: pseudo lens flare (three.js LensflareNode, after the official webgpu example):
+        // warm ghosts and a halo from whatever blooms (the sun glint, explosions), softened by
+        // a Gaussian blur at quarter resolution.
+        const flare = lensflare(b, {
+          ghostTint: vec3(1, 0.78, 0.55),
+          threshold: float(0.55),
+          ghostSamples: float(4),
+          ghostSpacing: float(0.22),
+          ghostAttenuationFactor: float(28),
+          downSampleRatio: 4,
+        });
+        const soft = gaussianBlur(flare, float(8));
+        col = col.add(vec4(soft.rgb.mul(0.45), 0)) as unknown as THREE.Node<'vec4'>;
+      }
     }
 
     // Tone map + sRGB, then grade in display space.

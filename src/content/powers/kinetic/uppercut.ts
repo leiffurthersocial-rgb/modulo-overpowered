@@ -16,7 +16,7 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'area_effect', origin: 'self', shape: 'cone', coneDeg: 70, radius: 4.5, force: 2, upward: 17, damage: 24, spin: 4, falloff: 'none', applies: { status: 'staggered', duration: 1.5 } },
+        { type: 'area_effect', origin: 'self', shape: 'cone', coneDeg: 70, radius: 4.5, force: 2, upward: 14, damage: 24, spin: 4, falloff: 'none', applies: { status: 'weightless', magnitude: 1, duration: 1.6 } },
         { type: 'impulse', direction: [0, 1, 0], strength: 9, mode: 'add' },
       ],
       feedback: {

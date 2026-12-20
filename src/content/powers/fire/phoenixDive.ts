@@ -9,7 +9,7 @@ export default {
   order: 6,
   input: 'tap',
   energyCost: 28,
-  cooldown: 4,
+  cooldown: 5,
   stages: [
     {
       on: 'activate',
@@ -22,7 +22,7 @@ export default {
     {
       on: 'apex',
       once: true,
-      effects: [{ type: 'impulse', direction: 'aim', strength: 46, mode: 'set' }],
+      effects: [{ type: 'impulse', direction: [0, -0.8, 0.6], strength: 52, mode: 'set' }],
       feedback: { fovKick: 12, blur: 0.4, sfx: 'dive' },
     },
     {
