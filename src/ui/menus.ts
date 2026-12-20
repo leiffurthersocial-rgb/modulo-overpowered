@@ -160,6 +160,7 @@ export class Menus {
       <h3>Level</h3>
       <div class="grid-buttons">
         <button @click=${() => (g.resetLevel(), this.close())}>Reset level</button>
+        <button @click=${() => (g.loadout.resetPicks(), g.saveLoadout())}>Reset power layout</button>
         ${g.arena.active ? html`<button @click=${() => (g.stopArena(), this.close())}>Leave Arena</button>` : ''}
         <button @click=${() => this.onLab?.()}>Power Lab</button>
       </div>

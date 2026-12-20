@@ -69,6 +69,15 @@ describe('Loadout (category model)', () => {
     expect(l.slots.slice(0, 3).map((p) => p?.id)).toEqual(before);
   });
 
+  it('resetPicks restores the default slots 1–4', () => {
+    const l = new Loadout(LIBRARY, { primary: 'fire' });
+    const defaults = l.slots.slice(0, 4).map((p) => p?.id);
+    l.equipPrimary(0, powersOf('fire').filter((p) => p.role === 'active')[4]!.id);
+    l.resetPicks();
+    expect(l.slots.slice(0, 4).map((p) => p?.id)).toEqual(defaults);
+    expect(l.toSaved().picks).toEqual({});
+  });
+
   it('drain fails without enough energy', () => {
     const l = new Loadout(LIBRARY, { primary: 'fire' }, { max: 5, regen: 0, regenDelay: 1 });
     expect(l.drain(3)).toBe(true);

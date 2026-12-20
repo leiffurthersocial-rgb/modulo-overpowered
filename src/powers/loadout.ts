@@ -157,6 +157,13 @@ export class Loadout {
     return true;
   }
 
+  /** Forgets every slot pick: each category goes back to its default slots 1–4. */
+  resetPicks(): void {
+    this.picks.clear();
+    this.fillPrimary(this.primary.id);
+    this.version++;
+  }
+
   /** Next/previous category in library order (quick-swap). */
   cycle(dir: 1 | -1): CategoryDef {
     const cats = this.library.categories;
