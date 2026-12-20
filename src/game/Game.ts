@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
-import { clamp, dot, float, normalView, positionViewDirection, pow, uniform } from 'three/tsl';
+import { cameraPosition, clamp, densityFogFactor, dot, exponentialHeightFogFactor, float, fog, max, mix, normalView, positionViewDirection, positionWorld, pow, uniform, vec3 } from 'three/tsl';
 import { PostFX } from '../render/post';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { FixedStepClock, FIXED_DT } from '../core/clock';
 import { EventBus } from '../core/events';
 import { ActionState, InputSource } from '../input/actions';
@@ -179,6 +180,7 @@ export class Game {
   /** Radial blur strength requested by feedback (post pipeline reads + decays it). */
   blurAmount = 0;
   /** Active world grade (ultimates). */
+  private csm: CSMShadowNode | null = null;
   /** Last hit-reaction time per entity (real seconds). */
   private readonly lastReact = new Map<number, number>();
   private readonly grade = { t: 0, dur: 0, fadeIn: 0.35, fadeOut: 1, dark: 0, desat: 0, tint: new THREE.Color(), active: false };
@@ -286,7 +288,20 @@ export class Game {
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(s.color, s.intensity);
     const atm = TEST_BLOCK.atmosphere;
-    this.scene.fog = new THREE.FogExp2(atm.fogColor, atm.fogDensity);
+    const fogExp = new THREE.FogExp2(atm.fogColor, atm.fogDensity);
+    this.scene.fog = fogExp;
+    // Atmosphere (TSL fog node, both backends): distance haze + a ground-hugging height fog
+    // that settles in the streets, tinted toward the sun colour when looking into the light
+    // (cheap in-scattering). scene.fog stays as the colour holder the grade code animates.
+    const sunDir = new THREE.Vector3(...s.dir).normalize();
+    const fogCol = uniform(fogExp.color);
+    const glow = vec3(...new THREE.Color(s.color).multiplyScalar(1.35).toArray());
+    const viewDir = positionWorld.sub(cameraPosition).normalize();
+    const scatter = pow(max(dot(viewDir, vec3(sunDir.x, sunDir.y, sunDir.z)), 0), 5).mul(0.7);
+    const dist = densityFogFactor(float(atm.fogDensity)) as unknown as THREE.Node<'float'>;
+    const height = exponentialHeightFogFactor(float(atm.heightFogDensity), float(atm.heightFogTop)) as unknown as THREE.Node<'float'>;
+    const f = float(1).sub(float(1).sub(dist).mul(float(1).sub(height)));
+    this.scene.fogNode = fog(mix(fogCol, glow, scatter), f);
     this.renderer.toneMappingExposure = atm.exposure;
     _sunOffset.set(...s.dir).normalize().multiplyScalar(120);
     this.sun.castShadow = true;
@@ -679,6 +694,14 @@ export class Game {
       this.sun.shadow.map = null;
     }
     this.sun.shadow.radius = c.shadowRadius;
+    // Cascaded shadows (high/ultra): the whole visible block casts shadows, not just the
+    // follow frustum around the player. Attached once (shader rebuild); lower tiers that
+    // start without it keep the cheap follow shadow.
+    if (c.csm && c.shadows && !this.csm) {
+      this.csm = new CSMShadowNode(this.sun, { cascades: 3, maxFar: 260, mode: 'practical', lightMargin: 140 });
+      this.csm.fade = true;
+      this.sun.shadow.shadowNode = this.csm;
+    }
     this.vfx.setBudget(c.particlesGlow, c.particlesDust, c.vfxLights, c.vfxDensity);
     this.vfx.windStrength = c.windLines ? 1 : 0;
     this.materials.anisotropy = c.anisotropy;
@@ -752,6 +775,7 @@ export class Game {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    if (this.csm?.camera) this.csm.updateFrustums();
   }
 
   // ---------------------------------------------------------------- sandbox

@@ -178,13 +178,16 @@ export const LevelSchema = z.object({
     .object({
       fogColor: z.string().default('#c9b9a8'),
       fogDensity: z.number().nonnegative().default(0.003),
+      /** Ground fog below heightFogTop (m) that thickens with distance (0 = off). */
+      heightFogDensity: z.number().nonnegative().default(0),
+      heightFogTop: z.number().default(10),
       exposure: z.number().positive().default(1),
       envIntensity: z.number().nonnegative().default(0.8),
       skyIntensity: z.number().nonnegative().default(1),
       /** HDRI luminance cap (removes the sun hotspot from diffuse IBL). */
       skyClamp: z.number().positive().default(8),
     })
-    .default({ fogColor: '#c9b9a8', fogDensity: 0.003, exposure: 1, envIntensity: 0.8, skyIntensity: 1, skyClamp: 8 }),
+    .default({ fogColor: '#c9b9a8', fogDensity: 0.003, heightFogDensity: 0, heightFogTop: 10, exposure: 1, envIntensity: 0.8, skyIntensity: 1, skyClamp: 8 }),
   blocks: z.array(BlockSchema),
   stairs: z.array(StairsSchema).default([]),
   props: z.array(PropPlacementSchema).default([]),
