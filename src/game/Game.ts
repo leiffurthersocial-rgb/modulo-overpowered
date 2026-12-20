@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { clamp, dot, float, normalView, positionViewDirection, pow, uniform } from 'three/tsl';
 import { PostFX } from '../render/post';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { FixedStepClock, FIXED_DT } from '../core/clock';
@@ -349,6 +350,7 @@ export class Game {
 
   private setupPowers(): void {
     this.loadout = new Loadout(LIBRARY, this.settings.loadout ?? DEFAULT_LOADOUT);
+    this.tintHero(this.loadout.primary);
     const aim = { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() };
     this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity, () => this.loadout.passive, (a, at) => this.tearOut(a, at));
     this.combat = new CombatSystem(this.world, this.physics, this.player, STATUS_DEFS, INTERACTIONS, () => this.loadout.passive, {
@@ -575,8 +577,27 @@ export class Game {
     this.onCategoryChanged(c);
   }
 
+  /** The hero wears the active element: joint bands and a faint rim light take its colour. */
+  private readonly heroRim = uniform(new THREE.Color('#8a4fd6'));
+  private heroRimApplied = false;
+  private tintHero(c: CategoryDef): void {
+    const accent = this.materials.get('playerAccent');
+    accent.color.set(c.palette.primary);
+    accent.emissive.set(c.palette.primary);
+    accent.emissiveIntensity = 0.45;
+    (this.heroRim.value as THREE.Color).set(c.palette.primary);
+    if (!this.heroRimApplied) {
+      this.heroRimApplied = true;
+      const body = this.materials.get('player');
+      const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), float(3));
+      body.emissiveNode = this.heroRim.mul(fres.mul(0.55));
+      body.needsUpdate = true;
+    }
+  }
+
   private onCategoryChanged(c: CategoryDef): void {
     this.sfx.play('swap');
+    this.tintHero(c);
     // Flight belongs to its category's power: swapping away lands you (gently: you keep your momentum).
     if (this.player.mode === 'flight') this.player.setMovementMode('ground', null);
     if (this.grab.holding) this.grab.release();

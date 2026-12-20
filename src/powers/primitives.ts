@@ -295,7 +295,12 @@ const teleport: Executor<'teleport'> = (fx, inst, svc, rt) => {
       inst.contactPoint.copy(_v);
     }
   }
-  svc.beam(_o, _p, fx.style, inst.color, fx.width);
+  // Start the drawn path a little ahead: from the chase camera a ribbon that begins at the
+  // hero sits right in front of the lens and fills the screen.
+  if (dist > 2) {
+    _v.copy(_o).addScaledVector(_d, 1.4);
+    svc.beam(_v, _p, fx.style, inst.color, fx.width);
+  }
   _p.y = Math.max(_p.y, _o.y - 0.01);
   p.teleport(_p, p.yaw);
   p.velocity.copy(_d).multiplyScalar(fx.exitSpeed);

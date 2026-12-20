@@ -125,12 +125,12 @@ export class PostFX {
       // Saturation +16% (AgX is deliberately muted), contrast around a slightly low pivot, warm highlights / cool shadows.
       const luma = dot(c0, vec3(0.2126, 0.7152, 0.0722));
       const sat = mix(vec3(luma), c0, 1.16);
-      const contrast = sat.sub(0.45).mul(1.18).add(0.45);
-      const split = mix(vec3(0.96, 0.99, 1.06), vec3(1.05, 1.0, 0.93), smoothstep(0.2, 0.85, luma));
+      const contrast = sat.sub(0.42).mul(1.26).add(0.42);
+      const split = mix(vec3(0.975, 0.995, 1.04), vec3(1.035, 1.0, 0.955), smoothstep(0.2, 0.85, luma));
       const toned = contrast.mul(split);
       // Vignette: soft, only in the corners.
       const d = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
-      const vig = mix(float(1), float(0.68), smoothstep(0.38, 0.95, d));
+      const vig = mix(float(1), float(0.62), smoothstep(0.36, 0.95, d));
       return vec4(toned.mul(vig).clamp(0, 1), display.a);
     })();
 
