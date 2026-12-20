@@ -39,6 +39,8 @@ export interface ZoneRenderer {
  */
 export class ZoneSystem {
   readonly zones: Zone[] = [];
+  /** The caster's position, for zones with `follow` (set by Game). */
+  followPos: THREE.Vector3 | null = null;
 
   constructor(
     private readonly physics: Physics,
@@ -79,6 +81,7 @@ export class ZoneSystem {
       if (!z.active || !z.fx || !z.inst) continue;
       const fx = z.fx;
       z.elapsed += dt;
+      if (fx.follow && this.followPos) z.center.set(this.followPos.x, this.followPos.y - 0.9, this.followPos.z);
       if (fx.growTime > 0) {
         const k = Math.min(1, z.elapsed / fx.growTime);
         z.current = fx.growFrom + (z.radius - fx.growFrom) * (1 - (1 - k) * (1 - k));

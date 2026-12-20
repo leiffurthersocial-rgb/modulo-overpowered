@@ -200,6 +200,8 @@ export const ZoneSchema = z.object({
   force: z.number().default(0),
   upward: z.number().default(0),
   style: z.enum(ZONE_STYLES).default('none'),
+  /** The zone moves with the caster (auras: Overdrive's static field). */
+  follow: z.boolean().default(false),
   /** Draw an arc from this height (m) above the zone center to every target a tick hits (tesla coil); 0 = none. */
   arcHeight: z.number().nonnegative().default(0),
   ...hitFields,
@@ -256,7 +258,7 @@ export const TimeScaleSchema = z.object({
  * phased: you pass through walls, props and enemies and ignore gravity (Shadow).
  * gliding: falls slowly and steers well in the air (Air).
  */
-export const SELF_STATUSES = ['afterimage', 'invulnerable', 'slamming', 'phased', 'gliding'] as const;
+export const SELF_STATUSES = ['afterimage', 'invulnerable', 'slamming', 'phased', 'gliding', 'haste'] as const;
 export const StatusEffectSchema = z.object({
   type: z.literal('status_effect'),
   /** self = the player; area/contact/impact/chain = entities hit by the previous effect of that kind. */

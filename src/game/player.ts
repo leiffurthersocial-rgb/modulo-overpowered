@@ -32,6 +32,8 @@ export const GROUND_TUNING = {
   apexGravity: 0.5,
   /** Max fall speed while gliding (m/s). */
   glideFall: 3.2,
+  /** Speed multiplier while hasted (Lightning Overdrive). */
+  hasteMul: 2.1,
   /** Falling is a bit heavier than rising, so jumps feel snappy instead of floaty. */
   fallGravity: 1.25,
 };
@@ -579,7 +581,7 @@ export class Player {
       this.boosting = false;
       // Ground / air movement.
       const slamming = this.hasStatus('slamming');
-      const maxSpeed = (input.isDown('sprint') ? T.sprintSpeed : T.walkSpeed) * this.speedMul;
+      const maxSpeed = (input.isDown('sprint') ? T.sprintSpeed : T.walkSpeed) * this.speedMul * (this.hasStatus('haste') ? T.hasteMul : 1);
       _wish.copy(_fwd).multiplyScalar(input.moveY).addScaledVector(_right, input.moveX);
       _wish.multiplyScalar(maxSpeed * (slamming ? 0.3 : 1));
       const accel = (this.grounded ? T.groundAccel : T.airAccel) * dt;

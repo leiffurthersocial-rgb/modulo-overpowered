@@ -399,6 +399,7 @@ export class Game {
       },
     });
     this.zones = new ZoneSystem(this.physics, this.world, this.combat);
+    this.zones.followPos = this.player.pos;
     this.enemies = new EnemySystem(this.world, this.player, {
       onWindup: (_e, at, def, target) => {
         // Telegraph: a ring growing to the strike radius over the wind-up (on the marked
