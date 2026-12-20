@@ -1438,6 +1438,51 @@ export class VfxSystem {
   }
 
   /** Breaking props: splinters, metal shards or ice chunks. */
+  /**
+   * Per-element hit reaction on a body (k = 0..1 hit strength): each element splashes off a
+   * target its own way, so a fireball, a bolt and a punch never look like the same hit.
+   */
+  hitReact(element: string, at: THREE.Vector3, k: number): void {
+    const n = Math.max(2, Math.round((4 + 8 * k) * this.density));
+    switch (element) {
+      case 'fire':
+        this.burst(this.glow, at, n, 5, 0.45, 0.05, 0.02, 1.5, -3, SHAPE.streak, EMBER_A, EMBER_B, 1, 0.5);
+        this.burst(this.glow, at, 2, 1.2, 0.3, 0.35 + 0.3 * k, 0.6, 2, -2, SHAPE.flame, FIRE_A, FIRE_B, 0.9, 0.6);
+        this.burst(this.smoke, at, 2, 1, 0.9, 0.3, 1.1, 2, -1, SHAPE.soft, SOOT_A, SOOT_B, 0.35, 0.8);
+        break;
+      case 'lightning':
+        this.burst(this.glow, at, n + 3, 9, 0.18, 0.08, 0.02, 3, 0, SHAPE.streak, VOLT_A, VOLT_B, 1, 0);
+        this.burst(this.glow, at, 1, 0, 0.12, 0.5 + 0.4 * k, 0.9, 0, 0, SHAPE.soft, VOLT_A, VOLT_HALO, 0.8, 0);
+        break;
+      case 'frost':
+        this.burst(this.glow, at, n, 4, 0.55, 0.09, 0.03, 2, 6, SHAPE.diamond, ICE_A, ICE_B, 1, 0.3);
+        this.burst(this.smoke, at, 2, 0.8, 0.8, 0.3, 1, 2.5, 0, SHAPE.soft, MIST_A, MIST_B, 0.3, 0.2);
+        break;
+      case 'water':
+        this.burst(this.glow, at, n, 5, 0.5, 0.08, 0.03, 1, 9, SHAPE.soft, WATER_A, WATER_B, 0.9, 0.7);
+        this.burst(this.smoke, at, 2, 1.2, 0.5, 0.25, 0.8, 3, 1, SHAPE.soft, FOAM_A, FOAM_B, 0.45, 0.4);
+        break;
+      case 'earth':
+        this.debris.emit(at, Math.max(2, Math.round(3 + 4 * k)), 4 + 3 * k, 0.12, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 0.5, at.z));
+        this.burst(this.smoke, at, 3, 2, 0.9, 0.35, 1.3, 2.5, -0.3, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.5, 0.3);
+        break;
+      case 'shadow':
+        this.burst(this.smoke, at, 3, 1.5, 0.7, 0.4, 1.1, 2, -1.5, SHAPE.soft, INK_A, INK_B, 0.7, 0.6);
+        this.burst(this.glow, at, n, 3, 0.4, 0.07, 0.02, 2, -2, SHAPE.streak, SHADOW_A, SHADOW_B, 1, 0.4);
+        break;
+      case 'air':
+        this.burst(this.glow, at, n, 8, 0.25, 0.1, 0.03, 4, 0, SHAPE.streak, AIR_A, AIR_B, 0.8, 0);
+        break;
+      case 'gravity':
+        this.burst(this.glow, at, n, 2.5, 0.35, 0.12, 0.02, 5, 0, SHAPE.soft, GRAV_A, GRAV_B, 0.8, 0);
+        break;
+      default:
+        // Kinetic: white-hot impact flecks plus a dust puff.
+        this.burst(this.glow, at, n, 7, 0.22, 0.06, 0.02, 3, 4, SHAPE.streak, HOT_A, HOT_B, 1, 0.2);
+        this.burst(this.smoke, at, 2, 1.5, 0.6, 0.3, 1, 3, 0, SHAPE.soft, DUST_A, DUST_B, 0.35, 0.2);
+    }
+  }
+
   breakApart(at: THREE.Vector3, kind: DebrisKind): void {
     this.debris.emit(at, 14, 6, 0.26, DEBRIS_COLORS[kind], this.groundAt(at.x, at.y + 0.5, at.z));
     if (kind === 'ice') this.play('shatter', at, undefined, 1.4);

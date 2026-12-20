@@ -251,7 +251,7 @@ export class CombatSystem {
   damage(e: Entity, amount: number, element: string, stun: number): void {
     if (amount > 0) this.events.onDamage(e, amount, element, this.posOf(e, _a));
     if (this.world.dummy.has(e)) {
-      damageDummy(this.world, e, amount, stun);
+      damageDummy(this.world, e, amount, stun, element);
       return;
     }
     const br = this.world.breakable.get(e);

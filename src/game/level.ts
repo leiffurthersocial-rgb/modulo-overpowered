@@ -248,7 +248,7 @@ export class LevelBuilder {
     this.world.body.add(e, { body, collider, mass: a.mass });
     this.world.visual.add(e, { parts, settled: false });
     this.world.prop.add(e, { archetype: a, homePos: pos.clone(), homeQuat: quat.clone(), fromLevel });
-    if (a.dummy) this.world.dummy.add(e, { hp: 100, maxHp: 100, stun: 0, flash: 0, displaced: 0 });
+    if (a.dummy) this.world.dummy.add(e, { hp: 100, maxHp: 100, stun: 0, flash: 0, flashEl: 'kinetic', jolt: 0, displaced: 0 });
     this.world.status.add(e, {
       set: new Map(),
       tags: new Set(a.tags),

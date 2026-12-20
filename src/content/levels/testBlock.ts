@@ -64,6 +64,7 @@ function zebraNS(roadX: number, z: number) {
 
 const place = (kind: string, x: number, z: number, yaw = 0, y = 0) => ({ kind, pos: [x, y, z] as V3, yaw });
 const PLAZA_Y = 0.16;
+const prop = (archetype: string, x: number, z: number, yaw = 0, y = 0) => ({ archetype, pos: [x, y, z] as V3, yaw });
 
 const raw = {
   id: 'test_block',
@@ -205,6 +206,20 @@ const raw = {
     { archetype: 'barrel', pos: [26, 5.6, 46], yaw: 0 },
     { archetype: 'crate_big', pos: [-30, 6, 48], yaw: 20 },
     { archetype: 'crate_big', pos: [10, 1.16, -14], yaw: 10 },
+    // Destructible plaza furniture (props, so powers can smash, throw and burn it)
+    ...[-24, -12, 0, 12, 24].flatMap((z) => [prop('planter', -38, z, 0, PLAZA_Y + 0.7), prop('planter', 38, z, 0, PLAZA_Y + 0.7)]),
+    prop('planter', 12, -38, 0, PLAZA_Y + 0.7),
+    prop('planter', 24, -38, 0, PLAZA_Y + 0.7),
+    prop('bench', 0, 9, 0, PLAZA_Y + 0.45),
+    prop('bench', 0, -9, 180, PLAZA_Y + 0.45),
+    prop('bench', 9, 0, 90, PLAZA_Y + 0.45),
+    prop('bench', -9, 0, -90, PLAZA_Y + 0.45),
+    prop('bin', 1.8, 9.4, 0, PLAZA_Y + 0.475),
+    prop('bin', -9.4, -1.8, 0, PLAZA_Y + 0.475),
+    prop('bin', -41.8, 58.4, 0, 0.475),
+    ...[-3, -1, 1, 3].flatMap((x) => [prop('bollard', x, -41.2, 0, PLAZA_Y + 0.425), prop('bollard', x, 41.2, 0, PLAZA_Y + 0.425)]),
+    // Training area: jersey barriers framing it
+    ...[-35, -31, -27, -23].map((z) => prop('barrier', -40, z, 90, 0.425)),
   ],
   decor: [
     // Streetlights on the outer sidewalks, arms over the road
@@ -212,24 +227,9 @@ const raw = {
     ...[-36, -18, 0, 18, 36].flatMap((z) => [place('streetlight', -64.5, z, 90), place('streetlight', 64.5, z, -90)]),
     ...[-70, -98, -126].flatMap((z) => [place('streetlight', 8, z, -90), place('streetlight', -8, z, 90)]),
     ...[70, 98, 126].flatMap((z) => [place('streetlight', 8, z, -90), place('streetlight', -8, z, 90)]),
-    // Plaza: planted trees along the east/west edges, benches around the fountain
-    ...[-24, -12, 0, 12, 24].flatMap((z) => [place('planter_tree', -38, z, 0, PLAZA_Y), place('planter_tree', 38, z, 0, PLAZA_Y)]),
-    place('planter_tree', 12, -38, 0, PLAZA_Y),
-    place('planter_tree', 24, -38, 0, PLAZA_Y),
-    place('bench', 0, 9, 0, PLAZA_Y),
-    place('bench', 0, -9, 180, PLAZA_Y),
-    place('bench', 9, 0, 90, PLAZA_Y),
-    place('bench', -9, 0, -90, PLAZA_Y),
-    place('bin', 1.8, 9.4, 0, PLAZA_Y),
-    place('bin', -9.4, -1.8, 0, PLAZA_Y),
     place('kiosk', 32, -14, -90, PLAZA_Y),
-    // Bollards at the plaza's north and south entrances
-    ...[-3, -1, 1, 3].flatMap((x) => [place('bollard', x, -41.2, 0, PLAZA_Y), place('bollard', x, 41.2, 0, PLAZA_Y)]),
     // Bus stop on the south ring road
     place('shelter', -45, 59.2, 180),
-    place('bin', -41.8, 58.4),
-    // Training area: jersey barriers framing it
-    ...[-35, -31, -27, -23].map((z) => place('barrier', -40, z, 90)),
     // Street trees along the north/south avenues
     ...[-78, -92, -106, -120, -134].flatMap((z) => [place('tree', 10.5, z), place('tree', -10.5, z)]),
     ...[78, 92, 106, 120, 134].flatMap((z) => [place('tree', 10.5, z), place('tree', -10.5, z)]),

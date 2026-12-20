@@ -48,6 +48,10 @@ export interface Dummy {
   maxHp: number;
   stun: number;
   flash: number;
+  /** Element of the last hit: picks the flash colour and the tremble style. */
+  flashEl: string;
+  /** Seconds of element tremble left (lightning buzzes, kinetic rattles, frost shudders). */
+  jolt: number;
   /** Seconds spent displaced from home (triggers auto-reset). */
   displaced: number;
 }

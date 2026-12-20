@@ -179,6 +179,8 @@ export class Game {
   /** Radial blur strength requested by feedback (post pipeline reads + decays it). */
   blurAmount = 0;
   /** Active world grade (ultimates). */
+  /** Last hit-reaction time per entity (real seconds). */
+  private readonly lastReact = new Map<number, number>();
   private readonly grade = { t: 0, dur: 0, fadeIn: 0.35, fadeOut: 1, dark: 0, desat: 0, tint: new THREE.Color(), active: false };
   private readonly gradeBase = { sun: 0, env: 1, sky: 1, hemi: 0, fog: new THREE.Color() };
   /** Broken spawned/summoned props, destroyed after the fixed steps. */
@@ -357,6 +359,14 @@ export class Game {
     this.tintHero(this.loadout.primary);
     // Everything the player hurts fills the ultimate meter.
     this.events.on('damage', ({ amount }) => this.loadout.addUltimateCharge(amount));
+    // Per-element hit reaction particles, throttled per target so zone ticks don't spray.
+    this.events.on('damage', ({ entity, amount, element, at }) => {
+      const now = this.clock.realTime;
+      if (now - (this.lastReact.get(entity) ?? -1) < 0.12 && amount < 15) return;
+      this.lastReact.set(entity, now);
+      _fbAt.set(at.x, at.y + 0.3, at.z);
+      this.vfx.hitReact(element, _fbAt, Math.min(1, amount / 30));
+    });
     const aim = { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() };
     this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity, () => this.loadout.passive, (a, at) => this.tearOut(a, at));
     this.combat = new CombatSystem(this.world, this.physics, this.player, STATUS_DEFS, INTERACTIONS, () => this.loadout.passive, {

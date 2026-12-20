@@ -11,6 +11,27 @@ const _up = new THREE.Vector3();
 const _flash = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
 const HIT = new THREE.Color(3, 1.2, 0.8);
+/**
+ * Per-element hit reaction: HDR flash colour, tremble length (s), frequency (Hz-ish) and
+ * amplitude (m). Lightning buzzes fast and long, kinetic rattles hard and short, frost gives
+ * a stiff high shudder, fire a hot flare, shadow a slow dark throb.
+ */
+interface HitStyle { c: THREE.Color; jolt: number; freq: number; amp: number; strobe?: boolean }
+const HIT_STYLES = new Map<string, HitStyle>([
+  ['fire', { c: new THREE.Color(4, 1.5, 0.45), jolt: 0.18, freq: 60, amp: 0.035 }],
+  ['lightning', { c: new THREE.Color(1.6, 2.4, 5), jolt: 0.45, freq: 140, amp: 0.05, strobe: true }],
+  ['frost', { c: new THREE.Color(1.6, 2.8, 3.8), jolt: 0.22, freq: 110, amp: 0.025 }],
+  ['kinetic', { c: new THREE.Color(3.2, 2.6, 2.2), jolt: 0.16, freq: 55, amp: 0.07 }],
+  ['gravity', { c: new THREE.Color(2.4, 1.4, 4), jolt: 0.25, freq: 30, amp: 0.05 }],
+  ['shadow', { c: new THREE.Color(1.5, 0.5, 2.6), jolt: 0.3, freq: 22, amp: 0.045 }],
+  ['earth', { c: new THREE.Color(3, 2.1, 1.2), jolt: 0.2, freq: 45, amp: 0.08 }],
+  ['water', { c: new THREE.Color(1.2, 2.2, 4), jolt: 0.2, freq: 35, amp: 0.04 }],
+  ['air', { c: new THREE.Color(2.6, 3, 3.2), jolt: 0.2, freq: 70, amp: 0.04 }],
+]);
+const DEFAULT_STYLE: HitStyle = { c: HIT, jolt: 0.15, freq: 60, amp: 0.04 };
+export function hitStyle(element: string): HitStyle {
+  return HIT_STYLES.get(element) ?? DEFAULT_STYLE;
+}
 const STUN = new THREE.Color(1.3, 1.3, 1.6);
 const _tint = new THREE.Color();
 const _st = new THREE.Color();
@@ -71,6 +92,7 @@ export function updateDummies(world: GameWorld, dt: number): void {
     if (!b || !t || !prop) continue;
     d.stun = Math.max(0, d.stun - dt);
     d.flash = Math.max(0, d.flash - dt * 4);
+    d.jolt = Math.max(0, d.jolt - dt);
     if (world.held === e) continue;
     _up.set(0, 1, 0).applyQuaternion(t.quat);
     if (d.stun <= 0 && _up.y > 0.15 && _up.y < 0.999 && !b.body.isSleeping()) {
@@ -93,12 +115,15 @@ export function updateDummies(world: GameWorld, dt: number): void {
   }
 }
 
-export function damageDummy(world: GameWorld, e: number, amount: number, stun: number): void {
+export function damageDummy(world: GameWorld, e: number, amount: number, stun: number, element = 'kinetic'): void {
   const d = world.dummy.get(e);
   if (!d) return;
   if (amount > 0) {
     d.hp = Math.max(0, d.hp - amount);
     d.flash = 1;
+    d.flashEl = element;
+    // Big hits tremble longer; tiny zone ticks only refresh what's left.
+    d.jolt = Math.max(d.jolt, hitStyle(element).jolt * Math.min(1.6, 0.5 + amount / 20));
   }
   const enemy = world.enemy.get(e);
   d.stun = Math.max(d.stun, (stun + (d.hp <= 0 ? 2 : 0)) * (enemy ? enemy.def.staggerTaken : 1));
@@ -136,16 +161,21 @@ export function renderBodies(world: GameWorld, alpha: number, dt = 0, hitShake =
         tinted = true;
       }
     }
-    const shaking = hitShake > 0 && !!dummy && dummy.flash > 0.5;
+    const jolting = !!dummy && dummy.jolt > 0;
+    const shaking = (hitShake > 0 && !!dummy && dummy.flash > 0.5) || jolting;
     if (v.settled && !dummy?.flash && !tinted && !v.tinted && !shaking) continue;
     const b = world.body.get(e);
     _p.lerpVectors(t.prevPos, t.pos, alpha);
     _q.slerpQuaternions(t.prevQuat, t.quat, alpha);
     if (shaking) {
-      // Side-to-side on the ground, mostly up-and-down in the air.
-      const k = hitShake * dummy.flash * Math.sin(_shakeTime * 95 + e * 2.3);
+      // Hit-stop shake plus the element's own tremble (keeps going after the freeze ends).
+      const st = hitStyle(dummy.flashEl);
+      const amp = hitShake * dummy.flash + (jolting ? st.amp * Math.min(1, dummy.jolt / (st.jolt * 0.5)) : 0);
+      const ph = _shakeTime * st.freq + e * 2.3;
+      const k = amp * Math.sin(ph);
+      const k2 = amp * Math.sin(ph * 1.37 + 1.1);
       _p.x += k * 0.8;
-      _p.z += k * 0.5;
+      _p.z += k2 * 0.6;
       _p.y += k * 0.3;
     }
     _base.compose(_p, _q, _s);
@@ -154,7 +184,11 @@ export function renderBodies(world: GameWorld, alpha: number, dt = 0, hitShake =
       part.pool.set(part.slot, _m);
     }
     if (dummy || tinted || v.tinted) {
-      if (dummy && dummy.flash > 0) _flash.copy(WHITE).lerp(HIT, dummy.flash);
+      if (dummy && dummy.flash > 0) {
+        _flash.copy(WHITE).lerp(hitStyle(dummy.flashEl).c, dummy.flash);
+        // Lightning strobes while it buzzes.
+        if (hitStyle(dummy.flashEl).strobe && dummy.jolt > 0 && Math.sin(_shakeTime * 70 + e) > 0.3) _flash.multiplyScalar(1.5);
+      }
       else if (tinted) _flash.copy(_tint);
       else if (dummy && dummy.stun > 0) _flash.copy(STUN);
       else _flash.copy(WHITE);
