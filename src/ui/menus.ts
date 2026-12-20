@@ -10,7 +10,7 @@ import type { DebugOverlay, FpsCounter } from './debugOverlay';
 
 type Tab = 'spawn' | 'world';
 type Open = 'none' | 'sandbox' | 'pause' | 'powers';
-type SettingsTab = 'graphics' | 'controls' | 'access' | 'debug' | 'credits';
+type SettingsTab = 'graphics' | 'controls' | 'debug' | 'credits';
 
 /** Powers screen, sandbox menu (spawn, world toggles) and pause menu (settings). */
 export class Menus {
@@ -105,7 +105,7 @@ export class Menus {
         <button class="primary" @click=${this.close}>Resume</button>
       </div>
       <div class="tabs">
-        <button @click=${() => this.show('powers')}>Powers</button> ${tabBtn('spawn', 'Spawn')} ${tabBtn('world', 'World')}
+        <button @click=${() => this.show('powers')}>Powers</button> ${tabBtn('spawn', 'Spawn')} ${tabBtn('world', 'Rules')}
       </div>
       ${this.tab === 'spawn' ? this.spawnTab() : this.worldTab()}
     `;
@@ -114,17 +114,21 @@ export class Menus {
   private spawnTab(): TemplateResult {
     const g = this.game;
     return html`
+      <h3>Combo playground</h3>
+      <div class="scenario-grid">
+        ${SCENARIOS.map(
+          (s) => html`<button class="scenario" @click=${() => (g.spawnScenario(s.id), this.close())}>
+            <strong>${s.name}</strong><span>${s.hint}</span>
+          </button>`,
+        )}
+      </div>
       <h3>Spawn in front of you</h3>
       <div class="grid-buttons">
-        ${[...PROP_ARCHETYPES.values()].map(
-          (a) => html`<button @click=${() => g.spawnInFront(a.id)}>${a.label}</button>`,
-        )}
+        ${[...PROP_ARCHETYPES.values()]
+          .filter((a) => a.spawnable && a.id !== 'rubble')
+          .map((a) => html`<button @click=${() => g.spawnInFront(a.id)}>${a.label}</button>`)}
         <button @click=${() => g.spawnInFront('dummy', 3)}>3 dummies</button>
         <button @click=${() => g.spawnCrateStack()}>Crate pyramid</button>
-      </div>
-      <h3>Combo playground</h3>
-      <div class="grid-buttons">
-        ${SCENARIOS.map((s) => html`<button class="primary" title=${s.hint} @click=${() => (g.spawnScenario(s.id), this.close())}>${s.name}</button>`)}
       </div>
     `;
   }
@@ -212,6 +216,14 @@ export class Menus {
           ${slider(`Field of view ${st.fov}°`, st.fov, 55, 100, 1, (v) => (st.fov = v))}
           ${toggle('Motion blur on dashes and big hits', st.motionBlur, () => (st.motionBlur = !st.motionBlur))}
           ${slider(`Camera shake ${Math.round(st.cameraShake * 100)}%`, st.cameraShake, 0, 1, 0.05, (v) => (st.cameraShake = v))}
+          ${slider(`HUD size ${st.hudScale.toFixed(2)}×`, st.hudScale, 0.8, 1.4, 0.05, (v) => {
+            st.hudScale = v;
+            this.onHudScale?.(v);
+          })}
+          ${toggle('Colorblind-safe element colors', st.colorblind, () => {
+            st.colorblind = !st.colorblind;
+            setColorblind(st.colorblind);
+          })}
         `;
         break;
       case 'controls':
@@ -231,19 +243,6 @@ export class Menus {
                 </div>
               </div>`
             : nothing}
-        `;
-        break;
-      case 'access':
-        body = html`
-          ${slider(`HUD size ${st.hudScale.toFixed(2)}×`, st.hudScale, 0.8, 1.4, 0.05, (v) => {
-            st.hudScale = v;
-            this.onHudScale?.(v);
-          })}
-          ${toggle('Colorblind-safe element colors', st.colorblind, () => {
-            st.colorblind = !st.colorblind;
-            setColorblind(st.colorblind);
-          })}
-          <p class="hint">Elements also differ by icon and effect shape, so color is never the only cue.</p>
         `;
         break;
       case 'debug':
@@ -268,7 +267,7 @@ export class Menus {
         <button class="primary" @click=${this.close}>Resume</button>
       </div>
       <div class="tabs">
-        ${tabBtn('graphics', 'Graphics')} ${tabBtn('controls', 'Controls')} ${tabBtn('access', 'Accessibility')} ${tabBtn('debug', 'Debug')}
+        ${tabBtn('graphics', 'Display')} ${tabBtn('controls', 'Controls')} ${tabBtn('debug', 'Debug')}
         ${tabBtn('credits', 'Credits')}
       </div>
       ${body}

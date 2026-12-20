@@ -6,7 +6,7 @@ export default {
   name: 'Combustion',
   description: 'Snap your fingers and everything burning around you erupts in its own explosion, spreading fresh fire. Ignite first, then detonate.',
   category: 'fire',
-  order: 5,
+  order: 6,
   input: 'tap',
   energyCost: 18,
   cooldown: 4,

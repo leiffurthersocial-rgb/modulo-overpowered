@@ -6,7 +6,7 @@ export default {
   name: 'Crowd Sling',
   description: 'Lift everything around you off the ground, then fling the whole lot where you aim.',
   category: 'telekinesis',
-  order: 7,
+  order: 3,
   input: 'tap',
   energyCost: 30,
   cooldown: 7,

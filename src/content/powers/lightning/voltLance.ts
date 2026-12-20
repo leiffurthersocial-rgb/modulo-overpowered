@@ -9,7 +9,7 @@ export default {
   name: 'Volt Lance',
   description: 'Charge lightning in your hand, then rocket forward and pierce straight through your target. The shock chains on.',
   category: 'lightning',
-  order: 3,
+  order: 2,
   input: 'hold_charge',
   energyCost: 16,
   energyCostCharged: 14,

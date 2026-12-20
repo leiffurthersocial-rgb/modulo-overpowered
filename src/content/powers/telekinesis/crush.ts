@@ -6,7 +6,7 @@ export default {
   name: 'Crush',
   description: 'Multiply gravity on a spot: everything there is slammed into the ground. Floating targets fall from height and take the full hit.',
   category: 'telekinesis',
-  order: 3,
+  order: 4,
   input: 'aim_release',
   energyCost: 18,
   cooldown: 2.5,

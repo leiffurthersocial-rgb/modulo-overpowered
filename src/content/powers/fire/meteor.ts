@@ -6,7 +6,7 @@ export default {
   name: 'Meteor',
   description: 'Mark a spot: a meteor plunges onto it a moment later. Huge blast, and the ground keeps burning.',
   category: 'fire',
-  order: 4,
+  order: 3,
   input: 'aim_release',
   energyCost: 34,
   cooldown: 6,

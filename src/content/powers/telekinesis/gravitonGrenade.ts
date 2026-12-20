@@ -6,7 +6,7 @@ export default {
   name: 'Rift Grenade',
   description: 'Lob a dense orb. Where it lands it drags everything into a tight knot, then blows the knot apart.',
   category: 'telekinesis',
-  order: 5,
+  order: 7,
   input: 'hold_charge',
   energyCost: 22,
   cooldown: 4,

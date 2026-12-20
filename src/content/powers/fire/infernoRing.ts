@@ -6,7 +6,7 @@ export default {
   name: 'Inferno Ring',
   description: 'Charge, then release a ring of fire that rolls outward and leaves burning ground.',
   category: 'fire',
-  order: 3,
+  order: 4,
   input: 'hold_charge',
   energyCost: 18,
   energyCostCharged: 14,

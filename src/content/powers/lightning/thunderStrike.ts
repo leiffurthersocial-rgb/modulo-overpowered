@@ -6,7 +6,7 @@ export default {
   name: 'Thunder Strike',
   description: 'Mark a spot on the ground; a moment later lightning strikes it, stunning everything there.',
   category: 'lightning',
-  order: 2,
+  order: 3,
   input: 'aim_release',
   energyCost: 24,
   cooldown: 3.5,

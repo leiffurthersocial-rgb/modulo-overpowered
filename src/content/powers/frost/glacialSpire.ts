@@ -6,7 +6,7 @@ export default {
   name: 'Glacial Spire',
   description: 'Burst a 6 m column of ice out of the ground. It flings whatever stands there into the air. Aim it close to raise it under yourself and ride it up, then wall-run or leap from the top.',
   category: 'frost',
-  order: 5,
+  order: 4,
   input: 'aim_release',
   energyCost: 22,
   cooldown: 2.5,

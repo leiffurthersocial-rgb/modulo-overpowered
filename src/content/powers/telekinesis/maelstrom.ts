@@ -6,7 +6,7 @@ export default {
   name: 'Maelstrom',
   description: 'Charge, then lift everything around you into the air. A heartbeat later all of it flies at whatever you are aiming at.',
   category: 'telekinesis',
-  order: 2,
+  order: 5,
   input: 'hold_charge',
   energyCost: 28,
   cooldown: 6,

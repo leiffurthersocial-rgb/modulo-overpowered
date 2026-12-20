@@ -6,7 +6,7 @@ export default {
   name: 'Rampart',
   description: 'Raise a 7 m stone wall where you aim. It blocks shots, shoves away anything where it rises, and can be climbed.',
   category: 'earth',
-  order: 4,
+  order: 5,
   input: 'aim_release',
   energyCost: 18,
   cooldown: 5,

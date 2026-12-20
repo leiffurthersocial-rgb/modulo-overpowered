@@ -6,7 +6,7 @@ export default {
   name: 'Skyward Uppercut',
   description: 'Uppercut everything in front of you into the sky. Follow up while they hang in the air.',
   category: 'kinetic',
-  order: 6,
+  order: 3,
   input: 'tap',
   energyCost: 18,
   cooldown: 2.5,

@@ -6,7 +6,7 @@ export default {
   name: 'Stone Prison',
   description: 'Lock everything in the circle in stone. Rooted targets can’t move; a hard hit breaks them free for big damage.',
   category: 'earth',
-  order: 2,
+  order: 4,
   input: 'aim_release',
   energyCost: 22,
   cooldown: 6,

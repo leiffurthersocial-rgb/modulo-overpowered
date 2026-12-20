@@ -6,7 +6,7 @@ export default {
   name: 'Barrage',
   description: 'Hold to fire a rapid stream of force bolts. Each one shoves; a full burst sends a stack of crates flying.',
   category: 'kinetic',
-  order: 4,
+  order: 6,
   input: 'hold_channel',
   energyCost: 3,
   drainPerSecond: 20,

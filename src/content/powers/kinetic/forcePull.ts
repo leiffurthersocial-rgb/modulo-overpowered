@@ -6,7 +6,7 @@ export default {
   name: 'Force Pull',
   description: 'Yank everything in front of you toward your hands. Pull a target in, then grab it, punch it or throw it back.',
   category: 'kinetic',
-  order: 5,
+  order: 7,
   input: 'tap',
   energyCost: 12,
   cooldown: 1.2,

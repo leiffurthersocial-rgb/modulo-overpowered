@@ -6,7 +6,7 @@ export default {
   name: 'Gravity Hammer',
   description: 'Rip everything at the crosshair into the air, then slam it back down into the street.',
   category: 'telekinesis',
-  order: 8,
+  order: 6,
   input: 'aim_release',
   energyCost: 26,
   cooldown: 5,

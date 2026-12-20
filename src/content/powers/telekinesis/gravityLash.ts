@@ -6,7 +6,7 @@ export default {
   name: 'Psi Lash',
   description: 'Seize a single target with your mind: it loses its weight and gets hauled toward you. Weightless targets take bonus damage from physical hits.',
   category: 'telekinesis',
-  order: 6,
+  order: 8,
   input: 'tap',
   energyCost: 14,
   cooldown: 2.2,

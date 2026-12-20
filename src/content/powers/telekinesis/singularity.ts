@@ -9,7 +9,7 @@ export default {
   name: 'Vortex',
   description: 'Open a black hole where you aim. It drags everything nearby into its core for two seconds, then implodes and hurls it all outward.',
   category: 'telekinesis',
-  order: 4,
+  order: 2,
   input: 'aim_release',
   energyCost: 26,
   cooldown: 6,
