@@ -18,7 +18,7 @@ import { NodeIO, Node, type Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { copyToDocument, createDefaultPropertyResolver, dedup, meshopt, prune, resample, unpartition } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
-import { MATERIALS, HDRIS, CHARACTER } from './assets.manifest';
+import { MATERIALS, HDRIS, CHARACTER, materialSrcDir } from './assets.manifest';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SRC = join(ROOT, 'assets-src');
@@ -50,9 +50,9 @@ export interface BuiltMaterial {
 }
 
 async function buildMaterial(m: (typeof MATERIALS)[number]): Promise<BuiltMaterial | null> {
-  const src = join(SRC, 'ambientcg', m.ambientCgId);
+  const src = join(SRC, materialSrcDir(m));
   if (!(await exists(join(src, 'color.jpg')))) {
-    console.warn(`! missing ${m.ambientCgId}, run npm run assets:fetch`);
+    console.warn(`! missing ${m.polyHavenId ?? m.ambientCgId}, run npm run assets:fetch`);
     return null;
   }
   const size = m.resolution === '2K' ? 2048 : 1024;

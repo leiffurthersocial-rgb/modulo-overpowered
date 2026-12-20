@@ -7,6 +7,7 @@ const _base = new THREE.Matrix4();
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3(1, 1, 1);
+const _s2 = new THREE.Vector3(1, 1, 1);
 const _up = new THREE.Vector3();
 const _flash = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
@@ -18,15 +19,15 @@ const HIT = new THREE.Color(3, 1.2, 0.8);
  */
 interface HitStyle { c: THREE.Color; jolt: number; freq: number; amp: number; strobe?: boolean }
 const HIT_STYLES = new Map<string, HitStyle>([
-  ['fire', { c: new THREE.Color(4, 1.5, 0.45), jolt: 0.18, freq: 60, amp: 0.035 }],
-  ['lightning', { c: new THREE.Color(1.6, 2.4, 5), jolt: 0.45, freq: 140, amp: 0.05, strobe: true }],
-  ['frost', { c: new THREE.Color(1.6, 2.8, 3.8), jolt: 0.22, freq: 110, amp: 0.025 }],
-  ['kinetic', { c: new THREE.Color(3.2, 2.6, 2.2), jolt: 0.16, freq: 55, amp: 0.07 }],
-  ['gravity', { c: new THREE.Color(2.4, 1.4, 4), jolt: 0.25, freq: 30, amp: 0.05 }],
-  ['shadow', { c: new THREE.Color(1.5, 0.5, 2.6), jolt: 0.3, freq: 22, amp: 0.045 }],
-  ['earth', { c: new THREE.Color(3, 2.1, 1.2), jolt: 0.2, freq: 45, amp: 0.08 }],
-  ['water', { c: new THREE.Color(1.2, 2.2, 4), jolt: 0.2, freq: 35, amp: 0.04 }],
-  ['air', { c: new THREE.Color(2.6, 3, 3.2), jolt: 0.2, freq: 70, amp: 0.04 }],
+  ['fire', { c: new THREE.Color(2.6, 0.55, 0.05), jolt: 0.18, freq: 60, amp: 0.035 }],
+  ['lightning', { c: new THREE.Color(0.5, 1.2, 3.2), jolt: 0.45, freq: 140, amp: 0.05, strobe: true }],
+  ['frost', { c: new THREE.Color(0.55, 1.9, 2.6), jolt: 0.22, freq: 110, amp: 0.025 }],
+  ['kinetic', { c: new THREE.Color(2.6, 2.3, 2.0), jolt: 0.16, freq: 55, amp: 0.07 }],
+  ['gravity', { c: new THREE.Color(1.6, 0.25, 2.6), jolt: 0.25, freq: 30, amp: 0.05 }],
+  ['shadow', { c: new THREE.Color(0.55, 0.08, 1.2), jolt: 0.3, freq: 22, amp: 0.045 }],
+  ['earth', { c: new THREE.Color(2.0, 1.1, 0.35), jolt: 0.2, freq: 45, amp: 0.08 }],
+  ['water', { c: new THREE.Color(0.2, 0.9, 2.8), jolt: 0.2, freq: 35, amp: 0.04 }],
+  ['air', { c: new THREE.Color(1.3, 2.6, 2.2), jolt: 0.2, freq: 70, amp: 0.04 }],
 ]);
 const DEFAULT_STYLE: HitStyle = { c: HIT, jolt: 0.15, freq: 60, amp: 0.04 };
 export function hitStyle(element: string): HitStyle {
@@ -91,7 +92,8 @@ export function updateDummies(world: GameWorld, dt: number): void {
     const prop = world.prop.get(e);
     if (!b || !t || !prop) continue;
     d.stun = Math.max(0, d.stun - dt);
-    d.flash = Math.max(0, d.flash - dt * 4);
+    // Hold full brightness for the first ~2 frames, then fade over ~0.25 s.
+    d.flash = d.flash > 0.97 ? d.flash - dt * 0.9 : Math.max(0, d.flash - dt * 4);
     d.jolt = Math.max(0, d.jolt - dt);
     if (world.held === e) continue;
     _up.set(0, 1, 0).applyQuaternion(t.quat);
@@ -178,7 +180,10 @@ export function renderBodies(world: GameWorld, alpha: number, dt = 0, hitShake =
       _p.z += k2 * 0.6;
       _p.y += k * 0.3;
     }
-    _base.compose(_p, _q, _s);
+    // Hit pop: a quick squash-and-stretch so the impact also reads in a still frame.
+    const pop = dummy && dummy.flash > 0 ? dummy.flash * dummy.flash : 0;
+    if (pop > 0) _s2.set(1 - 0.06 * pop, 1 + 0.12 * pop, 1 - 0.06 * pop);
+    _base.compose(_p, _q, pop > 0 ? _s2 : _s);
     for (const part of v.parts) {
       _m.multiplyMatrices(_base, part.local);
       part.pool.set(part.slot, _m);

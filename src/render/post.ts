@@ -128,15 +128,18 @@ export class PostFX {
       const c0 = display.rgb.toVar();
       // Saturation +16% (AgX is deliberately muted), contrast around a slightly low pivot, warm highlights / cool shadows.
       const luma = dot(c0, vec3(0.2126, 0.7152, 0.0722));
-      const sat = mix(vec3(luma), c0, 1.16);
-      const contrast = sat.sub(0.42).mul(1.26).add(0.42);
-      const split = mix(vec3(0.975, 0.995, 1.04), vec3(1.035, 1.0, 0.955), smoothstep(0.2, 0.85, luma));
+      // Less saturated in the shadows, a touch richer in the light; cool shadows / warm
+      // highlights split tone so the golden key separates from the sky fill.
+      const sat = mix(vec3(luma), c0, mix(float(0.94), float(1.08), smoothstep(0.15, 0.7, luma)));
+      const contrast = sat.sub(0.45).mul(1.22).add(0.45);
+      const split = mix(vec3(0.94, 0.98, 1.07), vec3(1.04, 1.0, 0.95), smoothstep(0.2, 0.85, luma));
       const base = contrast.mul(split);
       // Ultimate grade: desaturate, then multiply toward the tint (keeps highlights, so emissive
       // powers still glow through the darkness).
       const bl = dot(base, vec3(0.2126, 0.7152, 0.0722));
       const gd = mix(base, vec3(bl), this.gradeDesat);
-      const toned = mix(base, gd.mul(this.gradeTint).mul(1.25), this.gradeMix);
+      // Ultimate grade capped at 80% so targets and debris keep some local colour.
+      const toned = mix(base, gd.mul(this.gradeTint).mul(1.1), this.gradeMix.mul(0.8));
       // Vignette: soft, only in the corners.
       const d = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
       const vig = mix(float(1), float(0.62), smoothstep(0.36, 0.95, d));

@@ -81,6 +81,8 @@ const _v = new THREE.Vector3();
 const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
 const _fbAt = new THREE.Vector3();
+/** Hit light colour per element: the category's primary colour. */
+const ELEMENT_LIGHT = new Map<string, string>([...CATEGORIES.values()].map((c) => [c.element, c.palette.primary]));
 const _trailN = new THREE.Vector3();
 const _tint = new THREE.Color();
 const _fbTo = new THREE.Vector3();
@@ -181,6 +183,8 @@ export class Game {
   blurAmount = 0;
   /** Active world grade (ultimates). */
   private csm: CSMShadowNode | null = null;
+  /** Sun in-scatter strength in the fog (dimmed by ultimate grades). */
+  private readonly fogGlow = uniform(1);
   /** Last hit-reaction time per entity (real seconds). */
   private readonly lastReact = new Map<number, number>();
   private readonly grade = { t: 0, dur: 0, fadeIn: 0.35, fadeOut: 1, dark: 0, desat: 0, tint: new THREE.Color(), active: false };
@@ -284,9 +288,8 @@ export class Game {
 
   private setupLights(): void {
     const s = TEST_BLOCK.sun;
-    this.hemi = new THREE.HemisphereLight('#cfe3ff', '#6b6256', 1.6);
+    this.hemi = new THREE.HemisphereLight('#cfe3ff', '#3d4350', 1.0);
     this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(s.color, s.intensity);
     const atm = TEST_BLOCK.atmosphere;
     const fogExp = new THREE.FogExp2(atm.fogColor, atm.fogDensity);
     this.scene.fog = fogExp;
@@ -295,7 +298,8 @@ export class Game {
     // (cheap in-scattering). scene.fog stays as the colour holder the grade code animates.
     const sunDir = new THREE.Vector3(...s.dir).normalize();
     const fogCol = uniform(fogExp.color);
-    const glow = vec3(...new THREE.Color(s.color).multiplyScalar(1.35).toArray());
+    // Scaled by the ultimate grade so the haze toward the sun darkens with everything else.
+    const glow = vec3(...new THREE.Color(s.color).multiplyScalar(1.35).toArray()).mul(this.fogGlow);
     const viewDir = positionWorld.sub(cameraPosition).normalize();
     const scatter = pow(max(dot(viewDir, vec3(sunDir.x, sunDir.y, sunDir.z)), 0), 5).mul(0.7);
     const dist = densityFogFactor(float(atm.fogDensity)) as unknown as THREE.Node<'float'>;
@@ -304,17 +308,49 @@ export class Game {
     this.scene.fogNode = fog(mix(fogCol, glow, scatter), f);
     this.renderer.toneMappingExposure = atm.exposure;
     _sunOffset.set(...s.dir).normalize().multiplyScalar(120);
-    this.sun.castShadow = true;
-    const sc = this.sun.shadow.camera;
-    sc.left = -45;
-    sc.right = 45;
-    sc.top = 45;
-    sc.bottom = -45;
+    this.makeSun(false);
+  }
+
+  /**
+   * (Re)creates the key light. CSM is wired into a light's shader once (three caches the
+   * light's shadow node and the lights cache key ignores it), so turning cascades on or off
+   * swaps in a fresh light: its new id rebuilds the lighting for every material.
+   */
+  private makeSun(csm: boolean): void {
+    const s = TEST_BLOCK.sun;
+    const old = this.sun as THREE.DirectionalLight | undefined;
+    const sun = new THREE.DirectionalLight(s.color, old ? old.intensity : s.intensity);
+    sun.castShadow = old ? old.castShadow : true;
+    const sc = sun.shadow.camera;
+    const ext = this.tierConfig?.shadowExtent ?? 45;
+    sc.left = -ext;
+    sc.right = ext;
+    sc.top = ext;
+    sc.bottom = -ext;
     sc.near = 1;
     sc.far = 320;
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.04;
-    this.scene.add(this.sun, this.sun.target);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.04;
+    if (this.tierConfig) {
+      sun.shadow.mapSize.set(this.tierConfig.shadowMapSize, this.tierConfig.shadowMapSize);
+      sun.shadow.radius = this.tierConfig.shadowRadius;
+    }
+    if (old) {
+      sun.position.copy(old.position);
+      sun.target.position.copy(old.target.position);
+      this.scene.remove(old, old.target);
+      old.shadow.map?.dispose();
+      old.dispose();
+    }
+    this.csm?.dispose();
+    this.csm = null;
+    if (csm) {
+      this.csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 260, mode: 'practical', lightMargin: 140 });
+      this.csm.fade = true;
+      sun.shadow.shadowNode = this.csm;
+    }
+    this.sun = sun;
+    this.scene.add(sun, sun.target);
   }
 
   private async loadCharacter(url: string): Promise<void> {
@@ -362,7 +398,8 @@ export class Game {
       // Keep a little cool sky fill on top of the IBL: shadowed sides pick up blue against
       // the warm golden-hour sun, the classic warm-key / cool-fill read.
       this.hemi.color.set('#9fc2ff');
-      this.hemi.intensity = 0.32;
+      this.hemi.groundColor.set('#3d4350');
+      this.hemi.intensity = 0.28;
       this.hdriLoaded = true;
     } catch (err) {
       console.warn('HDRI failed to load; keeping hemisphere light', err);
@@ -378,9 +415,14 @@ export class Game {
     this.events.on('damage', ({ entity, amount, element, at }) => {
       const now = this.clock.realTime;
       if (now - (this.lastReact.get(entity) ?? -1) < 0.12 && amount < 15) return;
+      if (this.lastReact.size > 256) this.lastReact.clear();
       this.lastReact.set(entity, now);
       _fbAt.set(at.x, at.y + 0.3, at.z);
-      this.vfx.hitReact(element, _fbAt, Math.min(1, amount / 30));
+      const k = Math.min(1, amount / 30);
+      this.vfx.hitReact(element, _fbAt, k);
+      // The ground and the target pick up the element colour for a beat.
+      const lc = ELEMENT_LIGHT.get(element);
+      if (lc && amount >= 6) this.vfx.light(_fbAt, lc, 8 + 18 * k, 4, 0.14);
     });
     const aim = { dir: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3() };
     this.grab = new GrabSystem(this.physics, this.world, this.player, aim, () => this.cam.aimEntity, () => this.loadout.passive, (a, at) => this.tearOut(a, at));
@@ -590,6 +632,7 @@ export class Game {
     const B = this.gradeBase;
     const k = 1 - G.dark * w;
     this.sun.intensity = B.sun * k;
+    this.fogGlow.value = k;
     this.scene.environmentIntensity = B.env * (1 - G.dark * 0.8 * w);
     this.scene.backgroundIntensity = B.sky * k;
     this.hemi.intensity = B.hemi * k;
@@ -688,20 +731,17 @@ export class Game {
     const c = (this.tierConfig = TIERS[tier]);
     this.sun.castShadow = c.shadows;
     this.renderer.shadowMap.enabled = c.shadows;
+    // Cascaded shadows (high/ultra): the whole visible block casts shadows, not just the
+    // follow frustum around the player. Cascades clone the light's shadow settings when
+    // built, so a new map size also needs a fresh light.
+    const wantCsm = c.csm && c.shadows;
+    if (wantCsm !== !!this.csm || (wantCsm && this.sun.shadow.mapSize.x !== c.shadowMapSize)) this.makeSun(wantCsm);
     if (this.sun.shadow.mapSize.x !== c.shadowMapSize) {
       this.sun.shadow.mapSize.set(c.shadowMapSize, c.shadowMapSize);
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
     }
     this.sun.shadow.radius = c.shadowRadius;
-    // Cascaded shadows (high/ultra): the whole visible block casts shadows, not just the
-    // follow frustum around the player. Attached once (shader rebuild); lower tiers that
-    // start without it keep the cheap follow shadow.
-    if (c.csm && c.shadows && !this.csm) {
-      this.csm = new CSMShadowNode(this.sun, { cascades: 3, maxFar: 260, mode: 'practical', lightMargin: 140 });
-      this.csm.fade = true;
-      this.sun.shadow.shadowNode = this.csm;
-    }
     this.vfx.setBudget(c.particlesGlow, c.particlesDust, c.vfxLights, c.vfxDensity);
     this.vfx.windStrength = c.windLines ? 1 : 0;
     this.materials.anisotropy = c.anisotropy;
@@ -933,6 +973,7 @@ export class Game {
   }
 
   resetLevel(quiet = false): void {
+    this.lastReact.clear();
     if (!quiet && this.arena.active) this.arena.stop();
     this.labTargets = [];
     this.grab.release();

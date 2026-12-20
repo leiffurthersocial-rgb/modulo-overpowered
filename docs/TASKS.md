@@ -172,3 +172,15 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] High-ROI feel pass (from docs/RESEARCH.md): hit-stop victim shake, apex hang + heavier fall, flight takeoff/landing fixes, Launch tears a slab out of the ground when nothing is in range, floating damage numbers
 - [ ] Review round 2 (visual + gameplay)
 - [ ] Next ROI: Blink-style aimed teleport (Lightning), telekinetic grapple, debris shield, corner correction, texture pass
+
+## Milestone 3b: identity, ultimates, world feel (owner feedback 2026-12-20)
+- [x] Distinct basic attacks per category (Cleave, Static Snap, Phantom Strikes, Blaze Fists, Ice Blade, Water Whips, Rock Gauntlets)
+- [x] Default slots 1–4 show each category's showcase powers; Spawn tab leads with the combo playground; pause tabs merged
+- [x] Ultimates: one per category (X / D-pad down / ULT button), charged by damage, with a world colour grade
+- [x] Cars → cargo blocks, trees → hedge planters (cheap greybox shapes)
+- [x] Per-element hit reactions: element flash colour + tremble style on dummies, element impact particles
+- [x] Destructible plaza furniture: benches, bins, bollards, jersey barriers, planters (breakable props, reset with the level)
+- [x] Lighting pass: TSL height fog + distance haze with sun in-scattering; 3-cascade CSM shadows on high/ultra
+- [x] Asset tools: materials can come from Poly Haven textures (`polyHavenId`) as well as ambientCG
+- [x] Review round (visual + code): lighting rebalanced (cool fog, stronger key, darker fill, calmer grade), saturated element flashes + hit pop + element light, rounded shrubs, CSM swaps the light on tier change, fixed props solid to static rays, tests added
+- [ ] Next: texture pass (facades `concrete_wall_008`/`brick_wall_006` style sets via `polyHavenId`, verify ids; paving rescale), re-capture lighting on high and run the visual reviewer again

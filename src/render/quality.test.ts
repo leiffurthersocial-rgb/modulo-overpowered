@@ -17,6 +17,12 @@ describe('quality tiers', () => {
     expect(adjustTierForBenchmark('low', 40)).toBe('low');
   });
 
+  it('cascaded shadows only on high and ultra, and only with shadows on', () => {
+    expect(TIERS.low.csm || TIERS.medium.csm).toBe(false);
+    expect(TIERS.high.csm && TIERS.ultra.csm).toBe(true);
+    for (const t of Object.values(TIERS)) if (t.csm) expect(t.shadows).toBe(true);
+  });
+
   it('tiers scale monotonically', () => {
     const order = ['low', 'medium', 'high', 'ultra'] as const;
     for (let i = 1; i < order.length; i++) {

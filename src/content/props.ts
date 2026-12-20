@@ -335,8 +335,8 @@ const RAW: unknown[] = [
     mass: 1,
     parts: [
       { geometry: 'box', size: [2.4, 0.7, 2.4], material: 'concreteDark', offset: [0, -0.35, 0] },
-      { geometry: 'box', size: [2.1, 0.7, 2.1], material: 'foliage', offset: [0, 0.3, 0] },
-      { geometry: 'box', size: [1.5, 0.35, 1.5], material: 'foliageDark', offset: [0, 0.8, 0] },
+      { geometry: 'ico', size: [1.08, 1, 0], material: 'foliage', offset: [0, 0.35, 0] },
+      { geometry: 'ico', size: [0.7, 1, 0], material: 'foliageDark', offset: [0.35, 0.85, -0.25] },
       { geometry: 'box', size: [0.16, 2.6, 0.16], material: 'decorMetal', offset: [0.95, 0.6, 0.95] },
       { geometry: 'box', size: [0.24, 0.1, 0.24], material: 'lampGlow', offset: [0.95, 1.95, 0.95] },
     ],

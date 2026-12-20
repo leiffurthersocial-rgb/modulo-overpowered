@@ -8,7 +8,9 @@ export type Resolution = '1K' | '2K';
 export interface MaterialSource {
   /** Key used by the game (src/content/materials.ts). */
   key: string;
-  ambientCgId: string;
+  /** Exactly one source: an ambientCG id or a Poly Haven texture id. */
+  ambientCgId?: string;
+  polyHavenId?: string;
   resolution: Resolution;
   /** World-space size (m) one texture tile covers. */
   tileSize: number;
@@ -32,6 +34,21 @@ export const MATERIALS: MaterialSource[] = [
 export const HDRIS: HdriSource[] = [
   { key: 'golden', polyHavenId: 'kloppenheim_06_puresky', resolution: '1k' },
 ];
+
+/** Poly Haven texture map types we download (API key → our map name). */
+export const POLYHAVEN_MAPS: Record<string, string> = {
+  Diffuse: 'color',
+  nor_gl: 'normal',
+  Rough: 'roughness',
+  AO: 'ao',
+};
+
+/** Where a material's raw maps live under /assets-src. */
+export function materialSrcDir(m: MaterialSource): string {
+  if (m.polyHavenId) return `polyhaven-tex/${m.polyHavenId}`;
+  if (m.ambientCgId) return `ambientcg/${m.ambientCgId}`;
+  throw new Error(`material ${m.key} has no source id`);
+}
 
 /** Texture maps we keep from an ambientCG archive (suffix → our map name). */
 export const AMBIENTCG_MAPS: Record<string, string> = {

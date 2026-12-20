@@ -24,8 +24,8 @@ const RAW: z.input<typeof DecorKindSchema>[] = [
     id: 'tree',
     parts: [
       { geometry: 'box', size: [1.7, 0.6, 1.7], material: 'concreteDark', offset: [0, 0.3, 0] },
-      { geometry: 'box', size: [1.42, 0.85, 1.42], material: 'foliage', offset: [0, 1.0, 0] },
-      { geometry: 'box', size: [1.1, 0.4, 1.1], material: 'foliageDark', offset: [0, 1.6, 0] },
+      { geometry: 'ico', size: [0.82, 1, 0], material: 'foliage', offset: [0, 1.05, 0] },
+      { geometry: 'ico', size: [0.55, 1, 0], material: 'foliageDark', offset: [0.25, 1.5, -0.2] },
     ],
     collider: { shape: 'box', size: [1.7, 1.4, 1.7], offset: [0, 0.7, 0] },
   },

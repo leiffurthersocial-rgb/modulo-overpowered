@@ -21,6 +21,9 @@ export function groups(membership: number, filter: number): number {
 
 export const GROUPS = {
   static: groups(Group.Static, 0xffff),
+  /** Fixed breakable props (planters, bollards, summoned walls): solid world for rays,
+   *  camera and wall-running, and still hit by power queries. */
+  fixedProp: groups(Group.Static | Group.Dynamic, Group.Static | Group.Dynamic | Group.Player | Group.Dummy | Group.Held),
   dynamic: groups(Group.Dynamic, Group.Static | Group.Dynamic | Group.Player | Group.Dummy | Group.Held),
   dummy: groups(Group.Dummy, Group.Static | Group.Dynamic | Group.Dummy | Group.Player | Group.Held),
   player: groups(Group.Player, Group.Static | Group.Dynamic | Group.Dummy),
@@ -122,9 +125,10 @@ export class Physics {
       .setMass(mass)
       .setFriction(opts.friction ?? 0.7)
       .setRestitution(opts.restitution ?? 0.1)
-      .setCollisionGroups(opts.dummy ? GROUPS.dummy : GROUPS.dynamic)
+      .setCollisionGroups(opts.dummy ? GROUPS.dummy : opts.fixed ? GROUPS.fixedProp : GROUPS.dynamic)
       .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS)
-      .setContactForceEventThreshold(mass * 60);
+      // Fixed bodies have a nominal mass: never let resting contacts count as impacts.
+      .setContactForceEventThreshold(opts.fixed ? 1e9 : mass * 60);
     const collider = this.world.createCollider(desc, body);
     this.colliderEntity.set(collider.handle, entity);
     return { body, collider };

@@ -10,7 +10,7 @@
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import { join, basename } from 'node:path';
 import { unzipSync } from 'fflate';
-import { MATERIALS, HDRIS, AMBIENTCG_MAPS } from './assets.manifest';
+import { MATERIALS, HDRIS, AMBIENTCG_MAPS, POLYHAVEN_MAPS, materialSrcDir } from './assets.manifest';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SRC = join(ROOT, 'assets-src');
@@ -42,8 +42,37 @@ async function download(url: string): Promise<Uint8Array> {
   throw new Error('unreachable');
 }
 
+/** Poly Haven texture set: one jpg per map from the files API (dl.polyhaven.org only). */
+async function fetchPolyHavenMaterial(m: (typeof MATERIALS)[number]): Promise<void> {
+  const id = m.polyHavenId!;
+  const dir = join(SRC, materialSrcDir(m));
+  if (!force && (await exists(join(dir, 'color.jpg')))) {
+    console.log(`= ${id} (cached)`);
+    return;
+  }
+  const info = (await (await fetch(`https://api.polyhaven.com/files/${encodeURIComponent(id)}`)).json()) as Record<
+    string,
+    Record<string, { jpg?: { url: string } }>
+  >;
+  await mkdir(dir, { recursive: true });
+  const res = m.resolution.toLowerCase();
+  for (const [kind, mapName] of Object.entries(POLYHAVEN_MAPS)) {
+    const entry = info[kind]?.[res]?.jpg;
+    if (!entry) {
+      console.warn(`  ${id}: no ${kind} ${res}`);
+      continue;
+    }
+    const url = new URL(entry.url);
+    if (url.hostname !== 'dl.polyhaven.org') throw new Error(`Unexpected host ${url.hostname}`);
+    console.log(`↓ Poly Haven ${id} ${kind} ${res}`);
+    await writeFile(join(dir, `${mapName}.jpg`), await download(entry.url));
+  }
+}
+
 async function fetchMaterial(m: (typeof MATERIALS)[number]): Promise<void> {
-  const dir = join(SRC, 'ambientcg', m.ambientCgId);
+  if (m.polyHavenId) return fetchPolyHavenMaterial(m);
+  if (!m.ambientCgId) throw new Error(`material ${m.key} has no source id`);
+  const dir = join(SRC, materialSrcDir(m));
   if (!force && (await exists(join(dir, 'color.jpg')))) {
     console.log(`= ${m.ambientCgId} (cached)`);
     return;
