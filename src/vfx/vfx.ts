@@ -11,6 +11,8 @@ const _p = new THREE.Vector3();
 const fractN = (x: number): number => x - Math.floor(x);
 const _s = new THREE.Vector3();
 const _c = new THREE.Color();
+const _tA = new THREE.Color();
+const _tB = new THREE.Color();
 const _dir = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -748,7 +750,7 @@ export class VfxSystem {
 
     const WIND = 48;
     this.windMat = new THREE.MeshBasicNodeMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.wind = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.018, 2.2), this.windMat, WIND);
+    this.wind = new THREE.InstancedMesh(new THREE.BoxGeometry(0.034, 0.034, 2.6), this.windMat, WIND);
     this.wind.frustumCulled = false;
     this.wind.visible = false;
     this.wind.name = 'vfx:wind';
@@ -1131,8 +1133,11 @@ export class VfxSystem {
           _p.set(at.x + Math.cos(th) * 1.5, at.y + 0.25, at.z + Math.sin(th) * 1.5);
           this.put(this.smoke, _p, Math.cos(th) * sp, rnd(0.5, 2), Math.sin(th) * sp, rnd(0.9, 1.4), 0.6, 2.2, 2.6, -0.3, SHAPE.soft, DUST_A, DUST_B, 0.6);
         }
-        this.debris.emit(at, 14, 10, 0.25, DEBRIS_COLORS.concrete, at.y);
-        this.put(this.glow, at, 0, 0.5, 0, 0.18, 3, 6, 0, 0, SHAPE.soft, FORCE_A, FORCE_B, 0.5);
+        this.debris.emit(at, 22, 11, 0.28, DEBRIS_COLORS.concrete, at.y);
+        // Ground-hugging flash instead of a 6 m dome: the slam reads as hitting the floor.
+        _p.set(at.x, at.y + 0.15, at.z);
+        this.put(this.glow, _p, 0, 0, 0, 0.14, 1.6, 3.2, 0, 0, SHAPE.soft, FORCE_A, FORCE_B, 0.4);
+        this.ring(at, s * 0.35, _c.copy(WHITE).multiplyScalar(3), 0.2);
         break;
       }
       case 'force_wave': {
@@ -1166,11 +1171,20 @@ export class VfxSystem {
         this.gravityCrush(at, s);
         break;
       case 'impact_ripple': {
-        this.ring(at, 3.5 * s, _c.copy(FORCE_A).multiplyScalar(1.3), 0.4);
+        // Tinted by the caster's element (kinetic violet, telekinesis pink); defaults to force.
+        if (colorHex) {
+          _tA.set(colorHex).multiplyScalar(1.6);
+          _tB.set(colorHex).multiplyScalar(0.7);
+        } else {
+          _tA.copy(FORCE_A);
+          _tB.copy(FORCE_B);
+        }
+        this.ring(at, 3.5 * s, _c.copy(_tA).multiplyScalar(1.3), 0.4);
         this.ring(at, 2 * s, _c.copy(WHITE).multiplyScalar(1.8), 0.25);
-        // Upright violet ripple along the hit direction (when known) + white shock disc.
-        if (dir) this.ring(at, 1.6 * s, _c.copy(FORCE_B).multiplyScalar(2.4), 0.3, dir);
-        this.put(this.glow, at, 0, 0, 0, 0.14, 0.8 * s, 2.4 * s, 0, 0, SHAPE.soft, FORCE_A, FORCE_B, 0.5);
+        // Upright ripple along the hit direction (when known) + a small hot core; no big sprite
+        // (a 2 m+ soft glow on the caster read as a bubble hiding the hero).
+        if (dir) this.ring(at, 1.6 * s, _c.copy(_tB).multiplyScalar(3.4), 0.3, dir);
+        this.put(this.glow, at, 0, 0, 0, 0.12, 0.5 * s, 1.1 * s, 0, 0, SHAPE.soft, _tA, _tB, 0.35);
         this.burst(this.smoke, at, 18 * s, 3.4, 0.9, 0.5, 2, 2.6, -0.3, SHAPE.soft, DUST_A, DUST_B, 0.6, 0.4);
         this.debris.emit(at, 8, 7, 0.2, DEBRIS_COLORS.concrete, this.groundAt(at.x, at.y + 1, at.z));
         break;
@@ -1709,7 +1723,7 @@ export class VfxSystem {
     // Wind lines stream past the camera opposite to travel direction (dashes).
     const speed = velocity.length();
     const target = Math.min(1, Math.max(0, (speed - 14) / 30)) * this.windStrength;
-    this.windMat.opacity += (target * 0.55 - this.windMat.opacity) * Math.min(1, 6 * realDt);
+    this.windMat.opacity += (target * 0.8 - this.windMat.opacity) * Math.min(1, 6 * realDt);
     this.wind.visible = this.windMat.opacity > 0.01;
     if (!this.wind.visible) return;
     _dir.copy(velocity).normalize();

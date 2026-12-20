@@ -110,6 +110,22 @@ export const InteractionRuleSchema = z.object({
         blocksVision: z.boolean().default(false),
       })
       .optional(),
+    /**
+     * Chain reaction: after `delay`, the payoff hits everything within `radius` of the target
+     * (a shatter cracks the frozen dummies next to it, which shatter in turn).
+     */
+    propagate: z
+      .object({
+        radius: z.number().positive(),
+        delay: z.number().nonnegative().default(0.1),
+        damage: z.number().nonnegative(),
+        element: z.string(),
+        kinetic: z.boolean().default(false),
+        force: z.number().nonnegative().default(0),
+        upward: z.number().default(0),
+        applies: StatusApplicationSchema.optional(),
+      })
+      .optional(),
     /** Delayed explosion (burning explosive props). */
     detonate: z
       .object({

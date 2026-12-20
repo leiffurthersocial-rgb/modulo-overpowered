@@ -543,7 +543,13 @@ export class Game {
       this.vfx.play(id, at, fb.vfx.color ?? inst.color, fb.vfx.scale * grow, dir);
     }
     if (fb.decal) this.vfx.decal(fb.decal.id, this.runtime.atFor(fb.decal.at, inst, _fbAt), fb.decal.radius * grow, fb.decal.life);
-    if (fb.light) this.vfx.light(this.runtime.atFor(fb.light.at, inst, _fbAt), inst.color, fb.light.intensity * grow, fb.light.radius * grow, fb.light.duration);
+    if (fb.light) {
+      this.runtime.atFor(fb.light.at, inst, _fbAt);
+      // Self-centred lights sit just above the feet: lighting the ground ring reads as the
+      // effect's glow, while a light inside the body blew the hero out to white.
+      if (fb.light.at === 'self') _fbAt.y = this.player.pos.y - PLAYER_HEIGHT / 2 + 0.25;
+      this.vfx.light(_fbAt, inst.color, fb.light.intensity * grow, fb.light.radius * grow, fb.light.duration);
+    }
     if (fb.flash) this.events.emit('flash', { strength: fb.flash * (0.4 + 0.6 * falloff), color: inst.color });
     if (fb.blur && this.settings.motionBlur) this.blurAmount = Math.max(this.blurAmount, fb.blur);
     if (fb.rumble) this.gamepad.rumble(fb.rumble.strong, fb.rumble.weak, fb.rumble.duration);
@@ -1101,6 +1107,15 @@ export class Game {
     this.rig.setReach(p.mode === 'flight' && !this.grab.holding && (p.boosting || Math.hypot(v.x, v.z) > 9) ? 1 : 0);
     const accent = this.loadout.primary.palette.primary;
     if (flySpeed > 8) this.vfx.trail(_renderPos, v, _tint.set(accent).multiplyScalar(1.6), 0.28 + Math.min(0.3, flySpeed * 0.008), 'force');
+    // Real speed reads: a light zoom blur past 25 m/s, and skimming low kicks up a dust wake.
+    if (flySpeed > 25 && this.settings.motionBlur) this.blurAmount = Math.max(this.blurAmount, Math.min(0.35, (flySpeed - 25) / 70));
+    if (flySpeed > 16 && Math.random() < dt * 20) {
+      const gy = this.vfx.groundAt(_renderPos.x, _renderPos.y, _renderPos.z);
+      if (_renderPos.y - gy < 5) {
+        _fbAt.set(_renderPos.x - v.x * 0.04, gy + 0.1, _renderPos.z - v.z * 0.04);
+        this.vfx.play('dust', _fbAt, '#d8cfc2', 0.5);
+      }
+    }
     const boosting = p.mode === 'flight' && p.boosting;
     if (boosting && !this.wasBoosting) {
       _trailN.copy(v);

@@ -267,6 +267,44 @@ const beam: Executor<'beam'> = (fx, inst, svc, rt) => {
   rt.trigger(inst, 'impact');
 };
 
+const teleport: Executor<'teleport'> = (fx, inst, svc, rt) => {
+  const p = svc.player;
+  resolveDirection(fx.direction, svc, _d);
+  if (fx.flatten) _d.y = 0;
+  if (_d.lengthSq() < 1e-4) _d.set(-Math.sin(p.viewYaw), 0, -Math.cos(p.viewYaw));
+  _d.normalize();
+  _o.copy(p.pos);
+  // Stop short of walls (and of the floor, when blinking downward).
+  let dist = fx.distance;
+  if (svc.physics.raycast(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, fx.distance + 0.6, GROUPS.queryStatic, _ray, p.body)) dist = Math.max(0, _ray.distance - 0.6);
+  _p.copy(_o).addScaledVector(_d, dist);
+  // Everything along the path gets struck once.
+  const struck = inst.chainHits;
+  struck.length = 0;
+  const steps = Math.max(1, Math.ceil(dist / 1.2));
+  for (let s = 0; s <= steps && fx.pathRadius > 0; s++) {
+    _v.copy(_o).lerp(_p, s / steps);
+    const n = svc.physics.overlapSphere(_v.x, _v.y, _v.z, fx.pathRadius, GROUPS.queryBodies, _hits);
+    for (let i = 0; i < n; i++) {
+      const e = _hits[i]!;
+      if (struck.includes(e) || e === svc.world.held || !svc.world.status.has(e)) continue;
+      struck.push(e);
+      svc.combat.hit(e, hitSpec(fx, inst, 1));
+      // Shove away from the line, not along it: the path clears like a parting crowd.
+      svc.combat.push(e, _v, fx.force, fx.upward, 1, 5);
+      inst.contactPoint.copy(_v);
+    }
+  }
+  svc.beam(_o, _p, fx.style, inst.color, fx.width);
+  _p.y = Math.max(_p.y, _o.y - 0.01);
+  p.teleport(_p, p.yaw);
+  p.velocity.copy(_d).multiplyScalar(fx.exitSpeed);
+  p.grounded = false;
+  inst.impactPoint.copy(_p).setY(_p.y - 0.8);
+  if (struck.length > 0) rt.trigger(inst, 'hit');
+  rt.trigger(inst, 'impact');
+};
+
 const chain: Executor<'chain'> = (fx, inst, svc) => {
   const visited = inst.chainHits;
   visited.length = 0;
@@ -353,6 +391,7 @@ const EXECUTORS: { [T in EffectType]: Executor<T> } = {
   area_effect: areaEffect,
   beam,
   chain,
+  teleport,
   zone,
   summon_prop: summonProp,
   movement_mode: movementMode,

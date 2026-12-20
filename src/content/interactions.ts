@@ -33,7 +33,15 @@ const RAW = [
     description: 'A physical hit on a frozen target shatters the ice for double damage.',
     when: { kinetic: true },
     target: ['frozen'],
-    effects: { removeStatus: ['frozen', 'chilled'], damageMul: 2, bonusDamage: 20, impact: 0.8, vfx: { id: 'shatter', radius: 2, duration: 0.6 } },
+    effects: {
+      removeStatus: ['frozen', 'chilled'],
+      damageMul: 2,
+      bonusDamage: 20,
+      impact: 0.9,
+      vfx: { id: 'shatter', radius: 2, duration: 0.6 },
+      // Ice shrapnel: neighbours take a kinetic hit, so a frozen crowd shatters in a chain.
+      propagate: { radius: 4, delay: 0.12, damage: 12, element: 'kinetic', kinetic: true, force: 9, upward: 3, applies: { status: 'chilled', magnitude: 0.6, duration: 3 } },
+    },
   },
   {
     id: 'freefall',
@@ -73,7 +81,14 @@ const RAW = [
     description: 'A physical hit on a shocked target discharges the stored charge in a burst.',
     when: { kinetic: true },
     target: ['shocked'],
-    effects: { removeStatus: ['shocked'], bonusDamage: 18, impact: 0.6, vfx: { id: 'spark_burst', radius: 3, duration: 0.5 } },
+    effects: {
+      removeStatus: ['shocked'],
+      bonusDamage: 18,
+      impact: 0.6,
+      vfx: { id: 'spark_burst', radius: 3, duration: 0.5 },
+      // The discharge arcs out and shocks everything nearby (set up the next Overload).
+      propagate: { radius: 5, delay: 0.08, damage: 8, element: 'lightning', applies: { status: 'shocked', magnitude: 1, duration: 2 } },
+    },
   },
   {
     id: 'mindquake',

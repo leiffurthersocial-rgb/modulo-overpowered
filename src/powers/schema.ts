@@ -147,6 +147,27 @@ export const BeamSchema = z.object({
   ...hitFields,
 });
 
+export const TeleportSchema = z.object({
+  type: z.literal('teleport'),
+  /**
+   * Blink: you vanish and reappear up to `distance` m away (stopped short of walls). Everything
+   * within `pathRadius` of the path is hit and shoved sideways; the path is drawn as a beam.
+   * Fires 'hit' if anything was struck and 'impact' at the arrival point.
+   */
+  direction: DirectionSchema.default('aim'),
+  distance: z.number().positive(),
+  /** Ignore the aim's pitch (stay at the same height). */
+  flatten: z.boolean().default(true),
+  pathRadius: z.number().nonnegative().default(1.6),
+  /** Speed you come out of the blink with, along the path (m/s). */
+  exitSpeed: z.number().nonnegative().default(10),
+  force: z.number().nonnegative().default(8),
+  upward: z.number().default(3),
+  style: z.enum(BEAM_STYLES).default('lightning'),
+  width: z.number().positive().default(0.3),
+  ...hitFields,
+});
+
 export const ChainSchema = z.object({
   type: z.literal('chain'),
   /** Jumps from the impacted target to up to `jumps` more nearby targets. */
@@ -245,6 +266,7 @@ export const EffectSchema = z.discriminatedUnion('type', [
   AreaEffectSchema,
   BeamSchema,
   ChainSchema,
+  TeleportSchema,
   ZoneSchema,
   SummonPropSchema,
   MovementModeSchema,

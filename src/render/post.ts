@@ -41,7 +41,7 @@ export class PostFX {
   pipeline: THREE.RenderPipeline | null = null;
   /** 0..1, decays in Game; drives the radial blur. */
   readonly blur = uniform(0);
-  readonly bloomStrength = uniform(0.4);
+  readonly bloomStrength = uniform(0.75);
   readonly aoStrength = uniform(0.85);
   private key = '';
 
@@ -96,7 +96,7 @@ export class PostFX {
 
     if (c.bloom) {
       // Threshold above the lit scene so concrete in the sun doesn't glow; emissive VFX are > 1.5.
-      const b = bloom(col, 1, 0.35, 1.8);
+      const b = bloom(col, 1, 0.3, 1.5);
       b.strength = this.bloomStrength as unknown as typeof b.strength;
       col = col.add(b) as unknown as THREE.Node<'vec4'>;
     }
@@ -109,11 +109,11 @@ export class PostFX {
       const luma = dot(c0, vec3(0.2126, 0.7152, 0.0722));
       const sat = mix(vec3(luma), c0, 1.16);
       const contrast = sat.sub(0.45).mul(1.18).add(0.45);
-      const split = mix(vec3(0.985, 0.995, 1.03), vec3(1.03, 1.0, 0.96), smoothstep(0.25, 0.85, luma));
+      const split = mix(vec3(0.96, 0.99, 1.06), vec3(1.05, 1.0, 0.93), smoothstep(0.2, 0.85, luma));
       const toned = contrast.mul(split);
       // Vignette: soft, only in the corners.
       const d = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
-      const vig = mix(float(1), float(0.78), smoothstep(0.45, 0.95, d));
+      const vig = mix(float(1), float(0.68), smoothstep(0.38, 0.95, d));
       return vec4(toned.mul(vig).clamp(0, 1), display.a);
     })();
 

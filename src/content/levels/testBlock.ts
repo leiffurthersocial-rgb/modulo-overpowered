@@ -75,8 +75,8 @@ const raw = {
   // The HDRI is rotated so its sun glow sits behind the key light.
   hdri: 'golden',
   hdriRotation: -30,
-  sun: { dir: [0.84, 0.52, 0.16], intensity: 4.8, color: '#ffcf9e' },
-  atmosphere: { fogColor: '#d4b598', fogDensity: 0.0011, exposure: 1, envIntensity: 0.45, skyIntensity: 1, skyClamp: 6 },
+  sun: { dir: [0.86, 0.4, 0.18], intensity: 5.4, color: '#ffc28a' },
+  atmosphere: { fogColor: '#dcb894', fogDensity: 0.0024, exposure: 1, envIntensity: 0.45, skyIntensity: 1, skyClamp: 6 },
   blocks: [
     // Ground + perimeter
     { pos: [0, -0.5, 0], size: [300, 1, 300], material: 'ground', tag: 'ground' },

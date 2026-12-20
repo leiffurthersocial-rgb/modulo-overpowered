@@ -13,6 +13,15 @@ import { damageDummy } from '../systems/bodies';
 
 type PassiveModifiers = z.infer<typeof PassiveSchema>['modifiers'];
 type Detonation = NonNullable<InteractionRule['effects']['detonate']>;
+type Propagation = NonNullable<InteractionRule['effects']['propagate']>;
+interface PendingWave {
+  active: boolean;
+  timer: number;
+  at: THREE.Vector3;
+  source: Entity;
+  p: Propagation | null;
+}
+const MAX_WAVES = 32;
 
 /** Everything a hit carries. */
 export interface HitSpec {
@@ -43,6 +52,7 @@ const _arc: Entity[] = [];
 const _v = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
+const _c = new THREE.Vector3();
 const _events: StatusEvent[] = [];
 const _tickEvents: StatusEvent[] = [];
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -67,6 +77,8 @@ export class CombatSystem {
   private readonly outcomes: InteractionOutcome[] = [emptyOutcome(), emptyOutcome(), emptyOutcome(), emptyOutcome()];
   private depth = 0;
   private readonly view = new EntityView();
+  /** Queued chain-reaction waves (pool; no allocation per combo). */
+  private readonly waves: PendingWave[] = Array.from({ length: MAX_WAVES }, () => ({ active: false, timer: 0, at: new THREE.Vector3(), source: -1, p: null }));
   rng: () => number = Math.random;
 
   constructor(
@@ -162,7 +174,41 @@ export class CombatSystem {
       sc.detonateIn = o.detonate.delay;
     }
     this.posOf(e, _a);
-    for (const rule of o.fired) this.events.onInteraction(rule, e, _a);
+    for (const rule of o.fired) {
+      this.events.onInteraction(rule, e, _a);
+      const p = rule.effects.propagate;
+      if (p) this.queueWave(e, _a, p);
+    }
+  }
+
+  private queueWave(source: Entity, at: THREE.Vector3, p: Propagation): void {
+    const w = this.waves.find((x) => !x.active);
+    if (!w) return;
+    w.active = true;
+    w.timer = p.delay;
+    w.at.copy(at);
+    w.source = source;
+    w.p = p;
+  }
+
+  private runWaves(dt: number): void {
+    for (const w of this.waves) {
+      if (!w.active) continue;
+      w.timer -= dt;
+      if (w.timer > 0) continue;
+      w.active = false;
+      const p = w.p!;
+      const n = this.physics.overlapSphere(w.at.x, w.at.y, w.at.z, p.radius, GROUPS.queryBodies, _hits);
+      // Copy: each hit can fire rules that queue (but never run) more waves.
+      const targets = _hits.slice(0, n);
+      _c.copy(w.at);
+      for (const e of targets) {
+        if (e === w.source) continue;
+        const fall = Math.max(0.35, 1 - this.posOf(e, _a).distanceTo(_c) / p.radius);
+        this.hit(e, { damage: p.damage * fall, stun: 0.4, applies: p.applies, element: p.element, kinetic: p.kinetic, inst: null });
+        if (p.force > 0) this.push(e, _c, p.force, p.upward, fall, 6);
+      }
+    }
   }
 
   private rawApply(e: Entity, sc: StatusComp, id: string, magnitude: number, duration: number): void {
@@ -327,6 +373,7 @@ export class CombatSystem {
    * physics locks, stun, shatter-on-impact and detonation fuses.
    */
   fixedUpdate(dt: number): void {
+    this.runWaves(dt);
     const ss = this.world.status;
     for (let i = 0; i < ss.size; i++) {
       const e = ss.entities[i]!;
