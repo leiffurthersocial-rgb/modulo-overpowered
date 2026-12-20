@@ -206,7 +206,14 @@ interface Beam {
 }
 
 const BEAM_SEGMENTS = 14;
-const MAX_BEAMS = 40;
+const MAX_BEAMS = 72;
+/** Scratch for wind slashes (never aliased with the preset's own scratch). */
+const _sc = new THREE.Vector3();
+const _sh = new THREE.Vector3();
+const _sl = new THREE.Vector3();
+const _s0 = new THREE.Vector3();
+const _s1 = new THREE.Vector3();
+const _UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Camera-facing ribbons for beams, chains and lightning bolts. Lightning is
@@ -1202,6 +1209,56 @@ export class VfxSystem {
         }
         this.burst(this.smoke, at, Math.round(8 + 6 * s), 2.5 * Math.sqrt(s), 1.2, 0.4 * Math.sqrt(s), 1.8 * Math.sqrt(s), 2, 0.3, SHAPE.soft, FOAM_A, FOAM_B, 0.5, 0.3);
         this.ring(at, Math.max(1, s), _c.copy(WATER_A).multiplyScalar(0.7), 0.5);
+        break;
+      }
+      case 'wind_slash':
+      case 'wind_dismantle': {
+        // Cleave: a razor-thin crescent of air cuts across the space in front of you at a
+        // random diagonal. Dismantle: a cage of crossing cuts. No colour, only shape: bright
+        // hairlines with a faint wider afterglow, plus fine streaks thrown along the cut.
+        const fwd = _sh.copy(dir ?? _UP).setY(0);
+        if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1);
+        fwd.normalize();
+        const n = id === 'wind_dismantle' ? 5 : 1;
+        for (let k = 0; k < n; k++) {
+          _sc.copy(at).addScaledVector(fwd, (id === 'wind_dismantle' ? 5.5 : 5) * Math.max(0.6, s)).setY(at.y + 0.9 + (n > 1 ? rnd(-0.6, 0.8) : 0));
+          if (n > 1) _sc.addScaledVector(_s0.set(-fwd.z, 0, fwd.x), rnd(-1.4, 1.4));
+          const tilt = (n > 1 ? (k / n) * Math.PI + rnd(-0.2, 0.2) : (Math.random() < 0.5 ? -1 : 1) * rnd(0.35, 0.9));
+          // Line axis: horizontal side vector rotated `tilt` toward up.
+          _sl.set(-fwd.z * Math.cos(tilt), Math.sin(tilt), fwd.x * Math.cos(tilt));
+          const half = (n > 1 ? 2.2 : 3.4) * Math.max(0.6, s);
+          const SEG = 5;
+          for (let i = 0; i < SEG; i++) {
+            const t0 = (i / SEG) * 2 - 1;
+            const t1 = ((i + 1) / SEG) * 2 - 1;
+            _s0.copy(_sc).addScaledVector(_sl, t0 * half).addScaledVector(fwd, (1 - t0 * t0) * 0.9);
+            _s1.copy(_sc).addScaledVector(_sl, t1 * half).addScaledVector(fwd, (1 - t1 * t1) * 0.9);
+            const mid = 1 - Math.abs((t0 + t1) / 2);
+            this.beams.add(_s0, _s1, 'force', _c.copy(AIR_A).multiplyScalar(2.2), 0.03 + 0.07 * mid, 0.2);
+            this.beams.add(_s0, _s1, 'force', _c.copy(AIR_B).multiplyScalar(0.9), 0.12 + 0.3 * mid, 0.12);
+          }
+          for (let i = 0; i < 10; i++) {
+            const t = rnd(-1, 1);
+            _s0.copy(_sc).addScaledVector(_sl, t * half);
+            const sp = rnd(10, 22);
+            this.put(this.glow, _s0, fwd.x * sp, rnd(-1, 1), fwd.z * sp, rnd(0.12, 0.22), 0.04, 0.015, 0, 0, SHAPE.streak, AIR_A, AIR_B, 0.8);
+          }
+        }
+        break;
+      }
+      case 'wind_cut': {
+        // A cut appears on the target itself: one or two hairline slashes across it.
+        for (let k = 0; k < (s > 0.6 ? 2 : 1); k++) {
+          const tilt = rnd(0, Math.PI);
+          const yaw = rnd(0, Math.PI * 2);
+          _sl.set(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt));
+          const half = 0.9 + 0.6 * s;
+          _s0.copy(at).addScaledVector(_sl, -half);
+          _s1.copy(at).addScaledVector(_sl, half);
+          this.beams.add(_s0, _s1, 'force', _c.copy(WHITE).multiplyScalar(2.5), 0.05, 0.16);
+          this.beams.add(_s0, _s1, 'force', _c.copy(AIR_B), 0.25, 0.1);
+        }
+        this.burst(this.glow, at, 10, 9, 0.18, 0.06, 0.02, 2, 0, SHAPE.streak, AIR_A, AIR_B, 0.8, 0);
         break;
       }
       case 'wind_gust': {

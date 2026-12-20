@@ -40,6 +40,9 @@ export const VFX_IDS = [
   'earth_burst',
   'water_splash',
   'wind_gust',
+  'wind_slash',
+  'wind_dismantle',
+  'wind_cut',
   'implosion',
   'gravity_crush',
 ] as const;

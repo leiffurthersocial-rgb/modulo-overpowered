@@ -35,6 +35,7 @@ const ICONS: Record<string, SVGTemplateResult> = {
   updraft: svg`<path d="M4 29 H28"/><path d="M10 25 c-3-5 3-7 0-12 s3-7 0-10 M22 25 c3-5-3-7 0-12 s-3-7 0-10"/><path d="M13 8 L16 4 L19 8 M16 4 V22"/>`,
   pressure_drop: svg`<circle cx="16" cy="16" r="3"/><path d="M16 4 V9 M16 23 V28 M4 16 H9 M23 16 H28"/><path d="M13 7 L16 10 L19 7 M13 25 L16 22 L19 25 M7 13 L10 16 L7 19 M25 13 L22 16 L25 19"/>`,
   night_snare: svg`<ellipse cx="16" cy="25" rx="12" ry="4"/><path d="M9 24 c-1-5 1-9 3-12 M16 23 V8 M23 24 c1-5-1-9-3-12"/><path d="M10 12 l2 0 l0 -2 M14 8 l2 -2 l2 2 M22 12 l-2 0 l0 -2"/>`,
+  cleave: svg`<path d="M5 27 L27 5"/><path d="M4 18 L14 28" opacity="0.7"/><path d="M18 4 L28 14" opacity="0.7"/><path d="M9 9 c2-1 4-1 5 0"/>`,
   overdrive: svg`<circle cx="16" cy="16" r="11"/><path d="M17 7 L11 17 H16 L14 25 L21 14 H16 Z"/>`,
   // ---- gravity powers
   singularity: svg`<circle cx="16" cy="16" r="3.5"/><path d="M16 4 C24 4 28 10 26 16 M28 16 C28 24 22 28 16 26 M16 28 C8 28 4 22 6 16 M4 16 C4 8 10 4 16 6"/>`,
