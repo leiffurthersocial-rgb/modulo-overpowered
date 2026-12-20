@@ -45,8 +45,8 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
   },
   {
     id: 'car_park',
-    name: 'Car park',
-    hint: 'Telekinesis: Launch a car into the dummies. Kinetic: Grab one and throw it.',
+    name: 'Cargo yard',
+    hint: 'Telekinesis: Launch a cargo block into the dummies. Kinetic: Grab one and throw it.',
     items: [
       { prop: 'car', at: [-7, 0, 9], yaw: 90 },
       { prop: 'car_yellow', at: [-2.4, 0, 9], yaw: 90 },
@@ -91,7 +91,7 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
   {
     id: 'heavyweight',
     name: 'Heavyweight',
-    hint: 'Two 420 kg heavies: too big to grab. Stagger them, then Launch a car or Slam them.',
+    hint: 'Two 420 kg heavies: too big to grab. Stagger them, then Launch a cargo block or Slam them.',
     items: [
       { prop: 'enemy_heavy', at: [-2.5, 0, 12] },
       { prop: 'enemy_heavy', at: [2.5, 0, 12] },

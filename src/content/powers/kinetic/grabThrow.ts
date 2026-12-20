@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'grab_throw',
   name: 'Grab & Throw',
-  description: 'Lift props, cars and dummies overhead. Tap again to hurl them where you aim.',
+  description: 'Lift props, cargo blocks and dummies overhead. Tap again to hurl them where you aim.',
   category: 'kinetic',
   order: 1,
   input: 'tap',

@@ -48,6 +48,16 @@ the checklist; this file holds the "why" and the ideas.
 - **Wall-runs and double jumps** (done). Overdrive doubles wall-run speed.
 - No onboarding. The debug overlay lives only in Settings → Debug.
 
+- **Trees and cars looked cheap.** They are now clean greybox shapes: steel cargo blocks
+  (4 parts instead of 6, so fewer draw calls) and concrete planters with clipped box hedges.
+  Real models are deferred, and performance comes first. If we add them later, the plan is a
+  Poly Haven pipeline:
+  - `covered_car`, `planter_box_0x`, `street_lamp_01`, `metal_trash_can`, `utility_box_02`.
+  - gltf-transform simplify plus 512 px WebP textures, rendered through `InstancePool`.
+  - Avoid Poly Haven trees: 2–17 M triangles each.
+- **Ultimates** (done): one per category on a damage-filled meter, with a world colour grade.
+  - Ideas to push further: a camera cut / orbit during the cast, a unique sound sting per element, and a "domain" sky dome swap.
+
 ## Design ideas backlog
 
 - Decoy power for Shadow ("Umbral Clone"): leave a shade, re-tap to swap places. Needs a `decoy` primitive plus a re-cast trigger.

@@ -190,12 +190,12 @@ const raw = {
       [-32, -27, -22].map((z) => ({ archetype: 'dummy', pos: [x, 0.16 + 0.95, z] as [number, number, number], yaw: 0 })),
     ),
     // Parked cars along the ring road
-    { archetype: 'car', pos: [-52, 0.75, -20], yaw: 0 },
-    { archetype: 'car_yellow', pos: [-52, 0.75, 10], yaw: 0 },
-    { archetype: 'car', pos: [52, 0.75, -6], yaw: 180 },
-    { archetype: 'car_yellow', pos: [-10, 0.75, -54], yaw: 90 },
-    { archetype: 'car', pos: [18, 0.75, 54], yaw: 90 },
-    { archetype: 'car_yellow', pos: [60, 0.75, 30], yaw: 180 },
+    { archetype: 'car', pos: [-52, 1.05, -20], yaw: 0 },
+    { archetype: 'car_yellow', pos: [-52, 1.05, 10], yaw: 0 },
+    { archetype: 'car', pos: [52, 1.05, -6], yaw: 180 },
+    { archetype: 'car_yellow', pos: [-10, 1.05, -54], yaw: 90 },
+    { archetype: 'car', pos: [18, 1.05, 54], yaw: 90 },
+    { archetype: 'car_yellow', pos: [60, 1.05, 30], yaw: 180 },
     // Barrels
     { archetype: 'barrel', pos: [14, 0.76, 12], yaw: 0 },
     { archetype: 'barrel', pos: [15, 0.76, 13], yaw: 0 },

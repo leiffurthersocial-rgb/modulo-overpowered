@@ -1,14 +1,14 @@
 import type { PowerInput } from '../../../powers/schema';
 
 /**
- * Ultimate: aim at a spot and tear a hole in gravity. For 3 s everything within 16 m, cars
+ * Ultimate: aim at a spot and tear a hole in gravity. For 3 s everything within 16 m, cargo blocks
  * included, is dragged into a grinding ball above it; then the hole collapses and blasts the
  * whole ball outward.
  */
 export default {
   id: 'gravity_collapse',
   name: 'Gravity Collapse',
-  description: 'Tear a hole in gravity: for 3 s everything within 16 m, cars included, is crushed into a ball above it, then it collapses and blasts outward.',
+  description: 'Tear a hole in gravity: for 3 s everything within 16 m, cargo blocks included, is crushed into a ball above it, then it collapses and blasts outward.',
   category: 'telekinesis',
   role: 'ultimate',
   order: 1,

@@ -118,8 +118,8 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   // Barrels: flat enamel + the scan's normal micro detail (its colour blotches read as huge stains at barrel scale).
   { key: 'barrelRed', color: '#b93a28', roughness: 0.42, metalness: 0.35, textureSet: 'paintedMetal', detailOnly: true },
   { key: 'wood', color: '#ffffff', roughness: 0.8, metalness: 0, textureSet: 'wood' },
-  { key: 'carPaintBlue', color: '#2667ff', roughness: 0.35, metalness: 0.4 },
-  { key: 'carPaintYellow', color: '#ffc21a', roughness: 0.35, metalness: 0.4 },
+  { key: 'carPaintBlue', color: '#3b6f9e', roughness: 0.48, metalness: 0.55 },
+  { key: 'carPaintYellow', color: '#e3a823', roughness: 0.5, metalness: 0.5 },
   { key: 'glass', color: '#1a2633', roughness: 0.1, metalness: 0.2 },
   { key: 'rubber', color: '#1b1b1d', roughness: 0.9, metalness: 0 },
   // Training dummies are cool grey so the yellow hero always reads as "the player".

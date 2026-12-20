@@ -38,25 +38,26 @@ const RAW: z.input<typeof DecorKindSchema>[] = [
     collider: { shape: 'cylinder', size: [0.12, 0.85, 0], offset: [0, 0.425, 0] },
   },
   {
+    // Street planter: a concrete box with a clipped box hedge (reads as designed, not as a cheap tree).
     id: 'tree',
     parts: [
-      { geometry: 'cone', size: [0.2, 3.2, 0.13], material: 'trunk', offset: [0, 1.6, 0] },
-      { geometry: 'ico', size: [1.9, 1, 0], material: 'foliage', offset: [0, 4.4, 0] },
-      { geometry: 'ico', size: [1.3, 1, 0], material: 'foliageDark', offset: [0.7, 3.7, 0.4] },
-      { geometry: 'ico', size: [1.2, 1, 0], material: 'foliage', offset: [-0.6, 5.2, -0.3] },
+      { geometry: 'box', size: [1.7, 0.6, 1.7], material: 'concreteDark', offset: [0, 0.3, 0] },
+      { geometry: 'box', size: [1.42, 0.85, 1.42], material: 'foliage', offset: [0, 1.0, 0] },
+      { geometry: 'box', size: [1.1, 0.4, 1.1], material: 'foliageDark', offset: [0, 1.6, 0] },
     ],
-    collider: { shape: 'cylinder', size: [0.22, 3.2, 0], offset: [0, 1.6, 0] },
+    collider: { shape: 'box', size: [1.7, 1.4, 1.7], offset: [0, 0.7, 0] },
   },
   {
+    // Plaza planter: low wide concrete bed with a hedge and a slim light column.
     id: 'planter_tree',
     parts: [
       { geometry: 'box', size: [2.4, 0.7, 2.4], material: 'concreteDark', offset: [0, 0.35, 0] },
-      { geometry: 'box', size: [2.1, 0.05, 2.1], material: 'trunk', offset: [0, 0.68, 0] },
-      { geometry: 'cone', size: [0.18, 3, 0.12], material: 'trunk', offset: [0, 2.2, 0] },
-      { geometry: 'ico', size: [1.7, 1, 0], material: 'foliage', offset: [0, 4.4, 0] },
-      { geometry: 'ico', size: [1.1, 1, 0], material: 'foliageDark', offset: [0.6, 3.8, -0.4] },
+      { geometry: 'box', size: [2.1, 0.7, 2.1], material: 'foliage', offset: [0, 1.0, 0] },
+      { geometry: 'box', size: [1.5, 0.35, 1.5], material: 'foliageDark', offset: [0, 1.5, 0] },
+      { geometry: 'box', size: [0.16, 2.6, 0.16], material: 'decorMetal', offset: [0.95, 1.3, 0.95] },
+      { geometry: 'box', size: [0.24, 0.1, 0.24], material: 'lampGlow', offset: [0.95, 2.65, 0.95] },
     ],
-    collider: { shape: 'box', size: [2.4, 0.7, 2.4], offset: [0, 0.35, 0] },
+    collider: { shape: 'box', size: [2.4, 1.4, 2.4], offset: [0, 0.7, 0] },
   },
   {
     id: 'barrier',
