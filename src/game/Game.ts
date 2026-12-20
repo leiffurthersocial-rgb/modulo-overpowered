@@ -541,7 +541,7 @@ export class Game {
       const id = fb.vfx.id;
       let dir: THREE.Vector3 | undefined;
       if (id === 'dash_burst' || id === 'static_trail') dir = _v.copy(this.player.override.vel).normalize();
-      else if (id === 'flame_cone' || id === 'force_wave' || id === 'fire_muzzle' || id === 'ice_muzzle' || id === 'muzzle') dir = _v.copy(this.aimRef.dir);
+      else if (id === 'flame_cone' || id === 'wind_gust' || id === 'force_wave' || id === 'fire_muzzle' || id === 'ice_muzzle' || id === 'muzzle') dir = _v.copy(this.aimRef.dir);
       this.vfx.play(id, at, fb.vfx.color ?? inst.color, fb.vfx.scale * grow, dir);
     }
     if (fb.decal) this.vfx.decal(fb.decal.id, this.runtime.atFor(fb.decal.at, inst, _fbAt), fb.decal.radius * grow, fb.decal.life);

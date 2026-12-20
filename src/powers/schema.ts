@@ -444,7 +444,7 @@ export const CategoryDefSchema = z.object({
   icon: z.string(),
   /** SFX id prefix (src/audio/sfx.ts), e.g. 'fire' → fire_cast, fire_impact. */
   sfxBank: z.string(),
-  vfxTheme: z.enum(['fire', 'lightning', 'frost', 'kinetic', 'gravity', 'shadow']),
+  vfxTheme: z.enum(['fire', 'lightning', 'frost', 'kinetic', 'gravity', 'shadow', 'earth', 'water', 'air']),
   passive: PassiveSchema,
   /** Order of the category in menus, the wheel and quick-swap. */
   order: z.number().int().nonnegative(),

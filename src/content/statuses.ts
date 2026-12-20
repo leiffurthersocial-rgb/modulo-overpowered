@@ -82,6 +82,17 @@ const RAW = [
     knockbackTaken: 1.4,
   },
   {
+    id: 'rooted',
+    tint: '#d2b48c',
+    name: 'Rooted',
+    description: 'Feet locked in stone: can’t move and shrugs off knockback until it breaks free.',
+    element: 'earth',
+    icon: 'rooted',
+    color: '#c08a4a',
+    immobilize: true,
+    knockbackTaken: 0.4,
+  },
+  {
     id: 'dread',
     tint: '#c9a6ff',
     name: 'Dread',

@@ -5,8 +5,8 @@ import { PROP_ARCHETYPES } from '../content/props';
 import { HERO } from '../content/characters';
 
 describe('power library', () => {
-  it('loads 6 categories, each with 4+ slottable powers, a movement power, a dash and a basic attack', () => {
-    expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['fire', 'frost', 'kinetic', 'lightning', 'shadow', 'telekinesis']);
+  it('loads 9 categories, each with 4+ slottable powers, a movement power, a dash and a basic attack', () => {
+    expect(CATEGORY_LIST.map((c) => c.id).sort()).toEqual(['air', 'earth', 'fire', 'frost', 'kinetic', 'lightning', 'shadow', 'telekinesis', 'water']);
     for (const c of CATEGORY_LIST) {
       const ps = powersOf(c.id);
       expect(ps.filter((p) => p.role === 'active').length, c.id).toBeGreaterThanOrEqual(4);

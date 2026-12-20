@@ -55,6 +55,19 @@ const SHADOW_A = new THREE.Color(1.3, 0.35, 2.6);
 const SHADOW_B = new THREE.Color(0.35, 0.05, 0.75);
 const INK_A = new THREE.Color(0.02, 0.008, 0.035);
 const INK_B = new THREE.Color(0.08, 0.03, 0.12);
+/** Earth: warm brown dust and rock; the glow is a dull ember-ochre, used sparingly. */
+const EARTH_DUST_A = new THREE.Color(0.55, 0.44, 0.32);
+const EARTH_DUST_B = new THREE.Color(0.36, 0.28, 0.2);
+const EARTH_A = new THREE.Color(1.6, 0.95, 0.4);
+const EARTH_B = new THREE.Color(0.6, 0.3, 0.1);
+/** Water: bright foam and deep-blue spray. */
+const WATER_A = new THREE.Color(0.9, 1.5, 2.0);
+const WATER_B = new THREE.Color(0.1, 0.45, 1.0);
+const FOAM_A = new THREE.Color(0.9, 0.95, 1.0);
+const FOAM_B = new THREE.Color(0.55, 0.72, 0.9);
+/** Air: pale, almost white streaks; shape (swirls, long streaks) carries it, not colour. */
+const AIR_A = new THREE.Color(1.3, 1.45, 1.45);
+const AIR_B = new THREE.Color(0.45, 0.65, 0.6);
 const WHITE = new THREE.Color(1, 1, 1);
 /** Explosion hot core (white-yellow, well above the bloom threshold). */
 const HOT_A = new THREE.Color(4.6, 3.5, 1.9);
@@ -73,6 +86,7 @@ const DEBRIS_COLORS = {
   metal: new THREE.Color(0.45, 0.47, 0.5),
   ice: new THREE.Color(0.8, 1.0, 1.15),
   concrete: new THREE.Color(0.55, 0.54, 0.52),
+  rock: new THREE.Color(0.46, 0.38, 0.3),
 };
 export type DebrisKind = keyof typeof DEBRIS_COLORS;
 
@@ -1169,6 +1183,40 @@ export class VfxSystem {
       case 'gravity_pulse':
         this.gravityPulse(at, s);
         break;
+      case 'earth_burst': {
+        // Rock and dirt: chunky debris thrown up, a rolling brown dust cloud, a low ochre flash.
+        this.debris.emit(at, Math.round(10 + 8 * s), 7 + 2 * s, 0.24 * Math.max(0.7, Math.sqrt(s)), DEBRIS_COLORS.rock, this.groundAt(at.x, at.y + 1, at.z));
+        this.burst(this.smoke, at, Math.round(12 + 8 * s), 3 + 2 * s, 1.6, 0.5 * Math.sqrt(s), 2.4 * Math.sqrt(s), 2, -0.2, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.7, 0.4);
+        this.put(this.glow, at, 0, 0.3, 0, 0.14, 0.5 * s, 1.2 * s, 0, 0, SHAPE.soft, EARTH_A, EARTH_B, 0.35);
+        this.ring(at, Math.max(1, s * 0.9), _c.copy(EARTH_A).multiplyScalar(0.5), 0.35);
+        break;
+      }
+      case 'water_splash': {
+        // A crown of droplets arcing up and falling back, foam mist, a bright ring on the ground.
+        for (let i = 0; i < 26 + 12 * s; i++) {
+          const d = this.randDir(0.3);
+          const sp = rnd(4, 10) * Math.sqrt(s);
+          this.put(this.glow, at, d.x * sp, Math.abs(d.y) * sp + 3, d.z * sp, rnd(0.5, 0.9), 0.09, 0.05, 0.6, 14, SHAPE.streak, WATER_A, WATER_B);
+        }
+        this.burst(this.smoke, at, Math.round(8 + 6 * s), 2.5 * Math.sqrt(s), 1.2, 0.4 * Math.sqrt(s), 1.8 * Math.sqrt(s), 2, 0.3, SHAPE.soft, FOAM_A, FOAM_B, 0.5, 0.3);
+        this.ring(at, Math.max(1, s), _c.copy(WATER_A).multiplyScalar(0.7), 0.5);
+        break;
+      }
+      case 'wind_gust': {
+        // Long pale streaks fanning out flat, plus a few swirling motes: wind has no colour, only shape.
+        const d0 = _a.copy(dir ?? _b.set(0, 0, 0));
+        const flat = d0.lengthSq() < 0.01;
+        for (let i = 0; i < 28 + 10 * s; i++) {
+          const r = this.randDir(0);
+          if (flat) r.y *= 0.2;
+          else r.multiplyScalar(0.35).add(d0).normalize();
+          const sp = rnd(14, 26);
+          this.put(this.glow, at, r.x * sp, r.y * sp + 0.5, r.z * sp, rnd(0.25, 0.45), 0.05, 0.03, 2.2, 0, SHAPE.streak, AIR_A, AIR_B, 0.6);
+        }
+        this.burst(this.smoke, at, Math.round(6 + 4 * s), 5, 0.8, 0.4, 1.8 * Math.sqrt(s), 2.5, 0, SHAPE.soft, DUST_A, DUST_B, 0.25, 0.1);
+        this.ring(at, Math.max(1.2, s), _c.copy(AIR_A).multiplyScalar(0.55), 0.35);
+        break;
+      }
       case 'shadow_burst': {
         // Ink: a dark smoke bloom that swallows light, torn by violet wisps flung outward.
         for (let i = 0; i < 14 + 8 * s; i++) {
@@ -1602,6 +1650,34 @@ export class VfxSystem {
         }
         break;
       }
+      case 'earth': {
+        // Grit and pebbles drawn up off the ground into the fist.
+        for (let i = this.emitCount(10 + 24 * charge, dt); i > 0; i--) {
+          _p.set(hand.x + rnd(-0.9, 0.9), hand.y - rnd(0.6, 1.2), hand.z + rnd(-0.9, 0.9));
+          this.put(this.smoke, _p, (hand.x - _p.x) * 2.5, (hand.y - _p.y) * 2.5, (hand.z - _p.z) * 2.5, rnd(0.3, 0.45), 0.06, 0.12, 0, 0, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.8);
+        }
+        break;
+      }
+      case 'water': {
+        // A sphere of water condensing around the palm.
+        for (let i = this.emitCount(16 + 30 * charge, dt); i > 0; i--) {
+          const d = this.randDir(0);
+          const r = rnd(0.25, 0.5) * (1 + charge * 0.5);
+          _p.copy(hand).addScaledVector(d, r);
+          this.put(this.glow, _p, -d.z * 2.5, d.y * 0.5, d.x * 2.5, 0.22, 0.06, 0.03, 0, 0, SHAPE.soft, WATER_A, WATER_B, 0.7);
+        }
+        break;
+      }
+      case 'air': {
+        // A small vortex spinning around the hand.
+        for (let i = this.emitCount(16 + 34 * charge, dt); i > 0; i--) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rnd(0.35, 0.7);
+          _p.set(hand.x + Math.cos(a) * r, hand.y + rnd(-0.3, 0.3), hand.z + Math.sin(a) * r);
+          this.put(this.glow, _p, -Math.sin(a) * 6, rnd(0.5, 1.5), Math.cos(a) * 6, 0.2, 0.04, 0.02, 0, 0, SHAPE.streak, AIR_A, AIR_B, 0.6);
+        }
+        break;
+      }
       case 'shadow': {
         // Darkness gathers: ink wisps drift in and a violet ember pulses in the palm.
         for (let i = this.emitCount(14 + 30 * charge, dt); i > 0; i--) {
@@ -1693,6 +1769,29 @@ export class VfxSystem {
         for (let i = this.emitCount(9 * k, dt); i > 0; i--) {
           _p.set(body.x + rnd(-0.4, 0.4), body.y + rnd(-0.6, 0.7), body.z + rnd(-0.4, 0.4));
           this.put(this.glow, _p, 0, -0.1, 0, rnd(0.35, 0.6), 0.065, 0.015, 0, 0, SHAPE.diamond, ICE_A, ICE_B);
+        }
+        break;
+      case 'earth':
+        // Grit trickling off the body and a little dust at the feet.
+        for (let i = this.emitCount(6 * k, dt); i > 0; i--) {
+          _p.set(body.x + rnd(-0.35, 0.35), body.y + rnd(-0.4, 0.6), body.z + rnd(-0.35, 0.35));
+          this.put(this.smoke, _p, 0, -0.6, 0, rnd(0.5, 0.8), 0.04, 0.08, 0, 2, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.7);
+        }
+        break;
+      case 'water':
+        // Droplets running off the body.
+        for (let i = this.emitCount(8 * k, dt); i > 0; i--) {
+          _p.set(body.x + rnd(-0.35, 0.35), body.y + rnd(-0.4, 0.7), body.z + rnd(-0.35, 0.35));
+          this.put(this.glow, _p, 0, -0.4, 0, rnd(0.4, 0.7), 0.035, 0.02, 0, 6, SHAPE.streak, WATER_A, WATER_B, 0.7);
+        }
+        break;
+      case 'air':
+        // Wind circling the body.
+        for (let i = this.emitCount(10 * k, dt); i > 0; i--) {
+          const a = Math.random() * Math.PI * 2;
+          const r = rnd(0.6, 0.85);
+          _p.set(body.x + Math.cos(a) * r, body.y + rnd(-0.7, 0.5), body.z + Math.sin(a) * r);
+          this.put(this.glow, _p, -Math.sin(a) * 4, rnd(0.3, 0.8), Math.cos(a) * 4, rnd(0.25, 0.4), 0.03, 0.015, 0, 0, SHAPE.streak, AIR_A, AIR_B, 0.45);
         }
         break;
       case 'shadow':

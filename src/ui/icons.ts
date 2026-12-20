@@ -14,6 +14,10 @@ const ICONS: Record<string, SVGTemplateResult> = {
   cat_kinetic: svg`<path d="M9 22 C5 17 6 10 11 7"/><path d="M23 22 C27 17 26 10 21 7"/><circle cx="16" cy="15" r="4.5"/><path d="M16 22 V29 M11 26 L8 29 M21 26 L24 29"/>`,
   cat_gravity: svg`<circle cx="16" cy="16" r="4"/><path d="M5 16 a11 5 0 0 0 22 0 M27 16 a11 5 0 0 0 -22 0" transform="rotate(-25 16 16)"/>`,
   cat_shadow: svg`<path d="M22 5 a11 11 0 1 0 5 17 a9 9 0 0 1 -5 -17z"/><path d="M9 27 c2 -2 4 -2 6 0 M17 29 c2 -2 4 -2 6 0"/>`,
+  cat_earth: svg`<path d="M3 26 L11 12 L16 19 L21 9 L29 26 Z"/><path d="M8 26 l3 -4 M19 26 l2 -5"/>`,
+  cat_water: svg`<path d="M16 4 C11 12 8 16 8 20 a8 8 0 0 0 16 0 C24 16 21 12 16 4z"/><path d="M12 21 a4 4 0 0 0 4 4"/>`,
+  cat_air: svg`<path d="M4 11 H20 a4 4 0 1 0 -4 -4"/><path d="M4 17 H25 a4 4 0 1 1 -4 4"/><path d="M4 23 H13"/>`,
+  rooted: svg`<path d="M16 4 V18 M16 18 L9 28 M16 18 L23 28 M16 18 V29"/><path d="M10 9 h12"/>`,
   dread: svg`<path d="M4 16 C9 8 23 8 28 16 C23 24 9 24 4 16z"/><circle cx="16" cy="16" r="3.5"/>`,
   // ---- gravity powers
   singularity: svg`<circle cx="16" cy="16" r="3.5"/><path d="M16 4 C24 4 28 10 26 16 M28 16 C28 24 22 28 16 26 M16 28 C8 28 4 22 6 16 M4 16 C4 8 10 4 16 6"/>`,
