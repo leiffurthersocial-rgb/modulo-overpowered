@@ -7,12 +7,12 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'overdrive',
   name: 'Overdrive',
-  description: 'Supercharge your body for 5 s: run twice as fast, wall-run anything and shock everything you brush past.',
+  description: 'Supercharge your body for 5 s: run twice as fast, wall-run twice as fast and shock everything you brush past.',
   category: 'lightning',
   order: 7,
   input: 'tap',
   energyCost: 26,
-  cooldown: 10,
+  cooldown: 7,
   castTime: 0.15,
   stages: [
     {
@@ -26,5 +26,5 @@ export default {
     },
   ],
   maxDuration: 5,
-  presentation: { icon: 'static_dash', anim: 'cast', trail: { shape: 'spark', radius: 0.4 }, stats: { duration: '5 s', speed: '×2.1' } },
+  presentation: { icon: 'overdrive', anim: 'cast', trail: { shape: 'spark', radius: 0.4 }, stats: { duration: '5 s', speed: '×2.1' } },
 } satisfies PowerInput;

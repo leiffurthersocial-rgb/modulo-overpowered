@@ -27,5 +27,5 @@ export default {
     },
   ],
   maxDuration: 0.8,
-  presentation: { icon: 'ice_slide', anim: 'none', trail: { shape: 'force', radius: 0.5 }, stats: { damage: '8 + wet' } },
+  presentation: { icon: 'riptide', anim: 'none', trail: { shape: 'force', radius: 0.5 }, stats: { damage: '8 + wet' } },
 } satisfies PowerInput;

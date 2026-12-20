@@ -4,7 +4,7 @@ import type { CategoryInput } from '../../powers/schema';
 export default {
   id: 'water',
   name: 'Water',
-  description: 'Bend water. Wash crowds away, drown them in whirlpools and leave everything soaked for lightning and frost.',
+  description: 'Bend water. Wash crowds away, flood the streets and leave everything soaked for lightning and frost.',
   element: 'water',
   palette: { primary: '#2f9bff', secondary: '#bfe6ff', emissive: '#1b6dff' },
   icon: 'cat_water',

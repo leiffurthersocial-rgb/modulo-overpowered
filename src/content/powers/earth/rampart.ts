@@ -23,5 +23,5 @@ export default {
     },
   ],
   maxDuration: 1,
-  presentation: { icon: 'ice_wall', anim: 'cast', stats: { size: '7 × 3 m', lasts: '15 s' } },
+  presentation: { icon: 'rampart', anim: 'cast', stats: { size: '7 × 3 m', lasts: '15 s' } },
 } satisfies PowerInput;

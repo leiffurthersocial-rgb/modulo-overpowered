@@ -34,6 +34,9 @@ export const GROUND_TUNING = {
   glideFall: 3.2,
   /** Speed multiplier while hasted (Lightning Overdrive). */
   hasteMul: 2.1,
+  /** Horizontal speed a held glide accelerates toward (m/s) and how fast. */
+  glideSpeed: 9,
+  glideAccel: 18,
   /** Falling is a bit heavier than rising, so jumps feel snappy instead of floaty. */
   fallGravity: 1.25,
 };
@@ -405,7 +408,7 @@ export class Player {
     _t.z -= w.nz * into;
     if (_t.lengthSq() < 1e-4) _t.set(-w.nz, 0, w.nx);
     _t.normalize();
-    const speed = Math.max(Math.hypot(v.x, v.z), W.runSpeed * this.speedMul);
+    const speed = Math.max(Math.hypot(v.x, v.z), W.runSpeed * this.speedMul * (this.hasStatus('haste') ? GROUND_TUNING.hasteMul : 1));
     const k = w.t / W.maxTime;
     v.x = _t.x * speed - w.nx * 1.2;
     v.z = _t.z * speed - w.nz * 1.2;
@@ -588,7 +591,8 @@ export class Player {
       const dx = _wish.x - v.x;
       const dz = _wish.z - v.z;
       const dl = Math.hypot(dx, dz);
-      if (dl > 0) {
+      const gliding = !this.grounded && v.y < 0 && input.isDown('jump') && this.hasStatus('gliding');
+      if (dl > 0 && !(gliding && _wish.lengthSq() < 0.01)) {
         const s = Math.min(1, accel / dl);
         v.x += dx * s;
         v.z += dz * s;
@@ -621,10 +625,19 @@ export class Player {
         if (Math.abs(v.y) < T.apexBand && input.isDown('jump')) gy *= T.apexGravity;
         else if (v.y < 0) gy *= T.fallGravity;
       }
-      // Gliding (Air): falls at a gentle rate and keeps its speed.
-      if (!this.grounded && this.hasStatus('gliding') && v.y < 0) {
+      // Gliding (Air): hold jump while falling to ride the wind: a gentle sink plus forward
+      // thrust toward where you steer (or face). Let go to drop normally.
+      if (gliding) {
         gy *= 0.25;
         v.y = Math.max(v.y, -T.glideFall);
+        if (_wish.lengthSq() > 0.01) _h.copy(_wish).setY(0).normalize();
+        else _h.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+        const hs = Math.hypot(v.x, v.z);
+        if (hs < T.glideSpeed) {
+          const add = Math.min(T.glideSpeed - hs, T.glideAccel * dt);
+          v.x += _h.x * add;
+          v.z += _h.z * add;
+        }
       }
       v.y = Math.max(-T.maxFall, v.y - gy * dt);
     }
@@ -639,11 +652,9 @@ export class Player {
     if (phased) {
       const left = this.statuses.get('phased') ?? 0;
       if (left < 0.06 && this.physics.overlapsStatic(this.pos.x, this.pos.y, this.pos.z, PLAYER_RADIUS + 0.05)) this.statuses.set('phased', 0.1);
+      // Hold height without counting as grounded (no free air-jump refresh mid-air).
       if (v.y > 0.01) this.grounded = false;
-      else {
-        v.y = 0;
-        this.grounded = true;
-      }
+      else v.y = 0;
       this.pos.set(this.pos.x + v.x * dt, this.pos.y + v.y * dt, this.pos.z + v.z * dt);
       this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y, z: this.pos.z });
     } else {

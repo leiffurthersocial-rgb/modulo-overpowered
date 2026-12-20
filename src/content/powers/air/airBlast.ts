@@ -25,5 +25,5 @@ export default {
     },
   ],
   maxDuration: 1.2,
-  presentation: { icon: 'force_push', anim: 'cast', trail: { shape: 'force', radius: 0.35 }, stats: { damage: '10', knockback: 'huge' } },
+  presentation: { icon: 'air_blast', anim: 'cast', trail: { shape: 'force', radius: 0.35 }, stats: { damage: '10', knockback: 'huge' } },
 } satisfies PowerInput;

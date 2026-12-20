@@ -128,6 +128,30 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
     hint: 'Targets at 10, 18, 26 and 34 m: check what each power can reach.',
     items: [10, 18, 26, 34].map((d, i) => ({ prop: i % 2 ? 'dummy_metal' : 'dummy', at: [(i - 1.5) * 2.5, 0, d] as [number, number, number] })),
   },
+  {
+    id: 'flash_flood',
+    name: 'Flash flood',
+    hint: 'Water: Flood the pack. Then Frost freezes all of it at once, and a Kinetic hit shatters the lot.',
+    items: grid('dummy', 4, 2, 2.2, 13),
+  },
+  {
+    id: 'wildfire',
+    name: 'Wildfire',
+    hint: 'Fire: set one alight. Air: blast the burning one and the firestorm leaps to the rest.',
+    items: [...ring('dummy', 7, 3.2, 14), { prop: 'dummy', at: [0, 0, 14] }],
+  },
+  {
+    id: 'mud_pit',
+    name: 'Mud pit',
+    hint: 'Water soaks them, Earth turns the water to mud and roots them, a Kinetic hit cracks the ground under the whole pack.',
+    items: grid('dummy', 3, 3, 2.4, 12),
+  },
+  {
+    id: 'fortress',
+    name: 'Fortress',
+    hint: 'Earth: raise a Fissure ridge or a Rampart, climb it with Pillar Launch, and Earth Spike the pack from above.',
+    items: [...grid('dummy', 5, 1, 2.2, 20), ...grid('crate', 3, 1, 1.2, 15)],
+  },
 ];
 
 export const SCENARIOS: readonly Scenario[] = RAW.map((s) => ScenarioSchema.parse(s));

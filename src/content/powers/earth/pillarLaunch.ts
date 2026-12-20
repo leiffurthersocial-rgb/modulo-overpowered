@@ -23,5 +23,5 @@ export default {
     },
   ],
   maxDuration: 0.6,
-  presentation: { icon: 'kinetic_vault', anim: 'none', stats: { height: '5 m', lasts: '12 s' } },
+  presentation: { icon: 'pillar_launch', anim: 'none', stats: { height: '5 m', lasts: '12 s' } },
 } satisfies PowerInput;

@@ -215,6 +215,8 @@ export const SummonPropSchema = z.object({
   lifetime: z.number().positive(),
   /** Faces the player (walls) or random yaw. */
   orient: z.enum(['face_player', 'random']).default('face_player'),
+  /** Metres along the flattened aim direction from the origin (lines of props: Fissure). */
+  along: z.number().default(0),
 });
 
 export const MovementModeSchema = z.object({

@@ -46,7 +46,7 @@ export const VFX_IDS = [
 export type VfxId = (typeof VFX_IDS)[number];
 
 /** Ground decals (fade out). */
-export const DECAL_IDS = ['scorch', 'frost', 'char', 'crack', 'dent'] as const;
+export const DECAL_IDS = ['scorch', 'frost', 'char', 'crack', 'dent', 'wet'] as const;
 export type DecalId = (typeof DECAL_IDS)[number];
 
 /** Beam / chain visual styles. */
@@ -54,5 +54,5 @@ export const BEAM_STYLES = ['lightning', 'flame', 'frost', 'force'] as const;
 /** Projectile visual shapes. */
 export const PROJECTILE_SHAPES = ['orb', 'fireball', 'shard'] as const;
 /** Lingering zone visuals. */
-export const ZONE_STYLES = ['fire_ground', 'fire_ring', 'frost_field', 'static_field', 'storm', 'gravity_well', 'none'] as const;
+export const ZONE_STYLES = ['fire_ground', 'fire_ring', 'frost_field', 'static_field', 'storm', 'gravity_well', 'flood', 'none'] as const;
 export type BeamStyle = (typeof BEAM_STYLES)[number];

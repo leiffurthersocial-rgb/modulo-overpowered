@@ -282,9 +282,26 @@ describe('shadow form and gliding', () => {
       const { p, input } = setup(-40, 40, 0);
       p.teleport(new THREE.Vector3(-40, 30, 40), 0);
       if (glide) p.addStatus('gliding', 5);
+      input.setButton('jump', InputSource.Script, true);
       step(p, input, 60);
       return 30 - p.pos.y;
     };
     expect(fall(true)).toBeLessThan(fall(false) * 0.5);
+  });
+
+  it('only glides while jump is held, and glides forward', () => {
+    const { p, input } = setup(-40, 40, 0);
+    p.teleport(new THREE.Vector3(-40, 30, 40), 0);
+    p.addStatus('gliding', 5);
+    step(p, input, 60);
+    const dropped = 30 - p.pos.y;
+    const { p: q, input: qi } = setup(-40, 40, 0);
+    q.teleport(new THREE.Vector3(-40, 30, 40), 0);
+    q.addStatus('gliding', 5);
+    qi.setButton('jump', InputSource.Script, true);
+    step(q, qi, 60);
+    expect(30 - q.pos.y).toBeLessThan(dropped * 0.5);
+    step(q, qi, 60);
+    expect(Math.hypot(q.pos.x + 40, q.pos.z - 40)).toBeGreaterThan(3);
   });
 });

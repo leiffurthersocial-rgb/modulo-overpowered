@@ -20,5 +20,5 @@ export default {
     },
   ],
   maxDuration: 1,
-  presentation: { icon: 'ice_wall', anim: 'cast', stats: { damage: '10 + rooted', radius: '4 m' } },
+  presentation: { icon: 'stone_prison', anim: 'cast', stats: { damage: '10 + rooted', radius: '4 m' } },
 } satisfies PowerInput;

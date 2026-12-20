@@ -29,5 +29,5 @@ export default {
     spin(3.5),
   ],
   maxDuration: 4,
-  presentation: { icon: 'singularity', anim: 'cast', stats: { damage: '12/s', duration: '4 s' } },
+  presentation: { icon: 'tornado', anim: 'cast', stats: { damage: '12/s', duration: '4 s' } },
 } satisfies PowerInput;

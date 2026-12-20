@@ -27,5 +27,5 @@ export default {
     },
   ],
   maxDuration: 0.8,
-  presentation: { icon: 'kinetic_vault', anim: 'none', trail: { shape: 'force', radius: 0.5 }, stats: { damage: '14 + stagger' } },
+  presentation: { icon: 'boulder_roll', anim: 'none', trail: { shape: 'force', radius: 0.5 }, stats: { damage: '14 + stagger' } },
 } satisfies PowerInput;

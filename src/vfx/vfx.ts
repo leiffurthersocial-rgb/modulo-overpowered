@@ -349,7 +349,7 @@ class BeamRenderer {
   }
 }
 
-const DECAL_TYPES: Record<DecalId, number> = { scorch: 0, frost: 1, char: 2, crack: 3, dent: 4 };
+const DECAL_TYPES: Record<DecalId, number> = { scorch: 0, frost: 1, char: 2, crack: 3, dent: 4, wet: 5 };
 const MAX_DECALS = 32;
 
 /** Fading ground decals (scorch, frost, char, crack), drawn procedurally in one instanced mesh. */
@@ -403,10 +403,12 @@ class DecalRenderer {
       // Gravity dent: a soft dark bowl with a lighter compressed rim.
       const rim = smoothstep(float(0.12), float(0), abs(r.sub(edge.mul(0.8))));
       const dentA = max(blob.mul(0.32), rim.mul(0.3));
+      // Flood: a dark, soaked sheet with a slightly darker waterline.
+      const wetA = max(blob.mul(0.5), rim.mul(0.25));
       const alpha = select(
         type.lessThan(0.5),
         scorchA,
-        select(type.lessThan(1.5), frostA, select(type.lessThan(2.5), charA, select(type.lessThan(3.5), crackA, dentA))),
+        select(type.lessThan(1.5), frostA, select(type.lessThan(2.5), charA, select(type.lessThan(3.5), crackA, select(type.lessThan(4.5), dentA, wetA)))),
       );
       const crackCol = mix(vec3(0.5, 0.46, 0.41), vec3(0.3, 0.27, 0.24), fissure);
       const dentCol = mix(vec3(0.1, 0.08, 0.13), vec3(0.55, 0.5, 0.6), rim);
@@ -416,7 +418,7 @@ class DecalRenderer {
         select(
           type.lessThan(1.5),
           mix(vec3(0.35, 0.7, 0.9), vec3(0.85, 0.97, 1.05), crystal),
-          select(type.lessThan(2.5), vec3(0.04, 0.04, 0.05), select(type.lessThan(3.5), crackCol, dentCol)),
+          select(type.lessThan(2.5), vec3(0.04, 0.04, 0.05), select(type.lessThan(3.5), crackCol, select(type.lessThan(4.5), dentCol, vec3(0.04, 0.08, 0.12)))),
         ),
       );
       return vec4(col, alpha.mul(I.y));
@@ -1533,6 +1535,23 @@ export class VfxSystem {
           this.beams.add(_a, _b, 'lightning', VOLT_HALO, 0.14, 0.16);
         }
         this.fieldMotes(z.center, z.radius, dt, false);
+        break;
+      }
+      case 'flood': {
+        // Standing water: ripples spreading from random points and small splashes.
+        if (Math.random() < dt * 5) {
+          const th = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * z.radius * 0.85;
+          _a.set(z.center.x + Math.cos(th) * r, z.center.y + 0.06, z.center.z + Math.sin(th) * r);
+          this.ring(_a, rnd(0.8, 1.8), _c.copy(WATER_A).multiplyScalar(0.35), 0.7);
+        }
+        const n = Math.round(z.radius * dt * 6 * this.density);
+        for (let i = 0; i < n; i++) {
+          const th = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * z.radius;
+          _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.1, z.center.z + Math.sin(th) * r);
+          this.put(this.glow, _p, 0, rnd(1.5, 3), 0, 0.35, 0.06, 0.02, 1, 0, SHAPE.soft, WATER_A, WATER_B, 0.6);
+        }
         break;
       }
       case 'frost_field':

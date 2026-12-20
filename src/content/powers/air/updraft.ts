@@ -4,13 +4,13 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'updraft',
   name: 'Updraft',
-  description: 'A column of wind lifts you higher than any jump, then you glide down slowly for 5 s. Chain it with Tailwind to cross rooftops.',
+  description: 'A column of wind lifts you higher than any jump, then hold jump to glide for 5 s. Chain it with Tailwind to cross rooftops.',
   category: 'air',
   role: 'movement',
   order: 1,
   input: 'tap',
   energyCost: 12,
-  cooldown: 1.3,
+  cooldown: 2.5,
   stages: [
     {
       on: 'activate',
@@ -23,5 +23,5 @@ export default {
     },
   ],
   maxDuration: 0.6,
-  presentation: { icon: 'kinetic_vault', anim: 'none', stats: {} },
+  presentation: { icon: 'updraft', anim: 'none', stats: {} },
 } satisfies PowerInput;

@@ -21,5 +21,5 @@ export default {
     },
   ],
   maxDuration: 1,
-  presentation: { icon: 'force_push', anim: 'push', stats: { damage: '18 + wet', range: '13 m' } },
+  presentation: { icon: 'tidal_wave', anim: 'push', stats: { damage: '18 + wet', range: '13 m' } },
 } satisfies PowerInput;

@@ -358,6 +358,12 @@ const zone: Executor<'zone'> = (fx, inst, svc) => {
 
 const summonProp: Executor<'summon_prop'> = (fx, inst, svc) => {
   originOf(fx.origin, inst, svc, _o);
+  if (fx.along !== 0) {
+    _d.copy(svc.aim.dir).setY(0);
+    if (_d.lengthSq() > 1e-6) _o.addScaledVector(_d.normalize(), fx.along);
+  }
+  // Later stages can strike where it rose (origin 'impact').
+  inst.impactPoint.copy(_o);
   const p = svc.player.pos;
   const yaw = fx.orient === 'face_player' ? Math.atan2(_o.x - p.x, _o.z - p.z) : Math.random() * Math.PI * 2;
   const e = svc.summon(inst, fx, _o, yaw);
