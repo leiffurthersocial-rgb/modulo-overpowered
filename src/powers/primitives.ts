@@ -276,7 +276,7 @@ const teleport: Executor<'teleport'> = (fx, inst, svc, rt) => {
   _o.copy(p.pos);
   // Stop short of walls (and of the floor, when blinking downward).
   let dist = fx.distance;
-  if (svc.physics.raycast(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, fx.distance + 0.6, GROUPS.queryStatic, _ray, p.body)) dist = Math.max(0, _ray.distance - 0.6);
+  if (!fx.throughWalls && svc.physics.raycast(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, fx.distance + 0.6, GROUPS.queryStatic, _ray, p.body)) dist = Math.max(0, _ray.distance - 0.6);
   _p.copy(_o).addScaledVector(_d, dist);
   // Everything along the path gets struck once.
   const struck = inst.chainHits;
@@ -305,6 +305,7 @@ const teleport: Executor<'teleport'> = (fx, inst, svc, rt) => {
   p.teleport(_p, p.yaw);
   p.velocity.copy(_d).multiplyScalar(fx.exitSpeed);
   p.grounded = false;
+  if (fx.throughWalls) p.addStatus('phased', 0.15);
   inst.impactPoint.copy(_p).setY(_p.y - 0.8);
   if (struck.length > 0) rt.trigger(inst, 'hit');
   rt.trigger(inst, 'impact');

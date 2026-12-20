@@ -271,6 +271,44 @@ const RAW: unknown[] = [
     breakable: { hp: 90, debris: 'ice' },
   },
   {
+    // Earth: a stone column that erupts from the ground (launches what's on top, climbable).
+    id: 'stone_pillar',
+    label: 'Stone pillar',
+    collider: { shape: 'box', size: [2.2, 5, 2.2] },
+    mass: 1,
+    parts: [
+      { geometry: 'box', size: [2.2, 5, 2.2], material: 'rubble' },
+      { geometry: 'box', size: [1.2, 1.8, 1.2], material: 'rubble', offset: [0.85, -1.7, 0.6], rotation: [10, 25, -12] },
+      { geometry: 'box', size: [1, 1.4, 1], material: 'rubble', offset: [-0.9, -1.9, -0.7], rotation: [-8, 40, 14] },
+      { geometry: 'box', size: [1.6, 0.6, 1.6], material: 'rubble', offset: [0, 2.6, 0], rotation: [6, 30, -5] },
+    ],
+    capacity: 10,
+    grabbable: false,
+    body: 'fixed',
+    spawnable: false,
+    tags: ['breakable'],
+    breakable: { hp: 120, debris: 'concrete' },
+  },
+  {
+    // Earth: a stone rampart. Cover that blocks projectiles; telekinesis can tear chunks off it.
+    id: 'stone_wall',
+    label: 'Stone wall',
+    collider: { shape: 'box', size: [7, 3.2, 1.2] },
+    mass: 1,
+    parts: [
+      { geometry: 'box', size: [7, 3.2, 1.2], material: 'rubble' },
+      { geometry: 'box', size: [1.8, 1.2, 1.3], material: 'rubble', offset: [-2.4, 1.5, 0.05], rotation: [0, 0, 14] },
+      { geometry: 'box', size: [1.5, 1.1, 1.25], material: 'rubble', offset: [1.9, 1.55, -0.05], rotation: [0, 0, -20] },
+      { geometry: 'box', size: [1.2, 0.9, 1.3], material: 'rubble', offset: [0.3, 1.7, 0], rotation: [0, 0, 32] },
+    ],
+    capacity: 8,
+    grabbable: false,
+    body: 'fixed',
+    spawnable: false,
+    tags: ['breakable'],
+    breakable: { hp: 150, debris: 'concrete' },
+  },
+  {
     // Glacial Spire: a climbable ice column (wall-run / climb / mantle onto it).
     id: 'ice_spire',
     label: 'Ice spire',

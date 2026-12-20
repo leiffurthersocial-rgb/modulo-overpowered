@@ -30,6 +30,8 @@ export const GROUND_TUNING = {
   /** Holding jump near the apex (|vy| below apexBand) halves gravity: a moment to aim the landing. */
   apexBand: 2.6,
   apexGravity: 0.5,
+  /** Max fall speed while gliding (m/s). */
+  glideFall: 3.2,
   /** Falling is a bit heavier than rising, so jumps feel snappy instead of floaty. */
   fallGravity: 1.25,
 };
@@ -112,6 +114,7 @@ export class Player {
   /** Velocity override from sustained impulses (dash). */
   override = { active: false, remaining: 0, gravity: true, vel: new THREE.Vector3() };
   readonly statuses = new Map<string, number>();
+  private wasPhased = false;
   readonly events: PlayerEvents = { landed: 0, apex: false };
   /** Camera yaw/pitch (set by camera each frame; used for camera-relative input). */
   viewYaw = 0;
@@ -616,9 +619,32 @@ export class Player {
         if (Math.abs(v.y) < T.apexBand && input.isDown('jump')) gy *= T.apexGravity;
         else if (v.y < 0) gy *= T.fallGravity;
       }
+      // Gliding (Air): falls at a gentle rate and keeps its speed.
+      if (!this.grounded && this.hasStatus('gliding') && v.y < 0) {
+        gy *= 0.25;
+        v.y = Math.max(v.y, -T.glideFall);
+      }
       v.y = Math.max(-T.maxFall, v.y - gy * dt);
     }
 
+    // Shadow Form: no collisions. Phase is held while still inside geometry, so it can never
+    // end with you stuck in a wall. You rise if launched, otherwise hold your height.
+    const phased = this.hasStatus('phased');
+    if (phased !== this.wasPhased) {
+      this.wasPhased = phased;
+      this.collider.setCollisionGroups(phased ? GROUPS.phased : GROUPS.player);
+    }
+    if (phased) {
+      const left = this.statuses.get('phased') ?? 0;
+      if (left < 0.06 && this.physics.overlapsStatic(this.pos.x, this.pos.y, this.pos.z, PLAYER_RADIUS + 0.05)) this.statuses.set('phased', 0.1);
+      if (v.y > 0.01) this.grounded = false;
+      else {
+        v.y = 0;
+        this.grounded = true;
+      }
+      this.pos.set(this.pos.x + v.x * dt, this.pos.y + v.y * dt, this.pos.z + v.z * dt);
+      this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y, z: this.pos.z });
+    } else {
     // Collide-and-slide through Rapier's character controller.
     _desired.x = v.x * dt;
     _desired.y = v.y * dt;
@@ -670,6 +696,7 @@ export class Player {
     this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y, z: this.pos.z });
 
     if (!wasGrounded && this.grounded) this.events.landed = Math.max(0.01, -Math.min(preVy, v.y, -0.01));
+    }
     const rising = v.y > 0.5 && !this.grounded;
     if (this.wasRising && !rising && !this.grounded) this.events.apex = true;
     if (!this.grounded && preVy <= 0 && this.hasStatus('slamming') && !this.override.active) this.events.apex = true;

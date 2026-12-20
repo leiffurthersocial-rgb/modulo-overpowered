@@ -88,6 +88,7 @@ const _ray: RayHit = { entity: -1, distance: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, 
 /** Seconds between status ambience bursts per entity. */
 const STATUS_FX_INTERVAL = 0.07;
 /** Afterimage tint: the element color of the power that started the dash. */
+const _c2 = new THREE.Color();
 const _ghostColor = new THREE.Color('#c56bff');
 
 /** Frame-time samples kept for the debug graph and perf logs. */
@@ -580,6 +581,7 @@ export class Game {
   /** The hero wears the active element: joint bands and a faint rim light take its colour. */
   private readonly heroRim = uniform(new THREE.Color('#8a4fd6'));
   private heroRimApplied = false;
+  private heroPhased = false;
   private tintHero(c: CategoryDef): void {
     const accent = this.materials.get('playerAccent');
     accent.color.set(c.palette.primary);
@@ -1196,6 +1198,24 @@ export class Game {
     // Idle element aura for the equipped category (quieter while moving fast, off while charging).
     const auraK = chargingNow || this.paused ? 0 : 1 - Math.min(0.6, params.speed / 20);
     this.vfx.aura(this.loadout.primary.vfxTheme, _renderPos, _v, dt * this.clock.timeScale, auraK);
+
+    // Shadow Form: the hero turns to a translucent silhouette trailing smoke.
+    const phased = p.hasStatus('phased');
+    if (phased !== this.heroPhased) {
+      this.heroPhased = phased;
+      for (const key of ['player', 'playerAccent']) {
+        const m = this.materials.get(key);
+        m.transparent = phased;
+        m.opacity = phased ? 0.28 : 1;
+        m.depthWrite = !phased;
+        m.needsUpdate = true;
+      }
+    }
+    if (phased) {
+      _v.set(0, 0.6, 0);
+      this.vfx.trail(_renderPos, _v, _c2.set(this.loadout.primary.palette.primary), 0.55, 'force');
+      this.vfx.aura('shadow', _renderPos, _v, dt, 2);
+    }
 
     // Afterimages while the status is active.
     if (p.hasStatus('afterimage')) {

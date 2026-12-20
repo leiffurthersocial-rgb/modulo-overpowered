@@ -159,6 +159,8 @@ export const TeleportSchema = z.object({
   /** Ignore the aim's pitch (stay at the same height). */
   flatten: z.boolean().default(true),
   pathRadius: z.number().nonnegative().default(1.6),
+  /** Pass through walls (Shadow). If you arrive inside geometry you stay phased until you're out. */
+  throughWalls: z.boolean().default(false),
   /** Speed you come out of the blink with, along the path (m/s). */
   exitSpeed: z.number().nonnegative().default(10),
   force: z.number().nonnegative().default(8),
@@ -250,7 +252,11 @@ export const TimeScaleSchema = z.object({
 });
 
 /** Player self statuses handled by Player (not the world status system). */
-export const SELF_STATUSES = ['afterimage', 'invulnerable', 'slamming'] as const;
+/**
+ * phased: you pass through walls, props and enemies and ignore gravity (Shadow).
+ * gliding: falls slowly and steers well in the air (Air).
+ */
+export const SELF_STATUSES = ['afterimage', 'invulnerable', 'slamming', 'phased', 'gliding'] as const;
 export const StatusEffectSchema = z.object({
   type: z.literal('status_effect'),
   /** self = the player; area/contact/impact/chain = entities hit by the previous effect of that kind. */

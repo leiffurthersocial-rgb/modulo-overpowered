@@ -25,6 +25,8 @@ export const GROUPS = {
   dummy: groups(Group.Dummy, Group.Static | Group.Dynamic | Group.Dummy | Group.Player | Group.Held),
   player: groups(Group.Player, Group.Static | Group.Dynamic | Group.Dummy),
   held: groups(Group.Held, Group.Static | Group.Dynamic | Group.Dummy),
+  /** Phased player (Shadow Form): touches nothing. */
+  phased: groups(Group.Player, 0),
   /** Camera/aim rays: only static world. */
   queryStatic: groups(0xffff, Group.Static),
   /** Aim ray: anything but the player and held props. */
@@ -163,6 +165,24 @@ export class Physics {
     out.nz = hit.normal.z;
     out.entity = this.entityOf(hit.collider);
     return true;
+  }
+
+  /** True if a sphere overlaps any static (level) collider. */
+  overlapsStatic(x: number, y: number, z: number, radius: number): boolean {
+    this.ball.radius = radius;
+    let hit = false;
+    this.world.intersectionsWithShape(
+      { x, y, z },
+      { x: 0, y: 0, z: 0, w: 1 },
+      this.ball,
+      () => {
+        hit = true;
+        return false;
+      },
+      undefined,
+      GROUPS.queryStatic,
+    );
+    return hit;
   }
 
   /** Collects entities whose colliders intersect a sphere. Returns count written to `out`. */

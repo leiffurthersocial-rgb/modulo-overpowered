@@ -17,6 +17,7 @@ export default {
       effects: [
         { type: 'impulse', direction: 'aim', strength: 40, mode: 'set', sustain: 0.22, gravity: false, contactRadius: 1.6 },
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 0.3 },
+        { type: 'status_effect', target: 'self', status: 'gliding', duration: 2 },
       ],
       feedback: { anim: 'dash', shake: 0.1, fovKick: 14, blur: 0.45, vfx: { id: 'wind_gust', at: 'self', scale: 0.6 }, sfx: 'leap' },
     },

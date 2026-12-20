@@ -257,3 +257,34 @@ describe('mantle', () => {
     expect(p.pos.y - 0.9).toBeGreaterThan(1.1);
   });
 });
+
+describe('shadow form and gliding', () => {
+  it('walks through a wall while phased and comes out the far side, not stuck inside', () => {
+    // Facing +X toward the wall at x = 2.5..3.5, starting at x = -2 (moving slowly, below wall-run speed).
+    const { p, input } = setup(-2, 20, -Math.PI / 2);
+    p.addStatus('phased', 1.2);
+    input.setMove(InputSource.Script, 0, 1);
+    step(p, input, 150);
+    expect(p.pos.x).toBeGreaterThan(3.6);
+    expect(p.hasStatus('phased')).toBe(false);
+    expect(physics.overlapsStatic(p.pos.x, p.pos.y, p.pos.z, 0.3)).toBe(false);
+  });
+
+  it('is stopped by the same wall without phasing', () => {
+    const { p, input } = setup(-2, 24, -Math.PI / 2);
+    input.setMove(InputSource.Script, 0, 1);
+    step(p, input, 150);
+    expect(p.pos.x).toBeLessThan(2.5);
+  });
+
+  it('falls far slower while gliding', () => {
+    const fall = (glide: boolean): number => {
+      const { p, input } = setup(-40, 40, 0);
+      p.teleport(new THREE.Vector3(-40, 30, 40), 0);
+      if (glide) p.addStatus('gliding', 5);
+      step(p, input, 60);
+      return 30 - p.pos.y;
+    };
+    expect(fall(true)).toBeLessThan(fall(false) * 0.5);
+  });
+});
