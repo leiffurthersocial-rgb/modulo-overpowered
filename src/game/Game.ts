@@ -12,7 +12,8 @@ import { createRenderer, type Backend } from '../render/renderer';
 import { MaterialLibrary, type AssetManifest } from '../render/materials';
 import { ModelLibrary } from '../render/models';
 import { loadTrialRecords, saveTrialRecords, TimeTrial, TrialRings, type TrialEvents } from './timeTrial';
-import { DynamicResolution } from '../render/dynamicResolution';
+import { FrameLimiter } from '../core/frameLimiter';
+import { QualityGovernor, RefreshRate, targetFps } from '../render/qualityGovernor';
 import { TIERS, adjustTierForBenchmark, detectTier, percentile, type TierConfig } from '../render/quality';
 import { GameWorld } from './world';
 import { LevelBuilder } from './level';
@@ -192,7 +193,10 @@ export class Game {
   blurAmount = 0;
   /** Active world grade (ultimates). */
   private csm: CSMShadowNode | null = null;
-  readonly dynamicRes = new DynamicResolution();
+  /** Adjusts resolution and quality level to the FPS goal. */
+  readonly governor = new QualityGovernor();
+  private readonly refresh = new RefreshRate();
+  private readonly limiter = new FrameLimiter();
   readonly trial = new TimeTrial(TEST_BLOCK.routes, loadTrialRecords());
   private trialRings!: TrialRings;
   private seenSlides = 0;
@@ -817,8 +821,12 @@ export class Game {
   // ---------------------------------------------------------------- settings
   /** `override` tweaks single settings on top of the tier (performance test). */
   setQuality(tier: QualityTier, override?: Partial<TierConfig>): void {
+    this.governor.reset(tier, this.autoTier);
+    this.applyTier(tier, override);
+  }
+
+  private applyTier(tier: QualityTier, override?: Partial<TierConfig>): void {
     this.tier = tier;
-    this.dynamicRes.reset();
     const c = (this.tierConfig = override ? { ...TIERS[tier], ...override } : TIERS[tier]);
     this.sun.castShadow = c.shadows;
     this.renderer.shadowMap.enabled = c.shadows;
@@ -851,8 +859,8 @@ export class Game {
   }
 
   applySettings(): void {
-    if (!this.settings.dynamicResolution && this.dynamicRes.scale !== 1) {
-      this.dynamicRes.reset();
+    if (!this.settings.dynamicResolution && this.governor.scale !== 1) {
+      this.governor.reset(this.tier, this.autoTier);
       this.resize();
     }
     this.post.configure(this.tierConfig, { motionBlur: this.settings.motionBlur });
@@ -907,7 +915,7 @@ export class Game {
     const w = Math.round(vv?.width ?? window.innerWidth);
     const h = Math.round(vv?.height ?? window.innerHeight);
     const c = this.tierConfig;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, c.pixelRatio) * c.renderScale * this.dynamicRes.scale);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, c.pixelRatio) * c.renderScale * this.governor.scale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
@@ -1156,6 +1164,8 @@ export class Game {
       this.lastTime = now;
       return;
     }
+    this.refresh.tick(now);
+    if (!this.limiter.ready(now, this.settings.fpsGoal)) return;
     try {
       this.runFrame(now);
       this.framesDone++;
@@ -1186,9 +1196,14 @@ export class Game {
     const realDt = Math.min(0.1, Math.max(0, rawDt));
     this.lastTime = now;
     this.stats.push(realDt * 1000);
-    this.benchmark(realDt);
+    // With a limit below 60 fps, long frames are intended: judge them against the limit.
+    const budget = this.settings.fpsGoal > 0 ? Math.min(1, this.settings.fpsGoal / 60) : 1;
+    this.benchmark(realDt * budget);
     // Only once the tier is settled; a tier forced by URL (tests, captures) keeps its resolution.
-    if (this.benchDone && this.settings.dynamicResolution && !this.opts.quality && this.dynamicRes.update(rawDt)) this.resize();
+    if (this.benchDone && this.settings.dynamicResolution && !this.opts.quality && this.governor.update(rawDt, targetFps(this.settings.fpsGoal, this.refresh.hz))) {
+      if (this.governor.tier !== this.tier) this.applyTier(this.governor.tier);
+      else this.resize();
+    }
     this.input.now = now / 1000;
 
     // 1. input

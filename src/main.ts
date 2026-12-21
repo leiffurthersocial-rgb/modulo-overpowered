@@ -176,6 +176,7 @@ async function boot(): Promise<void> {
   // Test / automation hook (used by Playwright smoke tests).
   (window as unknown as { __MO__: unknown }).__MO__ = {
     game,
+    perf: perf.test,
     get ready() {
       return game.ready;
     },

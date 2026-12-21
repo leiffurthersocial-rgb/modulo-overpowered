@@ -41,6 +41,7 @@ describe('performance report', () => {
     expect(recommend([row('low:view', 3), row('medium:view', 5, { failed: 'crash' }), row('high:view', 5)])).toBe('low');
     expect(recommend([row('low:view', 3, { sim: 20 }), row('medium:view', 3, { sim: 20 })])).toBe('low');
     expect(recommend([row('base', 5)])).toBeNull();
+    expect(verdict([row('low:view', 40)], HZ60)).toContain('Even low is too heavy');
   });
 
   it('explains failures, Low Power Mode, heat and the processor limit', () => {

@@ -80,7 +80,9 @@ const LIVE_TOUR = 2.5;
 const LIVE_SHORT = 0.6;
 /** Aim for this much work in the smaller burst (ms), so 1 ms clock steps don't matter. */
 const BURST_MS = 24;
-const MAX_BURST = 12;
+const MAX_BURST = 8;
+/** Frames longer than this (ms) are timed directly. */
+const SLOW_FRAME = 60;
 /** A level this many times over the frame budget makes the next one pointless (and risky). */
 const TOO_SLOW = 2.5;
 
@@ -90,6 +92,7 @@ class Cancelled extends Error {}
 /** The graphics device is gone; nothing can be drawn until the page reloads. */
 class DeviceLost extends Error {}
 
+const RELOADED = 'the page reloaded here (iPads do that when memory runs out)';
 const PENDING_KEY = 'modulo.perf.pending';
 const LAST_KEY = 'modulo.perf.last';
 /** A saved run older than this belongs to an earlier visit. */
@@ -151,6 +154,7 @@ export class PerfTest {
   private interrupted = false;
   private lost = '';
   private gpuError = '';
+  private burstError = '';
   private rows: PerfRow[] = [];
   private quality: QualityTier = 'medium';
   private interval = 1000 / 60;
@@ -173,7 +177,7 @@ export class PerfTest {
     if (this.running) return;
     this.running = true;
     this.cancelled = this.interrupted = false;
-    this.lost = this.gpuError = '';
+    this.lost = this.gpuError = this.burstError = '';
     const g = this.game;
     const backend = g.renderer.backend as unknown as { device?: Device };
     this.device = backend.device ?? null;
@@ -188,7 +192,20 @@ export class PerfTest {
     };
     document.addEventListener('visibilitychange', onHide);
     // The test needs no touch for a minute, and a locked screen would stop it.
-    const wake = await (navigator as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen').catch(() => null);
+// Not awaited: some browsers leave the request unanswered without a tap, and that must not stop the test.
+    let release = (): void => undefined;
+    try {
+      const lock = (navigator as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
+      lock?.request('screen').then(
+        (w) => {
+          release = () => void w.release().catch(() => undefined);
+          if (!this.running) release();
+        },
+        () => undefined,
+      );
+    } catch {
+      // No wake lock: the screen may dim, nothing else.
+    }
 
     let restore: (() => void) | null = null;
     let result: PerfResult | null = null;
@@ -200,6 +217,7 @@ export class PerfTest {
         primary: g.loadout.primary.id,
         infinite: g.sandbox.infiniteEnergy,
         dynamic: g.settings.dynamicResolution,
+        fpsGoal: g.settings.fpsGoal,
         paused: g.paused,
         capture: g.uiCapture,
       };
@@ -208,6 +226,7 @@ export class PerfTest {
         this.buttons(false);
         this.show();
         g.settings.dynamicResolution = saved.dynamic;
+        g.settings.fpsGoal = saved.fpsGoal;
         g.loadout.setPrimary(saved.primary, false);
         g.setInfiniteEnergy(saved.infinite);
         g.setQuality(saved.tier);
@@ -216,6 +235,7 @@ export class PerfTest {
         g.uiCapture = saved.capture;
       };
       g.settings.dynamicResolution = false; // measured at full resolution, or the numbers would hide the problem
+      g.settings.fpsGoal = 0;
       g.uiCapture = true; // a stray key must not move the player or open a menu
       g.paused = false;
       g.resetLevel(true);
@@ -230,7 +250,7 @@ export class PerfTest {
       write(PENDING_KEY, null);
       document.removeEventListener('visibilitychange', onHide);
       this.device?.removeEventListener('uncapturederror', onGpuError);
-      void wake?.release().catch(() => undefined);
+      release();
       try {
         restore?.();
       } catch (err) {
@@ -251,7 +271,8 @@ export class PerfTest {
     this.quality = p?.quality ?? tier;
     this.rows = p?.rows ?? [];
     const s = p && PERF_STEPS.find((x) => x.id === p.current);
-    if (s && !this.rows.some((r) => r.id === s.id)) this.rows.push(failedRow(s, 'the page reloaded here (iPads do that when memory runs out)'));
+    if (s && !this.rows.some((r) => r.id === s.id)) this.rows.push(failedRow(s, RELOADED));
+    if (this.rows.filter((r) => r.failed === RELOADED).length > 1) throw new Error('the browser keeps reloading the page during the test');
   }
 
   private async runSteps(): Promise<void> {
@@ -472,21 +493,40 @@ export class PerfTest {
 
   /** Cost of drawing the current frame once, see the top of the file. Stops as soon as it is precise. */
   private async burst(budget: number): Promise<Estimate> {
+    if (this.burstError) return { ms: NaN, err: NaN };
+    try {
+      return await this.measureBurst(budget);
+    } catch (err) {
+      if (err instanceof Cancelled || err instanceof Interrupted || err instanceof DeviceLost) throw err;
+      // This browser can't do it: carry on with live numbers only instead of failing every step.
+      this.burstError = err instanceof Error ? err.message : String(err);
+      return { ms: NaN, err: NaN };
+    } finally {
+      this.game.held = false;
+    }
+  }
+
+  private async measureBurst(budget: number): Promise<Estimate> {
     const g = this.game;
     g.held = true;
     await this.idle();
     await this.draw(1); // caches and clock speed back up
     const single = await this.draw(1);
     const k = Math.max(1, Math.min(MAX_BURST, Math.round(BURST_MS / Math.max(0.5, single))));
+    // On a slow device the fixed delays don't matter: timing single frames gives twice the samples.
+    const direct = single > SLOW_FRAME;
     const slopes: number[] = [];
     const end = performance.now() + budget;
     let est: Estimate;
     for (;;) {
-      // Swap the order every time, so a drift doesn't favour one side.
-      const swap = slopes.length % 2 === 1;
-      const first = await this.draw(swap ? 2 * k : k);
-      const second = await this.draw(swap ? k : 2 * k);
-      slopes.push(Math.max(0, swap ? first - second : second - first) / k);
+      if (direct) slopes.push(await this.draw(1));
+      else {
+        // Swap the order every time, so a drift doesn't favour one side.
+        const swap = slopes.length % 2 === 1;
+        const first = await this.draw(swap ? 2 * k : k);
+        const second = await this.draw(swap ? k : 2 * k);
+        slopes.push(Math.max(0, swap ? first - second : second - first) / k);
+      }
       est = trimmedMean(slopes);
       if (slopes.length >= 6 && est.err < est.ms * 0.015) break;
       if (slopes.length >= 3 && performance.now() > end) break;
@@ -511,7 +551,7 @@ export class PerfTest {
   private async idle(): Promise<void> {
     if (this.device) {
       let timer = 0;
-      const late = new Promise<never>((_, no) => (timer = window.setTimeout(() => no(new Error('the graphics chip did not answer for 20 seconds')), 20_000)));
+      const late = new Promise<never>((_, no) => (timer = window.setTimeout(() => no(new Error('the graphics chip did not answer for 8 seconds')), 8_000)));
       const lost = this.device.lost.then((i) => {
         throw new DeviceLost(`The browser took the graphics device away: ${i.message || 'unknown reason'}`);
       });
@@ -567,6 +607,7 @@ export class PerfTest {
       summary,
       ...(stopped ? ['', `STOPPED: ${stopped}`] : []),
       ...(g.frameError ? ['', `ERROR in ${g.frameErrors} frames: ${g.frameError}`] : []),
+      ...(this.burstError ? ['', `Drawing cost not available: ${this.burstError}`] : []),
       ...(this.gpuError ? ['', `GPU ERROR: ${this.gpuError.slice(0, 600)}`] : []),
       '',
       '"draw" is the time one frame needs without the display cap.',

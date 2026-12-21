@@ -8,7 +8,7 @@ import { powersScreen, type PowersScreenState } from './powersScreen';
 import { setColorblind } from './theme';
 import { PROP_ARCHETYPES } from '../content/props';
 import { SCENARIOS } from '../content/scenarios';
-import { QUALITY_TIERS } from '../settings/settings';
+import { FPS_GOALS, QUALITY_TIERS } from '../settings/settings';
 import { CREDITS } from './credits';
 import type { DebugOverlay, FpsCounter } from './debugOverlay';
 
@@ -248,7 +248,7 @@ export class Menus {
           set(() => {
             st.quality = q;
             g.autoTier = q === 'auto';
-            if (q !== 'auto') g.setQuality(q);
+            g.setQuality(q === 'auto' ? g.tier : q);
           })}
       >
         ${q[0]!.toUpperCase() + q.slice(1)}
@@ -275,7 +275,13 @@ export class Menus {
             <div class="seg">${(['auto', ...QUALITY_TIERS] as const).map(qualityBtn)}</div>
           </div>
           ${slider(`Field of view ${st.fov}°`, st.fov, 55, 100, 1, (v) => (st.fov = v))}
-          ${toggle('Lower resolution to keep 60 fps', st.dynamicResolution, () => (st.dynamicResolution = !st.dynamicResolution))}
+          <div class="field">
+            <span>FPS goal</span>
+            <div class="seg">
+              ${FPS_GOALS.map((f) => html`<button class=${st.fpsGoal === f ? 'on' : ''} @click=${() => set(() => (st.fpsGoal = f))}>${f || 'No limit'}</button>`)}
+            </div>
+          </div>
+          ${toggle('Adjust graphics to reach the goal', st.dynamicResolution, () => (st.dynamicResolution = !st.dynamicResolution))}
           ${toggle('Motion blur on dashes and big hits', st.motionBlur, () => (st.motionBlur = !st.motionBlur))}
           ${slider(`Camera shake ${Math.round(st.cameraShake * 100)}%`, st.cameraShake, 0, 1, 0.05, (v) => (st.cameraShake = v))}
           ${slider(`HUD size ${st.hudScale.toFixed(2)}×`, st.hudScale, 0.8, 1.4, 0.05, (v) => {

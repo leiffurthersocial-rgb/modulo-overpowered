@@ -120,7 +120,10 @@ export function verdict(rows: readonly PerfRow[], interval: number): string {
     if (heavy.sim + heavy.submit > (heavy.cost || 0) * 1.1) out.push('The processor is the limit there, not the graphics chip.');
   }
   const rec = recommend(rows);
-  if (rec) out.push(`Best level for this device: ${rec}.`);
+  if (rec) {
+    const fits = rows.filter((r) => r.id.startsWith(`${rec}:`)).every((r) => frameCost(r) < TARGET);
+    out.push(fits ? `Best level for this device: ${rec}.` : `Even ${rec} is too heavy for 60 fps here.`);
+  }
   const real = savings(rows).filter((s) => isReal(s));
   if (real.length > 0) out.push(`Most expensive: ${real.slice(0, 4).map((s) => `${s.label} saves ${s.ms.toFixed(1)} ms`).join(', ')}.`);
   const bases = rows.filter((r) => r.id.startsWith('base') && !r.failed && Number.isFinite(r.cost));

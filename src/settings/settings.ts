@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 export const QUALITY_TIERS = ['low', 'medium', 'high', 'ultra'] as const;
+/** Frame rate goals on offer; 0 = no limit (the graphics then aim for 60). */
+export const FPS_GOALS = [30, 60, 120, 0] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
 
-export const SETTINGS_VERSION = 7;
+export const SETTINGS_VERSION = 8;
 const KEY = 'modulo-overpowered:settings';
 
 export const SettingsSchema = z.object({
@@ -30,8 +32,10 @@ export const SettingsSchema = z.object({
   cameraShake: z.number().min(0).max(1).default(1),
   /** Radial motion blur on dashes and big impacts. */
   motionBlur: z.boolean().default(true),
-  /** Lowers the render resolution when frames run over budget. */
+  /** Adjusts resolution (and the level, when quality is auto) to reach the FPS goal. */
   dynamicResolution: z.boolean().default(true),
+  /** Frame rate goal: also the limit. A lower one saves battery and allows better graphics. */
+  fpsGoal: z.union([z.literal(30), z.literal(60), z.literal(120), z.literal(0)]).default(0),
   /** HUD scale multiplier. */
   hudScale: z.number().min(0.8).max(1.4).default(1),
   /** Colorblind-safe element palette (elements also differ by icon shape). */
@@ -78,6 +82,8 @@ export function migrate(raw: unknown): Settings {
   if (obj.version === 5) obj.version = 6;
   // v7 added the volume sliders (defaults apply).
   if (obj.version === 6) obj.version = 7;
+  // v8 added fpsGoal (default applies).
+  if (obj.version === 7) obj.version = 8;
   const parsed = SettingsSchema.safeParse(obj);
   return parsed.success ? parsed.data : defaultSettings();
 }
