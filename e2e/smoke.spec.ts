@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-/** Scripted session: movement, all 12 powers across the 4 categories, grab and throw. */
+/** Scripted session: movement, every equipped power of all nine elements, grab and throw. */
 type Mo = {
   ready: boolean;
   press(a: string, down: boolean): void;
@@ -19,7 +19,7 @@ async function tap(page: Page, action: string, holdMs = 80): Promise<void> {
 }
 
 test('boots, casts every power, logs FPS', async ({ page }, info) => {
-  // ~40 screenshots in a software renderer (no GPU in CI) are slow.
+  // Screenshots in a software renderer (no GPU in CI) are slow and dominate the run time.
   test.setTimeout(840_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -56,22 +56,25 @@ test('boots, casts every power, logs FPS', async ({ page }, info) => {
   await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.move(0, 0));
   await page.evaluate(() => (window as unknown as { __MO__: Mo }).__MO__.look(-0.6, 0));
 
-  // Every category's three powers, each held for its input type. Screenshots mid-cast and on impact.
-  type G = { game: { setCategory(id: string): void; spawnInFront(a: string, n?: number): void; loadout: { slots: ({ id: string; input: string } | null)[] } } };
-  for (const cat of ['fire', 'lightning', 'frost', 'kinetic', 'gravity']) {
+  // Every element's four equipped powers, each held for its input type. One screenshot per two powers
+  // keeps nine elements inside the time budget on slow runners.
+  type G = { game: { setCategory(id: string): void; spawnInFront(a: string, n?: number): void; loadout: { primary: { id: string }; slots: ({ id: string; input: string } | null)[] } } };
+  for (const cat of ['fire', 'lightning', 'frost', 'kinetic', 'telekinesis', 'shadow', 'earth', 'water', 'air']) {
     await page.evaluate((c) => (window as unknown as { __MO__: G }).__MO__.game.setCategory(c), cat);
+    // An unknown id is ignored by the game, which would quietly test the previous element again.
+    expect(await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.loadout.primary.id)).toBe(cat);
     await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.spawnInFront('dummy', 1));
     await page.waitForTimeout(450);
-    const slots = await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.loadout.slots.slice(0, 3).map((s) => ({ id: s!.id, input: s!.input })));
+    const slots = await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.loadout.slots.slice(0, 4).map((s) => ({ id: s!.id, input: s!.input })));
     for (const [i, s] of slots.entries()) {
       const hold = s.input === 'tap' ? 80 : s.input === 'aim_release' ? 500 : 800;
       const action = `power${i + 1}`;
       await page.evaluate((a) => (window as unknown as { __MO__: Mo }).__MO__.press(a, true), action);
       await page.waitForTimeout(hold);
-      await page.screenshot({ path: `${dir}/${cat}-${s.id}-cast.png` });
+      if (i === 1) await page.screenshot({ path: `${dir}/${cat}-${s.id}-cast.png` });
       await page.evaluate((a) => (window as unknown as { __MO__: Mo }).__MO__.press(a, false), action);
       await page.waitForTimeout(s.input === 'aim_release' ? 700 : 300);
-      await page.screenshot({ path: `${dir}/${cat}-${s.id}-impact.png` });
+      if (i === 0 || i === 3) await page.screenshot({ path: `${dir}/${cat}-${s.id}-impact.png` });
       await page.waitForTimeout(500);
     }
     // Basic attack combo + the category's movement power.
@@ -79,7 +82,6 @@ test('boots, casts every power, logs FPS', async ({ page }, info) => {
       await tap(page, 'attack');
       await page.waitForTimeout(350);
     }
-    await page.screenshot({ path: `${dir}/${cat}-attack.png` });
     await tap(page, 'movement');
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${dir}/${cat}-movement.png` });

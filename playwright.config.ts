@@ -28,7 +28,8 @@ export default defineConfig({
       name: 'desktop-chromium',
       use: {
         ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
+        // Smaller in CI: its CPUs draw every pixel, and slow runners went past the time limit at 720p.
+        viewport: process.env.CI ? { width: 960, height: 540 } : { width: 1280, height: 720 },
         // No GPU in CI/cloud containers: Chromium has no usable WebGPU adapter there (SwiftShader's
         // software WebGPU fails buffer allocation), so this exercises the WebGL2 fallback path.
         // Real WebGPU must be checked on hardware (see docs/DECISIONS.md, ADR-002).
