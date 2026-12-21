@@ -61,6 +61,7 @@ export const HERO: CharacterDef = {
     fly_forward: { clip: 'Idle_Loop', rate: 0.3 },
     dash: { clip: 'Shield_Dash', once: true, rate: 1.8 },
     slam: { clip: 'NinjaJump_Idle_Loop' },
+    slide: { clip: 'Slide_Loop' },
   },
   overlays: {
     charge: { clip: 'Spell_Simple_Idle_Loop' },

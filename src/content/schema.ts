@@ -59,6 +59,19 @@ export const MaterialDefSchema = z.object({
         grime: z.number().min(0).max(0.5).default(0.1),
         /** Ground floor reads as a shopfront: big glazing, a fascia band, warm interiors. */
         shops: z.boolean().default(true),
+        /** Wall areas use the scanned texture set (albedo, roughness, normal) instead of a flat colour. */
+        scan: z.boolean().default(false),
+        /** Brightness multiplier on the scanned albedo (scans are often darker than wanted). */
+        gain: z.number().positive().default(1),
+      }),
+      z.object({
+        /** Scanned PBR set in world scale, with macro drift, grime and puddles to hide the tiling. */
+        type: z.literal('scan'),
+        gain: z.number().positive().default(1),
+        /** Normal map strength. */
+        bump: z.number().nonnegative().default(1),
+        grime: z.number().min(0).max(0.5).default(0.12),
+        wet: z.number().min(0).max(0.6).default(0),
       }),
     ])
     .optional(),
@@ -90,6 +103,8 @@ export const PropArchetypeSchema = z.object({
   collider: z.object({ shape: z.enum(['box', 'cylinder', 'ball', 'capsule']), size: z.array(z.number()).min(1).max(3) }),
   mass: z.number().positive(),
   parts: z.array(PartSchema).min(1),
+  /** Scanned model from the asset manifest, centred on the collider; `parts` is the fallback. */
+  model: z.string().optional(),
   grabbable: z.boolean().default(true),
   /** Training dummies get health, stun and auto-reset. */
   dummy: z.boolean().default(false),
@@ -155,7 +170,9 @@ const StackSchema = z.object({
 /** Static set dressing: parts merged into the level's static meshes (one draw call per material). */
 export const DecorKindSchema = z.object({
   id: z.string(),
-  parts: z.array(PartSchema).min(1),
+  parts: z.array(PartSchema).default([]),
+  /** Scanned model from the asset manifest (instanced), standing on the placement point. */
+  model: z.string().optional(),
   /** Optional static collider (local to the item). */
   collider: z.object({ shape: z.enum(['box', 'cylinder']), size: vec3, offset: vec3.default([0, 0, 0]) }).optional(),
 });
@@ -193,6 +210,8 @@ export const LevelSchema = z.object({
   props: z.array(PropPlacementSchema).default([]),
   stacks: z.array(StackSchema).default([]),
   decor: z.array(DecorPlacementSchema).default([]),
+  /** Timed movement lines: rings to pass in order; `par` seconds earns gold. */
+  routes: z.array(z.object({ id: z.string(), name: z.string(), par: z.number().positive(), points: z.array(vec3).min(2) })).default([]),
   killY: z.number().default(-50),
 });
 export type LevelDef = z.infer<typeof LevelSchema>;

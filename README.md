@@ -29,6 +29,7 @@ Pick powers and slots on the **Powers** screen (top-right button, Tab tap, or Vi
 | --- | --- |
 | Move / look | WASD or arrows / mouse |
 | Jump / sprint | Space / Shift (jump at a wall to wall-run, climb or mantle) |
+| Slide | hold Z while running; jump out of it to keep the speed |
 | Basic attack (3-hit combo) | Left mouse |
 | Powers 1–4 | Right mouse, E, R, F (or 1–4) |
 | Movement power | C (or 5) |
@@ -48,7 +49,8 @@ Pick powers and slots on the **Powers** screen (top-right button, Tab tap, or Vi
 | Button | Action |
 | --- | --- |
 | Sticks | Move / look |
-| RT / LT / Y / R3 or D-pad up | Powers 1–4 |
+| RT / LT / Y / D-pad up | Powers 1–4 |
+| R3 | Slide (hold while running) |
 | X / A / B | Attack / jump / movement power |
 | LB / RB | Previous / next category |
 | D-pad down / left | Grab / sandbox menu |

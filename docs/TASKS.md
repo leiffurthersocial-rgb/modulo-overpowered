@@ -186,6 +186,8 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [ ] Next: texture pass (facades `concrete_wall_008`/`brick_wall_006` style sets via `polyHavenId`, verify ids; paving rescale), re-capture lighting on high and run the visual reviewer again
 
 ## Next milestone (see docs/NOTES.md → Next up)
-- [ ] Performance pass: per-tier perf table, perf-reviewer, merge prop parts, cascade/shadow-caster budget, dynamic resolution on iPad
-- [ ] Map rework: districts built for movement (rooftop chains, wall-run corridors, arenas, destructible zone), texture pass via Poly Haven
-- [ ] Parkour and movement: momentum chaining, ledge grab/climb, vault, wall-run transfers, coyote/buffer everywhere, camera lean, movement test course
+- [x] Performance pass (real iPad/desktop numbers still open): per-tier perf table, perf-reviewer, merge prop parts, cascade/shadow-caster budget, dynamic resolution on iPad
+- [x] Map rework: districts built for movement (rooftop chains, wall-run corridors, arenas, destructible zone), texture pass via Poly Haven
+- [x] Parkour and movement: slide, momentum, landing roll and dip, four timed routes
+- [ ] Movement leftovers: ledge hang, wall-run to wall-run transfers
+- [ ] Reviewer round on the new map and movement (visual, gameplay, code)

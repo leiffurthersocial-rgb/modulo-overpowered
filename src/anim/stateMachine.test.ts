@@ -8,6 +8,7 @@ const base: AnimParams = {
   flying: false,
   dashing: false,
   slamming: false,
+  sliding: false,
   sinceLanded: 10,
   landImpact: 0,
   airTime: 0,

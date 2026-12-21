@@ -5,7 +5,7 @@ export const KEY_BINDINGS: Record<string, ButtonAction> = {
   Space: 'jump',
   ShiftLeft: 'sprint',
   ShiftRight: 'sprint',
-  ControlLeft: 'descend',
+  // Not Ctrl: Ctrl+W (slide while running) closes the browser tab.
   KeyZ: 'descend',
   Digit1: 'power1',
   Digit2: 'power2',
@@ -55,7 +55,7 @@ export const GAMEPAD_BINDINGS: Record<number, ButtonAction> = {
   8: 'wheel', // View / Share: tap = Powers screen, hold = wheel
   9: 'pause', // Start / Options
   10: 'sprint', // L3
-  11: 'power4', // R3
+  11: 'descend', // R3: slide (and descend in flight)
   12: 'power4', // D-pad up
   13: 'ultimate', // D-pad down
   14: 'sandbox_menu', // D-pad left
@@ -78,13 +78,15 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     grab: 'G',
     jump: 'Space',
     sprint: 'Shift',
+    descend: 'Z',
   },
   gamepad: {
     attack: 'X',
     power1: 'RT',
     power2: 'LT',
     power3: 'Y',
-    power4: 'R3',
+    power4: 'D-pad up',
+    descend: 'R3',
     movement: 'B',
     dash: 'LB',
     swap_next: 'RB',

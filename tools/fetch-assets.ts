@@ -8,9 +8,9 @@
  * Usage: npm run assets:fetch [-- --force]
  */
 import { mkdir, writeFile, access } from 'node:fs/promises';
-import { join, basename } from 'node:path';
+import { join, basename, dirname, normalize } from 'node:path';
 import { unzipSync } from 'fflate';
-import { MATERIALS, HDRIS, AMBIENTCG_MAPS, POLYHAVEN_MAPS, materialSrcDir } from './assets.manifest';
+import { MATERIALS, HDRIS, MODELS, AMBIENTCG_MAPS, POLYHAVEN_MAPS, materialSrcDir } from './assets.manifest';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SRC = join(ROOT, 'assets-src');
@@ -118,10 +118,37 @@ async function fetchHdri(h: (typeof HDRIS)[number]): Promise<void> {
   await writeFile(out, data);
 }
 
+/** Poly Haven glTF + its buffers/textures at 1K. Paths are confined to the model's folder. */
+async function fetchModel(id: string): Promise<void> {
+  const dir = join(SRC, 'polyhaven-models', id);
+  const main = join(dir, `${id}.gltf`);
+  if (!force && (await exists(main))) {
+    console.log(`= ${id} (cached)`);
+    return;
+  }
+  const info = (await (await fetch(`https://api.polyhaven.com/files/${encodeURIComponent(id)}`)).json()) as {
+    gltf: Record<string, { gltf: { url: string; include: Record<string, { url: string }> } }>;
+  };
+  const src = info.gltf['1k']?.gltf;
+  if (!src) throw new Error(`No 1k glTF for ${id}`);
+  console.log(`↓ Poly Haven model ${id}`);
+  const files = Object.entries(src.include).map(([p, f]) => [p, f.url] as const);
+  for (const [path, href] of files) {
+    const rel = normalize(path);
+    if (rel.startsWith('..') || rel.startsWith('/') || !/\.(bin|jpg|png)$/i.test(rel)) throw new Error(`Unexpected file ${path}`);
+    if (new URL(href).hostname !== 'dl.polyhaven.org') throw new Error(`Unexpected host for ${path}`);
+    await mkdir(dirname(join(dir, rel)), { recursive: true });
+    await writeFile(join(dir, rel), await download(href));
+  }
+  if (new URL(src.url).hostname !== 'dl.polyhaven.org') throw new Error(`Unexpected host for ${id}`);
+  await writeFile(main, await download(src.url)); // last: its presence marks a complete download
+}
+
 async function main(): Promise<void> {
   await mkdir(SRC, { recursive: true });
   for (const m of MATERIALS) await fetchMaterial(m);
   for (const h of HDRIS) await fetchHdri(h);
+  for (const id of new Set(MODELS.map((m) => m.polyHavenId))) await fetchModel(id);
   console.log('done → assets-src/. Next: npm run assets:build');
 }
 

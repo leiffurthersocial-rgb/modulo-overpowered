@@ -24,11 +24,46 @@ export interface HdriSource {
 
 export const MATERIALS: MaterialSource[] = [
   { key: 'concrete', ambientCgId: 'Concrete034', resolution: '1K', tileSize: 4 },
-  { key: 'asphalt', ambientCgId: 'Asphalt031', resolution: '1K', tileSize: 6 },
-  { key: 'paving', ambientCgId: 'PavingStones138', resolution: '1K', tileSize: 3 },
+  { key: 'asphalt', polyHavenId: 'asphalt_02', resolution: '1K', tileSize: 5 },
+  { key: 'paving', polyHavenId: 'large_floor_tiles_02', resolution: '1K', tileSize: 4 },
+  { key: 'brick', polyHavenId: 'brick_wall_09', resolution: '1K', tileSize: 3 },
+  { key: 'plaster', polyHavenId: 'white_plaster_02', resolution: '1K', tileSize: 4 },
+  { key: 'facadeTile', polyHavenId: 'concrete_tile_facade', resolution: '1K', tileSize: 3 },
+  { key: 'slabWall', polyHavenId: 'concrete_slab_wall_02', resolution: '1K', tileSize: 3 },
   { key: 'metal', ambientCgId: 'MetalPlates006', resolution: '1K', tileSize: 2 },
   { key: 'paintedMetal', ambientCgId: 'PaintedMetal004', resolution: '1K', tileSize: 2 },
   { key: 'wood', ambientCgId: 'Planks037A', resolution: '1K', tileSize: 1.5 },
+];
+
+/** A scanned Poly Haven model, baked down to one small mesh + one 512 px texture set. */
+export interface ModelSource {
+  /** Key used by the game (`model` on prop archetypes and decor kinds). */
+  key: string;
+  polyHavenId: string;
+  /** Only nodes whose name matches (packs ship several variants side by side). */
+  nodes?: RegExp;
+  /** Triangle budget after simplification. */
+  tris: number;
+  /**
+   * Final size in metres: a uniform scale, or an exact bounding box [x, y, z] when the
+   * model must match a prop collider. The baked mesh is centred on the origin.
+   */
+  fit: number | [number, number, number];
+}
+
+export const MODELS: ModelSource[] = [
+  // Props: boxes match the colliders in src/content/props.ts.
+  { key: 'car', polyHavenId: 'covered_car', tris: 3200, fit: [1.9, 1.5, 4.5] },
+  { key: 'barrier', polyHavenId: 'concrete_road_barrier', tris: 900, fit: [1.6, 0.85, 0.6] },
+  { key: 'barrelRed', polyHavenId: 'Barrel_01', tris: 900, fit: [0.84, 1.2, 0.84] },
+  { key: 'barrelBlue', polyHavenId: 'barrel_03', tris: 900, fit: [0.84, 1.2, 0.84] },
+  { key: 'trashCan', polyHavenId: 'metal_trash_can', nodes: /^metal_trash_can(_handle_(left|right))?$/, tris: 1200, fit: [0.66, 0.95, 0.6] },
+  // Set dressing.
+  { key: 'utilityBox', polyHavenId: 'utility_box_02', tris: 700, fit: 1.2 },
+  { key: 'aircon', polyHavenId: 'exterior_aircon_unit', nodes: /^exterior_aircon_unit$/, tris: 1200, fit: 1.7 },
+  { key: 'hydrant', polyHavenId: 'fire_hydrant', nodes: /^fire_hydrant(_cap_0\d)?$/, tris: 1200, fit: 1.1 },
+  { key: 'shutter', polyHavenId: 'rollershutter_door', nodes: /^rollershutter_door$/, tris: 600, fit: 1.4 },
+  { key: 'shutterGraffiti', polyHavenId: 'rollershutter_door', nodes: /^rollershutter_door_graffiti$/, tris: 600, fit: 1.4 },
 ];
 
 export const HDRIS: HdriSource[] = [

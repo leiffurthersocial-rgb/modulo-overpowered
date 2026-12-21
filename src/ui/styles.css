@@ -1890,3 +1890,29 @@ button.on {
   left: calc(250px + var(--safe-l));
   top: calc(12px + var(--safe-t));
 }
+.trial-hud {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 6;
+}
+.trial-clock {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.trial-hud[data-medal='gold'] .trial-clock {
+  color: #ffcf4a;
+}
+.trial-hud[data-medal='silver'] .trial-clock {
+  color: #d5dde8;
+}
+.trial-hud[data-medal='bronze'] .trial-clock {
+  color: #e39a62;
+}

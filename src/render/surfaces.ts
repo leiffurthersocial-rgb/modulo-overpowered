@@ -1,11 +1,14 @@
 import * as THREE from 'three/webgpu';
 import {
   abs,
+  cameraPosition,
   color,
   float,
   floor,
   fract,
   fwidth,
+  materialColor,
+  materialRoughness,
   max,
   min,
   mix,
@@ -14,6 +17,7 @@ import {
   positionWorld,
   select,
   smoothstep,
+  step,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -37,6 +41,8 @@ export interface SurfaceNodes {
   roughness: F;
   metalness?: F;
   emissive?: V3;
+  /** 0..1 mask of smooth areas (glass, puddles) where the scanned normal map must fade out. */
+  smooth?: F;
 }
 
 /** Cheap 2D hash → [0, 1). */
@@ -83,6 +89,35 @@ export function contactAONode(height: number): F {
   return mix(float(1), mix(float(0.55), float(1), t), vertical) as F;
 }
 
+/**
+ * Puddles: a low-frequency noise threshold on up faces. The water is a mirror (roughness
+ * ~0.04) over a darkened surface, with a damp, darker rim; joints (`fill`) go first.
+ */
+function puddles(wet: number, col: V3, rough: F, fill: F): SurfaceNodes {
+  if (wet <= 0) return { color: col, roughness: rough };
+  const [, up] = planarCoord();
+  const n = mx_noise_float(vec3(positionWorld.x.mul(0.05), float(0), positionWorld.z.mul(0.07)))
+    .add(mx_noise_float(positionWorld.mul(0.31)).mul(0.25))
+    .add(fill.mul(0.12));
+  const t = 0.36 - wet * 1.3;
+  const pool = smoothstep(t, t + 0.05, n).mul(up) as F;
+  const damp = smoothstep(t - 0.14, t, n).mul(up) as F;
+  return {
+    color: col.mul(mix(float(1), float(0.72), damp)).mul(mix(float(1), float(0.55), pool)) as V3,
+    roughness: mix(mix(rough, rough.mul(0.55), damp), float(0.035), pool) as F,
+    smooth: pool,
+  };
+}
+
+/** Scanned set (map × tint) plus world-space drift, so a 4 m tile never reads as a pattern. */
+function scan(s: Extract<NonNullable<MaterialDef['style']>, { type: 'scan' }>): SurfaceNodes {
+  const macro = mx_noise_float(positionWorld.mul(0.045));
+  const drift = vec3(macro.mul(0.9), macro, macro.mul(1.1)).mul(s.grime).add(1);
+  const col = materialColor.rgb.mul(s.gain).mul(grimeNoise(s.grime)).mul(drift) as V3;
+  const rough = materialRoughness.add(macro.mul(0.12)).clamp(0.05, 1) as F;
+  return puddles(s.wet, col, rough, float(0) as F);
+}
+
 function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, { type: 'slabs' }>): SurfaceNodes {
   const [coord] = planarCoord();
   const size = vec2(s.cell[0], s.cell[1]);
@@ -107,24 +142,12 @@ function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, {
     const bevel = smoothstep(float(0), float(0.06), min(edge.x, edge.y));
     base = base.mul(mix(float(0.84), float(1), bevel)) as V3;
   }
-  let col = mix(base.mul(grime), color(s.jointColor), j) as V3;
+  const col = mix(base.mul(grime), color(s.jointColor), j) as V3;
   // Polished / scuffed patches: low-frequency roughness drift, plus per-slab variation.
   const polish = mx_noise_float(positionWorld.mul(0.09)).mul(0.16);
-  let rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)).add(polish), float(1), j).clamp(0.04, 1) as F;
-  if (s.wet > 0) {
-    // Puddles: a low-frequency noise threshold on up faces. The water is a mirror (roughness
-    // ~0.04) over a darkened surface, with a damp, darker rim; joints fill first.
-    const [, up] = planarCoord();
-    const n = mx_noise_float(vec3(positionWorld.x.mul(0.05), float(0), positionWorld.z.mul(0.07)))
-      .add(mx_noise_float(positionWorld.mul(0.31)).mul(0.25))
-      .add(j.mul(0.12));
-    const t = 0.36 - s.wet * 1.3;
-    const pool = smoothstep(t, t + 0.05, n).mul(up) as F;
-    const damp = smoothstep(t - 0.14, t, n).mul(up) as F;
-    col = col.mul(mix(float(1), float(0.72), damp)).mul(mix(float(1), float(0.55), pool)) as V3;
-    rough = mix(mix(rough, rough.mul(0.55), damp), float(0.035), pool) as F;
-  }
-  return { color: col, roughness: rough };
+  const rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)).add(polish), float(1), j).clamp(0.04, 1) as F;
+  const w = puddles(s.wet, col, rough, j);
+  return { color: w.color, roughness: w.roughness, smooth: w.smooth };
 }
 
 function facade(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, { type: 'facade' }>): SurfaceNodes {
@@ -160,25 +183,69 @@ function facade(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, 
   const slabLine = float(1).sub(smoothstep(float(0.035).sub(fwv), float(0.035).add(fwv), fv)).mul(aboveBase).mul(0.18);
   const plinth = float(1).sub(aboveBase).mul(0.12);
   const grime = grimeNoise(s.grime);
-  const wall = color(def.color).mul(grime).mul(float(1).sub(slabLine).sub(plinth));
+  const base = s.scan ? materialColor.rgb.mul(s.gain) : color(def.color);
+  const wall = base.mul(grime).mul(float(1).sub(slabLine).sub(plinth));
   const roofCol = color(s.roof ?? def.color).mul(grime).mul(0.82);
   const h = hash2(cell.add(floor(positionWorld.x.add(positionWorld.z).div(40)).mul(13.0)));
   const lit = h.greaterThan(1 - s.litChance).select(float(1), float(0)).mul(win);
-  // Glass varies a touch per pane so the grid doesn't read as one decal.
-  const glass = color(s.glass).mul(float(0.85).add(h.mul(0.3)));
   const shopId = hash2(vec2(floor(u), floor(positionWorld.x.add(positionWorld.z).div(23))).add(vec2(31.0, 5.0)));
-  const shopGlass = color(s.glass).mul(0.75);
-  let col = mix(mix(wall, roofCol, up), glass, win) as V3;
-  col = mix(mix(col, color('#26282c'), fascia), shopGlass, shop) as V3;
-  const glazing = win.add(shop);
-  const rough = mix(mix(float(def.roughness), float(0.06), glazing), float(0.5), fascia) as F;
-  // Most shops are lit inside (a warm, dim glow low in the glazing); a few are dark.
-  const shopLit = shop.mul(shopId.greaterThan(0.3).select(float(1), float(0))).mul(float(1).sub(smoothstep(0.1, 0.7, coord.y.div(s.base)).mul(0.6)));
-  const emissive = color(s.lit)
-    .mul(lit.mul(s.litIntensity).mul(float(0.7).add(h.mul(0.6))))
-    .add(color('#ffc890').mul(shopLit.mul(0.12).mul(float(0.7).add(shopId.mul(0.5))))) as V3;
-  return { color: col, roughness: rough, metalness: mix(float(def.metalness), float(0.1), glazing) as F, emissive };
+  const glazing = win.add(shop) as F;
+
+  // Interior mapping (Joost van Dongen's technique): trace the view ray into a box room
+  // behind each pane, so windows have real parallax without any geometry.
+  const isShop = float(1).sub(aboveBase);
+  const roomV = mix(fv, coord.y.div(Math.max(s.base, 0.1)), isShop) as F;
+  const roomH = mix(float(s.floor), float(Math.max(s.base, 0.1)), isShop);
+  const view = positionWorld.sub(cameraPosition);
+  const n = abs(normalWorld);
+  const viewU = select(n.x.greaterThan(n.z), view.z, view.x);
+  const inward = max(view.dot(normalWorld).negate(), float(1e-3));
+  const safe = (x: F): F => select(abs(x).lessThan(1e-4), float(1e-4), x) as F;
+  const rdU = safe(viewU.div(s.bay) as F);
+  const rdV = safe(view.y.div(roomH) as F);
+  const tU = step(0, rdU).sub(fu).div(rdU);
+  const tV = step(0, rdV).sub(roomV).div(rdV);
+  const tW = float(ROOM_DEPTH).div(inward);
+  const t = min(min(tU, tV), tW);
+  const hitU = fu.add(rdU.mul(t));
+  const hitV = roomV.add(rdV.mul(t));
+  const depth = inward.mul(t).div(ROOM_DEPTH);
+  const onBack = step(tW, min(tU, tV));
+  const onLevel = float(1).sub(onBack).mul(step(tV, tU));
+  const ceiling = onLevel.mul(step(0, rdV));
+  // Room paint varies per cell; the lower back wall carries a dark band (furniture, counters).
+  const paint = mix(vec3(0.62, 0.55, 0.46), vec3(0.42, 0.47, 0.54), hash2(cell.add(vec2(3.0, 17.0))));
+  const furniture = onBack.mul(step(hitV, float(0.22).add(hash2(vec2(floor(hitU.mul(5)), cell.y.add(cell.x))).mul(0.26)))).mul(0.6);
+  const surface = mix(mix(float(0.42), float(1), onBack), mix(float(0.16), float(0.7), step(0, rdV)), onLevel).mul(float(1).sub(furniture));
+  const lamp = ceiling.mul(smoothstep(0.24, 0.1, abs(hitU.sub(0.5)))).mul(smoothstep(0.3, 0.2, abs(depth.sub(0.45))));
+  const room = paint.mul(surface).mul(float(1).sub(depth.mul(0.35)));
+  // Blinds: some panes are covered from the top down.
+  const blindH = hash2(cell.add(vec2(11.0, 29.0)));
+  const blind = step(float(1.25).sub(blindH.mul(0.75)), fv).mul(win).mul(aboveBase);
+  // Window frame + centre mullion, and a soft shadow under the lintel: the pane sits back.
+  const edgeU = min(fu, float(1).sub(fu)).sub(0.06);
+  const frame = max(smoothstep(float(0.03).add(fwu), float(0.03), edgeU), smoothstep(float(0.012).add(fwu), float(0.012), abs(fu.sub(0.5)))).mul(glazing) as F;
+  const lintel = mix(float(1), float(0.35), smoothstep(0.76, 0.88, fv).mul(win));
+
+  const glass = mix(color(s.glass).mul(0.35), vec3(0.5, 0.49, 0.46), blind).mul(lintel);
+  let col = mix(mix(wall, roofCol, up), glass, glazing) as V3;
+  col = mix(mix(col, color('#26282c'), fascia), color('#2b2e33'), frame) as V3;
+  const wallRough = s.scan ? materialRoughness : float(def.roughness);
+  const rough = mix(mix(mix(wallRough, float(0.07), glazing), float(0.5), fascia), float(0.55), max(frame, blind)) as F;
+  // Rooms glow by daylight bounce; lit rooms and most shops have their lamps on.
+  const shopLit = shop.mul(shopId.greaterThan(0.3).select(float(1), float(0)));
+  const lights = lit.mul(s.litIntensity).mul(float(0.7).add(h.mul(0.6))).add(shopLit.mul(0.35));
+  const open = glazing.mul(float(1).sub(max(frame, blind)));
+  const emissive = room
+    .mul(mix(vec3(0.05, 0.055, 0.065), color(s.lit).mul(1.3), lights.clamp(0, 1)))
+    .add(color(s.lit).mul(lamp).mul(lights).mul(2))
+    .mul(open)
+    .add(color(s.lit).mul(blind).mul(lit).mul(0.35))
+    .mul(lintel) as V3;
+  return { color: col, roughness: rough, metalness: mix(float(def.metalness), float(0), glazing) as F, emissive, smooth: glazing };
 }
+
+const ROOM_DEPTH = 5;
 
 /** Applies a material's procedural style (if any) and contact AO to a node material. */
 export function applySurface(m: THREE.MeshStandardNodeMaterial, def: MaterialDef): void {
@@ -187,9 +254,10 @@ export function applySurface(m: THREE.MeshStandardNodeMaterial, def: MaterialDef
     if (def.contactAO > 0) m.colorNode = color(def.color).mul(ao);
     return;
   }
-  const s = def.style.type === 'slabs' ? slabs(def, def.style) : facade(def, def.style);
+  const s = def.style.type === 'slabs' ? slabs(def, def.style) : def.style.type === 'scan' ? scan(def.style) : facade(def, def.style);
   m.colorNode = def.contactAO > 0 ? s.color.mul(ao) : s.color;
   m.roughnessNode = s.roughness;
   if (s.metalness) m.metalnessNode = s.metalness;
   if (s.emissive) m.emissiveNode = s.emissive;
+  if (s.smooth) m.userData.smooth = s.smooth;
 }

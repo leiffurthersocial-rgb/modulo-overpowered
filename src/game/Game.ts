@@ -10,6 +10,8 @@ import { GamepadDevice, KeyboardMouseDevice, type LookSettings } from '../input/
 import { Physics } from '../physics/physics';
 import { createRenderer, type Backend } from '../render/renderer';
 import { MaterialLibrary, type AssetManifest } from '../render/materials';
+import { ModelLibrary } from '../render/models';
+import { TimeTrial, TrialRings, type TrialEvents } from './timeTrial';
 import { DynamicResolution } from '../render/dynamicResolution';
 import { TIERS, adjustTierForBenchmark, detectTier, percentile, type TierConfig } from '../render/quality';
 import { GameWorld } from './world';
@@ -73,6 +75,8 @@ export interface GameEvents {
   toast: string;
   /** Arena mode state (phase, wave, score); emitted on every change. */
   arena: ArenaStatus;
+  /** A timed movement line was completed. */
+  trialFinished: NonNullable<TrialEvents['finish']>;
 }
 
 const _renderPos = new THREE.Vector3();
@@ -81,6 +85,7 @@ const AIR_FLIP_TIME = 0.42;
 const _v = new THREE.Vector3();
 const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
 const _fbAt = new THREE.Vector3();
 /** Hit light colour per element: the category's primary colour. */
 const ELEMENT_LIGHT = new Map<string, string>([...CATEGORIES.values()].map((c) => [c.element, c.palette.primary]));
@@ -112,6 +117,25 @@ export class FrameStats {
       this.acc = 0;
       this.frames = 0;
     }
+  }
+}
+
+const TRIAL_KEY = 'mo.trialBests';
+
+function loadTrialBests(): Record<string, number> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TRIAL_KEY) ?? '{}') as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(raw).filter((e): e is [string, number] => typeof e[1] === 'number'));
+  } catch {
+    return {};
+  }
+}
+
+function saveTrialBests(best: Record<string, number>): void {
+  try {
+    localStorage.setItem(TRIAL_KEY, JSON.stringify(best));
+  } catch {
+    /* storage unavailable: bests stay in memory */
   }
 }
 
@@ -185,6 +209,9 @@ export class Game {
   /** Active world grade (ultimates). */
   private csm: CSMShadowNode | null = null;
   readonly dynamicRes = new DynamicResolution();
+  readonly trial = new TimeTrial(TEST_BLOCK.routes, loadTrialBests());
+  private trialRings!: TrialRings;
+  private seenSlides = 0;
   /** Sun in-scatter strength in the fog (dimmed by ultimate grades). */
   private readonly fogGlow = uniform(1);
   /** Last hit-reaction time per entity (real seconds). */
@@ -226,7 +253,9 @@ export class Game {
     this.setupLights();
     this.post = new PostFX(this.renderer, this.scene, this.camera);
 
-    this.level = new LevelBuilder(this.scene, physics, this.materials, this.world);
+    const models = new ModelLibrary();
+    if (manifest?.models) await models.load(manifest.models, this.opts.baseUrl, 6000);
+    this.level = new LevelBuilder(this.scene, physics, this.materials, this.world, models);
     this.level.buildStatic(TEST_BLOCK);
     this.level.spawnLevelProps(TEST_BLOCK);
 
@@ -242,6 +271,7 @@ export class Game {
     this.scene.add(this.rig.root);
     this.afterimages = new Afterimages(this.scene, this.rig.root);
     this.vfx = new VfxSystem(this.scene);
+    this.trialRings = new TrialRings(this.scene, this.trial);
     this.vfx.groundAt = (x, y, z) => (physics.raycast(x, y + 0.5, z, 0, -1, 0, 30, GROUPS.queryStatic, _ray) ? _ray.y : y - 30);
 
     onProgress(0.6, 'Loading powers');
@@ -1097,6 +1127,7 @@ export class Game {
       this.arena.fixedUpdate(FIXED_DT);
       this.tickSummons(FIXED_DT);
       this.loadout.tick(FIXED_DT);
+      if (!this.arena.active && this.labTargets.length === 0) this.updateTrial(FIXED_DT);
       if (this.player.events.landed > 0) this.onLanded(this.player.events.landed);
       if (this.player.pos.y < TEST_BLOCK.killY) this.player.teleport(this.player.spawn, this.player.spawnYaw);
       this.input.consumeEdges();
@@ -1172,9 +1203,42 @@ export class Game {
     else this.vfx.setAim(null, _v, 0, 0, '#ffffff', dt);
   }
 
+  private updateTrial(dt: number): void {
+    const t = this.trial;
+    t.fixedUpdate(dt, this.player.prevPos, this.player.pos);
+    const ev = t.events;
+    if (ev.start) this.sfx.play('swap', 0);
+    if (ev.ring > 0) {
+      _v.fromArray((t.active ?? ev.finish!.route).points[ev.ring]!);
+      _v2.copy(this.player.velocity).setY(0).normalize();
+      this.vfx.ring(_v, 4.2, _c2.set('#5ff0ff').multiplyScalar(2), 0.4, _v2);
+      this.cam.kickFov(4);
+      this.sfx.play('swap', 0);
+    }
+    if (ev.finish) {
+      saveTrialBests(t.best);
+      this.events.emit('trialFinished', ev.finish);
+    }
+  }
+
+  /** Puts the player in a route's first ring, facing the second. */
+  gotoTrial(id: string): void {
+    const r = this.trial.routes.find((x) => x.id === id);
+    if (!r) return;
+    this.trial.cancel();
+    const [a, b] = [r.points[0]!, r.points[1]!];
+    const yaw = Math.atan2(-(b[0] - a[0]), -(b[2] - a[2]));
+    _v.fromArray(a);
+    this.player.teleport(_v, yaw);
+    this.cam.snapBehind(yaw);
+  }
+
   private onLanded(speed: number): void {
     this.sinceLanded = 0;
     this.landImpact = speed;
+    this.cam.land(speed);
+    // Hard landing at speed: roll through it instead of stopping dead.
+    if (speed > 15 && !this.player.sliding && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 5 && !this.player.hasStatus('slamming')) this.rig.playAction('roll');
     if (speed > 12) {
       this.sfx.play('land');
       this.cam.addTrauma(Math.min(0.5, (speed - 12) * 0.025) * this.settings.cameraShake);
@@ -1195,6 +1259,7 @@ export class Game {
       flying: p.mode === 'flight',
       dashing: p.override.active && p.hasStatus('afterimage'),
       slamming: p.hasStatus('slamming'),
+      sliding: p.sliding,
       sinceLanded: this.sinceLanded,
       landImpact: this.landImpact,
       airTime: p.airTime,
@@ -1320,6 +1385,16 @@ export class Game {
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.5);
       this.sfx.play('swing', 0);
     }
+    if (p.sliding) {
+      _fbAt.set(_renderPos.x, _renderPos.y - 0.85, _renderPos.z);
+      if (Math.random() < dt * 26) this.vfx.play('dust', _fbAt, '#c9c4bb', 0.45);
+    }
+    if (p.slides !== this.seenSlides) {
+      this.seenSlides = p.slides;
+      this.cam.kickFov(5);
+      this.sfx.play('leap', 0);
+    }
+    this.trialRings.update(dt, !this.arena.active && this.labTargets.length === 0);
     const gi = this.grab.gripInfo;
     this.rig.setGrip(this.grab.holding, gi.y - PLAYER_HEIGHT / 2, gi.z, gi.halfWidth);
     this.rig.apply(this.blend.weights, this.blend.time, this.blend.current, this.overlay.current, this.overlay.weight, this.overlay.time, params.speed, this.cam.pitch, dt);

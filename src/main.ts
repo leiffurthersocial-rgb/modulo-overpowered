@@ -5,6 +5,7 @@ import { Game } from './game/Game';
 import { Hud } from './ui/hud';
 import { DamageNumbers } from './ui/damageNumbers';
 import { ArenaHud } from './ui/arenaHud';
+import { TrialHud } from './ui/trialHud';
 import { DebugOverlay, FpsCounter } from './ui/debugOverlay';
 import { Menus } from './ui/menus';
 import { TouchControls } from './ui/touchControls';
@@ -62,6 +63,7 @@ async function boot(): Promise<void> {
   const dmgNumbers = new DamageNumbers(uiRoot, game);
   const hud = new Hud(uiRoot, game, { powers: () => menus.toggle('powers'), sandbox: () => menus.toggle('sandbox'), pause: () => menus.toggle('pause') });
   hud.setScale(game.settings.hudScale);
+  const trialHud = new TrialHud(uiRoot, game);
   const arenaHud = new ArenaHud(uiRoot, game, () => undefined);
   setColorblind(game.settings.colorblind);
   const debug = new DebugOverlay(uiRoot, game);
@@ -121,6 +123,7 @@ async function boot(): Promise<void> {
     dmgNumbers.update(dt);
     hud.update(dt);
     arenaHud.update(dt);
+    trialHud.update(dt);
     lab.update(dt);
     debug.update(dt);
     fpsCounter.update(dt);

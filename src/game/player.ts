@@ -74,6 +74,28 @@ export const WALL_TUNING = {
   coyote: 0.15,
 };
 
+/** Slide + momentum tuning: speed you earned (dash, drop, slide) is yours until you waste it. */
+export const SLIDE_TUNING = {
+  /** Horizontal speed needed to start, and the speed at which the slide runs out. */
+  minSpeed: 6,
+  endSpeed: 4.5,
+  /** Kick on entry, up to `boostCap`; can't be farmed more often than `boostCooldown`. */
+  boost: 3.5,
+  boostCap: 17,
+  boostCooldown: 0.9,
+  /** Deceleration on the flat, and acceleration per metre of drop (stairs, ramps). */
+  friction: 6.5,
+  downhill: 9,
+  /** Steering while sliding (rad/s). */
+  steer: 2.4,
+  /** Jumping out of a slide keeps the speed and adds a bit. */
+  jumpBonus: 1.08,
+  jumpSpeed: 10.8,
+  /** Above max run speed and steering with it: gentle drag instead of a hard clamp. */
+  overspeedGround: 9,
+  overspeedAir: 2.5,
+};
+
 export type MovementMode = 'ground' | 'flight';
 /** Below this horizontal speed (m/s), touching the ground in flight lands you. */
 export const FLIGHT_LAND_SPEED = 6;
@@ -158,6 +180,13 @@ export class Player {
     /** A mantle that failed (timed out) is spent until the player lands again. */
     mantleUsed: false,
   };
+  /** Slide state (read by animation and camera). */
+  sliding = false;
+  /** Slides started so far (frame loop: feedback). */
+  slides = 0;
+  private slideCooldown = 0;
+  /** How far the last step went down (m): slopes feed the slide. */
+  private lastStepY = 0;
   /** Times the player has been knocked out (the Arena ends its run on a change). */
   knockouts = 0;
   /** Wall jumps so far; the frame loop compares it to fire VFX/SFX exactly once each. */
@@ -424,6 +453,7 @@ export class Player {
     this.yaw = this.prevYaw = yaw;
     this.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
     this.override.active = false;
+    this.sliding = false;
     this.wall.mode = 'none';
     this.wall.coyote = 0;
     this.wall.regrab = 0;
@@ -525,7 +555,53 @@ export class Player {
     return true;
   }
 
+  /**
+   * Slide: hold descend while moving fast on the ground (or land with it held). Loses speed
+   * slowly on the flat, gains it downhill, steers wide, and a jump out keeps all of it.
+   */
+  private updateSlide(dt: number, input: ActionState): boolean {
+    const S = SLIDE_TUNING;
+    const v = this.velocity;
+    this.slideCooldown = Math.max(0, this.slideCooldown - dt);
+    let hs = Math.hypot(v.x, v.z);
+    if (!this.grounded || !input.isDown('descend') || this.hasStatus('slamming') || hs < (this.sliding ? S.endSpeed : S.minSpeed)) {
+      this.sliding = false;
+      return false;
+    }
+    const dirX = v.x / hs;
+    const dirZ = v.z / hs;
+    if (!this.sliding) {
+      this.sliding = true;
+      this.slides++;
+      if (this.slideCooldown <= 0 && hs < S.boostCap) hs = Math.min(S.boostCap, hs + S.boost);
+      this.slideCooldown = S.boostCooldown;
+    }
+    const drop = Math.max(0, this.lastStepY);
+    hs += drop * S.downhill - S.friction * dt;
+    // Steer: rotate the velocity toward the stick, never brake with it.
+    let yaw = Math.atan2(dirX, dirZ);
+    if (Math.abs(input.moveX) + Math.abs(input.moveY) > 0.2) {
+      this.moveDirection(input, _h);
+      const want = Math.atan2(_h.x, _h.z);
+      const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw));
+      yaw += Math.max(-S.steer * dt, Math.min(S.steer * dt, d));
+    }
+    if (input.wasPressed('jump')) {
+      this.sliding = false;
+      hs *= S.jumpBonus;
+      v.y = S.jumpSpeed;
+      this.grounded = false;
+      this.coyote = 0;
+      this.jumpBuffer = 0;
+      this.airJumpsLeft = GROUND_TUNING.airJumps;
+    }
+    v.x = Math.sin(yaw) * hs;
+    v.z = Math.cos(yaw) * hs;
+    return true;
+  }
+
   fixedUpdate(dt: number, input: ActionState, loadout: Pick<Loadout, 'drain'>): void {
+    this.lastStepY = this.prevPos.y - this.pos.y;
     this.prevPos.copy(this.pos);
     this.prevYaw = this.yaw;
     this.events.landed = 0;
@@ -548,6 +624,7 @@ export class Player {
     const preVy = v.y;
     this.basis();
 
+    if (this.override.active || this.mode !== 'ground') this.sliding = false;
     const wallOwns = !this.override.active && this.mode === 'ground' && this.updateWall(dt, input, g);
     if (!wallOwns && this.wall.mode !== 'none') this.leaveWall(); // dash, slam, flight took over
     if (wallOwns) {
@@ -580,6 +657,9 @@ export class Player {
       if (this.flightGrace > 0) _target.y = Math.max(_target.y, f.verticalSpeed);
       const k = 1 - Math.exp(-f.accel * dt * (this.boosting ? 1.6 : 1));
       v.lerp(_target, k);
+    } else if (this.updateSlide(dt, input)) {
+      // Slide owns the horizontal velocity; keep pressed to the ground.
+      v.y = Math.max(-T.maxFall, v.y - g * dt);
     } else {
       this.boosting = false;
       // Ground / air movement.
@@ -587,7 +667,16 @@ export class Player {
       const maxSpeed = (input.isDown('sprint') ? T.sprintSpeed : T.walkSpeed) * this.speedMul * (this.hasStatus('haste') ? T.hasteMul : 1);
       _wish.copy(_fwd).multiplyScalar(input.moveY).addScaledVector(_right, input.moveX);
       _wish.multiplyScalar(maxSpeed * (slamming ? 0.3 : 1));
-      const accel = (this.grounded ? T.groundAccel : T.airAccel) * dt;
+      let accel = (this.grounded ? T.groundAccel : T.airAccel) * dt;
+      // Momentum: faster than you can run and still steering that way? Turn toward the
+      // input, but bleed the extra speed off slowly instead of clamping it.
+      const hs = Math.hypot(v.x, v.z);
+      const wl = _wish.length();
+      if (!slamming && hs > maxSpeed + 0.2 && wl > maxSpeed * 0.5 && _wish.x * v.x + _wish.z * v.z > 0.5 * wl * hs) {
+        const keep = Math.max(maxSpeed, hs - (this.grounded ? SLIDE_TUNING.overspeedGround : SLIDE_TUNING.overspeedAir) * dt);
+        _wish.multiplyScalar(keep / wl);
+        accel = Math.max(accel, hs - keep + accel * 0.5);
+      }
       const dx = _wish.x - v.x;
       const dz = _wish.z - v.z;
       const dl = Math.hypot(dx, dz);

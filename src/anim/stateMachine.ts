@@ -13,6 +13,7 @@ export const LOCO_STATES = [
   'fly_forward',
   'dash',
   'slam',
+  'slide',
 ] as const;
 export type LocoState = (typeof LOCO_STATES)[number];
 
@@ -27,6 +28,7 @@ export interface AnimParams {
   flying: boolean;
   dashing: boolean;
   slamming: boolean;
+  sliding: boolean;
   /** Seconds since landing (large if airborne). */
   sinceLanded: number;
   /** Impact speed of the last landing. */
@@ -39,6 +41,7 @@ export const RUN_SPEED = 8.5;
 
 export function selectState(p: AnimParams): LocoState {
   if (p.dashing) return 'dash';
+  if (p.sliding) return 'slide';
   if (p.flying) return p.speed > 7 ? 'fly_forward' : 'fly_hover';
   if (p.slamming && !p.grounded) return 'slam';
   if (!p.grounded) {
@@ -63,6 +66,7 @@ const FADE: Record<LocoState, number> = {
   fly_forward: 0.25,
   dash: 0.04,
   slam: 0.08,
+  slide: 0.08,
 };
 
 export class BlendState {

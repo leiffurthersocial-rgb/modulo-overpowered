@@ -19,16 +19,12 @@ const RAW: z.input<typeof DecorKindSchema>[] = [
     ],
     collider: { shape: 'cylinder', size: [0.12, 6.5, 0], offset: [0, 3.25, 0] },
   },
-  {
-    // Street planter: a concrete box with a clipped box hedge (reads as designed, not as a cheap tree).
-    id: 'tree',
-    parts: [
-      { geometry: 'box', size: [1.7, 0.6, 1.7], material: 'concreteDark', offset: [0, 0.3, 0] },
-      { geometry: 'ico', size: [0.82, 1, 0], material: 'foliage', offset: [0, 1.05, 0] },
-      { geometry: 'ico', size: [0.55, 1, 0], material: 'foliageDark', offset: [0.25, 1.5, -0.2] },
-    ],
-    collider: { shape: 'box', size: [1.7, 1.4, 1.7], offset: [0, 0.7, 0] },
-  },
+  // Scanned models (Poly Haven, CC0): instanced, one draw call per material and kind.
+  { id: 'utility', model: 'utilityBox', collider: { shape: 'box', size: [1.1, 1.34, 0.5], offset: [0, 0.67, 0] } },
+  { id: 'hydrant', model: 'hydrant', collider: { shape: 'cylinder', size: [0.16, 0.88, 0], offset: [0, 0.44, 0] } },
+  { id: 'aircon', model: 'aircon', collider: { shape: 'box', size: [1.36, 1.5, 0.64], offset: [0, 0.75, 0] } },
+  { id: 'shutter', model: 'shutter' },
+  { id: 'shutter_tag', model: 'shutterGraffiti' },
   {
     id: 'kiosk',
     parts: [

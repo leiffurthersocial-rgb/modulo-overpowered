@@ -8,7 +8,7 @@
  *
  * Usage: npm run assets:build
  */
-import { mkdir, copyFile, writeFile, access, readdir } from 'node:fs/promises';
+import { mkdir, copyFile, writeFile, access, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -16,9 +16,9 @@ import { sampleFamilies } from '../src/content/audio';
 import sharp from 'sharp';
 import { NodeIO, Node, type Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { copyToDocument, createDefaultPropertyResolver, dedup, meshopt, prune, resample, unpartition } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
-import { MATERIALS, HDRIS, CHARACTER, materialSrcDir } from './assets.manifest';
+import { copyToDocument, createDefaultPropertyResolver, dedup, flatten, join as joinPrims, meshopt, prune, resample, simplify, textureCompress, unpartition, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import { MATERIALS, HDRIS, MODELS, CHARACTER, materialSrcDir } from './assets.manifest';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SRC = join(ROOT, 'assets-src');
@@ -168,6 +168,89 @@ async function buildCharacter(): Promise<BuiltCharacter | null> {
   return { url: `assets/characters/${CHARACTER.key}.glb`, clips, height: maxY - minY };
 }
 
+export interface BuiltModel {
+  url: string;
+  /** Bounding box (m); the mesh is centred on the origin. */
+  size: [number, number, number];
+}
+
+/** Bakes one scanned model: chosen nodes → world space → simplified, 512 px WebP, meshopt. */
+async function buildModel(m: (typeof MODELS)[number]): Promise<BuiltModel | null> {
+  const path = join(SRC, 'polyhaven-models', m.polyHavenId, `${m.polyHavenId}.gltf`);
+  if (!(await exists(path))) {
+    console.warn(`! missing model ${m.polyHavenId}, run npm run assets:fetch`);
+    return null;
+  }
+  await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+  const doc = await io.read(path);
+  const root = doc.getRoot();
+  for (const n of root.listNodes()) if (n.getMesh() && m.nodes && !m.nodes.test(n.getName())) n.dispose();
+  // Bake node transforms so the bounding box below is the real one.
+  await doc.transform(flatten());
+  const meshNodes = root.listNodes().filter((n) => n.getMesh());
+  const seen = new Set<unknown>();
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const n of meshNodes) {
+    const mesh = n.getMesh()!;
+    if (seen.has(mesh)) n.setMesh(mesh.clone()); // shared mesh, different place
+    seen.add(mesh);
+    const mat = n.getWorldMatrix();
+    for (const p of n.getMesh()!.listPrimitives()) {
+      p.setAttribute('TANGENT', null);
+      p.setAttribute('TEXCOORD_1', null);
+      const pos = p.getAttribute('POSITION')!.clone();
+      const nor = p.getAttribute('NORMAL')!.clone();
+      p.setAttribute('POSITION', pos).setAttribute('NORMAL', nor);
+      const v = [0, 0, 0];
+      for (let i = 0; i < pos.getCount(); i++) {
+        const [x, y, z] = pos.getElement(i, v) as [number, number, number];
+        const w = [0, 1, 2].map((k) => mat[k]! * x + mat[4 + k]! * y + mat[8 + k]! * z + mat[12 + k]!);
+        pos.setElement(i, w);
+        for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k]!, w[k]!);
+          max[k] = Math.max(max[k]!, w[k]!);
+        }
+        const [nx, ny, nz] = nor.getElement(i, v) as [number, number, number];
+        const r = [0, 1, 2].map((k) => mat[k]! * nx + mat[4 + k]! * ny + mat[8 + k]! * nz);
+        const l = Math.hypot(...r) || 1;
+        nor.setElement(i, r.map((c) => c / l));
+      }
+    }
+    n.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  }
+  const dims = max.map((v, k) => v - min[k]!);
+  const scale = typeof m.fit === 'number' ? [m.fit, m.fit, m.fit] : m.fit.map((s, k) => s / dims[k]!);
+  for (const n of meshNodes)
+    for (const p of n.getMesh()!.listPrimitives()) {
+      const pos = p.getAttribute('POSITION')!;
+      const v = [0, 0, 0];
+      for (let i = 0; i < pos.getCount(); i++) {
+        pos.getElement(i, v);
+        pos.setElement(i, v.map((c, k) => (c - (min[k]! + max[k]!) / 2) * scale[k]!));
+      }
+    }
+  await doc.transform(prune(), dedup(), joinPrims(), weld());
+  const count = () => root.listMeshes().reduce((t, x) => t + x.listPrimitives().reduce((s, p) => s + (p.getIndices()?.getCount() ?? 0) / 3, 0), 0);
+  const before = count();
+  await doc.transform(
+    simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, m.tris / before), error: 0.02 }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 82 }),
+    prune(),
+    unpartition(),
+    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  );
+  await mkdir(join(OUT, 'models'), { recursive: true });
+  const out = join(OUT, 'models', `${m.key}.glb`);
+  await io.write(out, doc);
+  const kb = Math.round((await stat(out)).size / 1024);
+  const size = dims.map((d, k) => +(d * scale[k]!).toFixed(3)) as [number, number, number];
+  const prims = root.listMeshes().reduce((t, x) => t + x.listPrimitives().length, 0);
+  console.log(`✓ model ${m.key}: ${before} → ${count()} tris, ${prims} draw(s), ${kb} KB, ${size.join(' × ')} m`);
+  return { url: `assets/models/${m.key}.glb`, size };
+}
+
 /** All files under a directory (recursive). */
 async function walk(dir: string): Promise<string[]> {
   if (!(await exists(dir))) return [];
@@ -237,8 +320,13 @@ async function main(): Promise<void> {
   const character = await buildCharacter();
   const characters: Record<string, BuiltCharacter> = {};
   if (character) characters[CHARACTER.key] = character;
+  const models: Record<string, BuiltModel> = {};
+  for (const m of MODELS) {
+    const built = await buildModel(m);
+    if (built) models[m.key] = built;
+  }
   const audio = await buildAudio();
-  const manifest = { version: 1, materials, hdris, characters, audio };
+  const manifest = { version: 1, materials, hdris, characters, models, audio };
   await writeFile(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log('wrote public/assets/manifest.json');
 }

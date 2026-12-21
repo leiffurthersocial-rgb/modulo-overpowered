@@ -49,9 +49,9 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
     hint: 'Telekinesis: Launch a cargo block into the dummies. Kinetic: Grab one and throw it.',
     items: [
       { prop: 'car', at: [-7, 0, 9], yaw: 90 },
-      { prop: 'car_yellow', at: [-2.4, 0, 9], yaw: 90 },
+      { prop: 'car', at: [-2.4, 0, 9], yaw: 90 },
       { prop: 'car', at: [2.4, 0, 9], yaw: 90 },
-      { prop: 'car_yellow', at: [7, 0, 9], yaw: 90 },
+      { prop: 'car', at: [7, 0, 9], yaw: 90 },
       ...grid('dummy', 3, 1, 2.6, 20),
     ],
   },
@@ -102,7 +102,7 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
     id: 'frozen_crowd',
     name: 'Frozen crowd',
     hint: 'Frost: Frost Nova in the middle, then swap to Kinetic or Telekinesis and hit the frozen crowd: Shatter chain.',
-    items: [...ring('dummy', 6, 3.2, 6), { prop: 'dummy', at: [0, 0, 6] }, { prop: 'car_yellow', at: [7, 0, 10], yaw: 90 }],
+    items: [...ring('dummy', 6, 3.2, 6), { prop: 'dummy', at: [0, 0, 6] }, { prop: 'car', at: [7, 0, 10], yaw: 90 }],
   },
   {
     id: 'juggle',

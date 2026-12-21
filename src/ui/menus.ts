@@ -122,6 +122,15 @@ export class Menus {
           </button>`,
         )}
       </div>
+      <h3>Time trials</h3>
+      <div class="scenario-grid">
+        ${g.trial.routes.map((r) => {
+          const best = g.trial.best[r.id];
+          return html`<button class="scenario" @click=${() => (g.gotoTrial(r.id), this.close())}>
+            <strong>${r.name}</strong><span>Gold ${r.par} s${best ? `, your best ${best.toFixed(1)} s` : ''}</span>
+          </button>`;
+        })}
+      </div>
       <h3>Spawn in front of you</h3>
       <div class="grid-buttons">
         ${[...PROP_ARCHETYPES.values()]

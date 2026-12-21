@@ -169,6 +169,14 @@ function poseFor(state: LocoState, t: number, ph: number, p: Pose): void {
       set(p, J.hipR, 1.3);
       set(p, J.kneeR, -2.0);
       break;
+    case 'slide':
+      set(p, J.spine, -0.7);
+      set(p, J.shoulderL, -0.8, 0, -0.5);
+      set(p, J.shoulderR, 0.6, 0, 0.4);
+      set(p, J.hipL, 1.5);
+      set(p, J.hipR, 1.1);
+      set(p, J.kneeR, -1.6);
+      break;
   }
 }
 

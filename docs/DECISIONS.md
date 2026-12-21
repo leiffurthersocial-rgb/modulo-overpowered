@@ -69,3 +69,10 @@ ground also lands) with a pose driven by the flight path instead of swim clips. 
 (the owner wanted a "really cool" telekinesis): category id `telekinesis`, element still `gravity` internally so
 statuses, VFX and SFX banks are shared. Arena mode stays in the code but is hidden; the sandbox gets data-driven
 combo scenarios instead. Saved loadouts with `primary: 'gravity'` fall back to the first category.
+
+### ADR-019: Scanned city, models with fallbacks, and movement routes (2026-12-21)
+* **Surfaces** are Poly Haven scans run through one TSL `scan` node (gain, grime, large-scale drift, puddles). Windows use interior mapping, so rooms have depth without geometry.
+* **Models**: `tools/build-assets.ts` simplifies Poly Haven models to a few hundred or thousand triangles and 512 px textures (~1 MB for all). A prop or decor kind names a `model`; if it is missing or slow, the prop's box `parts` render instead. Colliders never depend on the model.
+* **Level kit** (`src/content/levels/kit.ts`): helpers emit plain level blocks; trim is visual only. Reach rules: gaps ≤ 9 m for a sprint jump, ≤ 14 m with the double jump; rises ≤ 4 m.
+* **Routes** are level data. `timeTrial.test.ts` drives a simple bot with no powers over the real colliders and fails if a route can't be completed or its gold time is off, so level edits can't silently break one.
+* **Momentum**: speed above the run cap bleeds off instead of being clamped. Slide is not on Ctrl because Ctrl+W closes the browser tab.

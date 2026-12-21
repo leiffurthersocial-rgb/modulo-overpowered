@@ -49,6 +49,7 @@ export const TOUCH_LAYOUT: readonly TouchButtonDef[] = [
   { id: 'jump', action: 'jump', x: 218, y: -4, size: 78, label: 'Jump' },
   { id: 'move', action: 'movement', x: 196, y: 104, size: 66, slot: 4 },
   { id: 'dash', action: 'dash', x: 300, y: 40, size: 64, slot: 6 },
+  { id: 'slide', action: 'descend', x: 300, y: -34, size: 58, label: 'Slide' },
   { id: 'p4', action: 'power4', x: 26, y: 220, size: 64, slot: 3 },
   { id: 'cat', action: 'category', x: 128, y: 196, size: 64 },
   { id: 'ult', action: 'ultimate', x: 292, y: 136, size: 70, slot: 7 },

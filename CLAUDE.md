@@ -27,6 +27,7 @@ Container game time runs ~6x slower than wall time (software GL): in scripted ca
 Arena (hidden from menus for now): `game.startArena()/stopArena()`; enemies are dummy archetypes plus an `enemy` component (`src/content/enemies.ts`).
 Combo playground: `game.spawnScenario(id)` with setups from `src/content/scenarios.ts` (Sandbox → Spawn).
 Movement tuning (`GROUND_TUNING` incl. air jump, `WALL_TUNING`: wall-run/climb/mantle, flight landing) is covered by Rapier-backed tests in `player.test.ts`.
+Level: blocks come from the kit in `src/content/levels/kit.ts`; time-trial `routes` are run by a bot in `timeTrial.test.ts`, so rerun it after moving roofs.
 Power design rules + the reviewers' quality bar: `docs/POWER_DESIGN.md`. Reviewers: `.claude/agents/` (gameplay-reviewer judges fun/coolness). Sourced research notes: `docs/RESEARCH.md`. Player wishes and idea backlog: `docs/NOTES.md`.
 VFX preset `scale` for area presets is the radius in metres: never multiply it into a radius twice.
 

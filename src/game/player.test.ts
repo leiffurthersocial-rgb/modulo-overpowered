@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { Physics } from '../physics/physics';
 import { ActionState, InputSource } from '../input/actions';
-import { GROUND_TUNING, Player, WALL_TUNING } from './player';
+import { GROUND_TUNING, Player, SLIDE_TUNING, WALL_TUNING } from './player';
 
 const DT = 1 / 60;
 const loadout = { drain: () => true };
@@ -60,6 +60,69 @@ describe('player ground movement', () => {
     step(p, input, 90);
     expect(p.pos.x).toBeLessThan(2.5);
     expect(Math.abs(p.velocity.z)).toBeGreaterThan(3);
+  });
+});
+
+describe('slide and momentum', () => {
+  const hs = (p: Player): number => Math.hypot(p.velocity.x, p.velocity.z);
+  function sprint(): { p: Player; input: ActionState } {
+    const r = setup(-60, 60, 0);
+    r.input.setMove(InputSource.Script, 0, 1);
+    r.input.setButton('sprint', InputSource.Script, true);
+    step(r.p, r.input, 40);
+    return r;
+  }
+
+  it('boosts on entry, then runs out on flat ground', () => {
+    const { p, input } = sprint();
+    const before = hs(p);
+    input.setButton('descend', InputSource.Script, true);
+    step(p, input, 2);
+    expect(p.sliding).toBe(true);
+    expect(hs(p)).toBeGreaterThan(before + 2);
+    let ended = 0;
+    step(p, input, 180, (i) => {
+      if (!ended && !p.sliding) ended = i;
+    });
+    expect(ended).toBeGreaterThan(40);
+  });
+
+  it('does not start from a walk-up crawl or in the air', () => {
+    const { p, input } = setup(-60, 60, 0);
+    input.setButton('descend', InputSource.Script, true);
+    step(p, input, 30);
+    expect(p.slides).toBe(0);
+  });
+
+  it('a jump out of a slide carries more speed than sprinting, and landing does not clamp it', () => {
+    const { p, input } = sprint();
+    input.setButton('descend', InputSource.Script, true);
+    step(p, input, 6);
+    input.setButton('jump', InputSource.Script, true);
+    step(p, input, 2);
+    input.setButton('jump', InputSource.Script, false);
+    input.setButton('descend', InputSource.Script, false);
+    expect(p.grounded).toBe(false);
+    step(p, input, 20);
+    expect(hs(p)).toBeGreaterThan(GROUND_TUNING.sprintSpeed + 1.5);
+    let landedSpeed = 0;
+    step(p, input, 90, () => {
+      if (!landedSpeed && p.grounded) landedSpeed = hs(p);
+    });
+    expect(landedSpeed).toBeGreaterThan(GROUND_TUNING.sprintSpeed + 1);
+    step(p, input, 120);
+    expect(hs(p)).toBeLessThan(GROUND_TUNING.sprintSpeed + 0.3);
+  });
+
+  it('mashing slide cannot farm speed', () => {
+    const { p, input } = sprint();
+    let max = 0;
+    step(p, input, 400, (i) => {
+      if (i % 6 === 0) input.setButton('descend', InputSource.Script, true);
+      else if (i % 6 === 3) input.setButton('descend', InputSource.Script, false);
+      max = Math.max(max, hs(p));
+    });
+    expect(max).toBeLessThanOrEqual(SLIDE_TUNING.boostCap + 0.5);
   });
 });
 

@@ -14,7 +14,7 @@
       "color": "assets/materials/asphalt/color.webp",
       "normal": "assets/materials/asphalt/normal.webp",
       "orm": "assets/materials/asphalt/orm.webp",
-      "tileSize": 6,
+      "tileSize": 5,
       "hasMetalness": false
     },
     {
@@ -22,6 +22,38 @@
       "color": "assets/materials/paving/color.webp",
       "normal": "assets/materials/paving/normal.webp",
       "orm": "assets/materials/paving/orm.webp",
+      "tileSize": 4,
+      "hasMetalness": false
+    },
+    {
+      "key": "brick",
+      "color": "assets/materials/brick/color.webp",
+      "normal": "assets/materials/brick/normal.webp",
+      "orm": "assets/materials/brick/orm.webp",
+      "tileSize": 3,
+      "hasMetalness": false
+    },
+    {
+      "key": "plaster",
+      "color": "assets/materials/plaster/color.webp",
+      "normal": "assets/materials/plaster/normal.webp",
+      "orm": "assets/materials/plaster/orm.webp",
+      "tileSize": 4,
+      "hasMetalness": false
+    },
+    {
+      "key": "facadeTile",
+      "color": "assets/materials/facadeTile/color.webp",
+      "normal": "assets/materials/facadeTile/normal.webp",
+      "orm": "assets/materials/facadeTile/orm.webp",
+      "tileSize": 3,
+      "hasMetalness": false
+    },
+    {
+      "key": "slabWall",
+      "color": "assets/materials/slabWall/color.webp",
+      "normal": "assets/materials/slabWall/normal.webp",
+      "orm": "assets/materials/slabWall/orm.webp",
       "tileSize": 3,
       "hasMetalness": false
     },
@@ -91,6 +123,88 @@
         "Walk_Carry_Loop"
       ],
       "height": 1.8287165346555412
+    }
+  },
+  "models": {
+    "car": {
+      "url": "assets/models/car.glb",
+      "size": [
+        1.9,
+        1.5,
+        4.5
+      ]
+    },
+    "barrier": {
+      "url": "assets/models/barrier.glb",
+      "size": [
+        1.6,
+        0.85,
+        0.6
+      ]
+    },
+    "barrelRed": {
+      "url": "assets/models/barrelRed.glb",
+      "size": [
+        0.84,
+        1.2,
+        0.84
+      ]
+    },
+    "barrelBlue": {
+      "url": "assets/models/barrelBlue.glb",
+      "size": [
+        0.84,
+        1.2,
+        0.84
+      ]
+    },
+    "trashCan": {
+      "url": "assets/models/trashCan.glb",
+      "size": [
+        0.66,
+        0.95,
+        0.6
+      ]
+    },
+    "utilityBox": {
+      "url": "assets/models/utilityBox.glb",
+      "size": [
+        1.104,
+        1.344,
+        0.518
+      ]
+    },
+    "aircon": {
+      "url": "assets/models/aircon.glb",
+      "size": [
+        1.36,
+        1.577,
+        0.636
+      ]
+    },
+    "hydrant": {
+      "url": "assets/models/hydrant.glb",
+      "size": [
+        0.302,
+        0.879,
+        0.35
+      ]
+    },
+    "shutter": {
+      "url": "assets/models/shutter.glb",
+      "size": [
+        1.512,
+        3.36,
+        0.42
+      ]
+    },
+    "shutterGraffiti": {
+      "url": "assets/models/shutterGraffiti.glb",
+      "size": [
+        1.512,
+        3.36,
+        0.42
+      ]
     }
   },
   "audio": {

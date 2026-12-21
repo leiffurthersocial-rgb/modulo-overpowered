@@ -12,11 +12,13 @@ import {
   min,
   mix,
   normalGeometry,
+  normalMap,
   normalView,
   positionViewDirection,
   pow,
   positionGeometry,
   smoothstep,
+  texture,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -30,6 +32,8 @@ export interface AssetManifest {
   version: number;
   materials: { key: string; color: string; normal: string; orm: string; tileSize: number; hasMetalness: boolean }[];
   hdris: Record<string, string>;
+  /** Scanned props and set dressing (src/render/models.ts). */
+  models?: Record<string, { url: string; size: [number, number, number] }>;
   characters?: Record<string, { url: string; clips: string[]; height: number }>;
   /** Sample family → variant URLs (src/content/audio.ts). */
   audio?: Record<string, string[]>;
@@ -162,9 +166,22 @@ export class MaterialLibrary {
         Promise.all([load(set.color, true), load(set.normal, false), load(set.orm, false)])
           .then(([map, normal, orm]) => {
             if (def.style || def.detailOnly) {
+              const scanned = def.style?.type === 'scan' || (def.style?.type === 'facade' && def.style.scan);
+              if (scanned) {
+                mat.map = map;
+                mat.roughnessMap = orm;
+                mat.aoMap = orm;
+                mat.roughness = def.roughness;
+              }
               // Procedural surface: the scan only adds micro detail through its normal map.
-              mat.normalMap = normal;
-              mat.normalScale.set(0.6, 0.6);
+              // Glass and puddles stay flat (mat.userData.smooth, set by applySurface).
+              const strength = def.style?.type === 'scan' ? def.style.bump : scanned ? 1 : 0.6;
+              const smooth = mat.userData.smooth as Node<'float'> | undefined;
+              if (smooth) mat.normalNode = normalMap(texture(normal), vec2(float(1).sub(smooth).mul(strength)));
+              else {
+                mat.normalMap = normal;
+                mat.normalScale.set(strength, strength);
+              }
               mat.needsUpdate = true;
               return;
             }

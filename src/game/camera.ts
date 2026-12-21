@@ -36,6 +36,9 @@ export class OverShoulderCamera {
   /** Set by the game while the player carries something overhead (smoothed into `carryK`). */
   carrying = false;
   private carryK = 0;
+  /** Landing dip / slide crouch (m, smoothed). */
+  private dip = 0;
+  private crouch = 0;
   /** Aim ray results, updated each frame. */
   readonly aimOrigin = new THREE.Vector3();
   readonly aimDir = new THREE.Vector3(0, 0, -1);
@@ -55,6 +58,11 @@ export class OverShoulderCamera {
     this.fovKick += deg;
   }
 
+  /** Knees-bend dip on landing, scaled by impact speed. */
+  land(speed: number): void {
+    this.dip = Math.min(0.42, Math.max(this.dip, (speed - 5) * 0.022));
+  }
+
   look(dx: number, dy: number): void {
     this.yaw += dx;
     this.pitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, this.pitch + dy));
@@ -72,7 +80,9 @@ export class OverShoulderCamera {
     const yRate = player.grounded ? 18 : 30;
     this.smoothY += (renderPos.y - this.smoothY) * Math.min(1, yRate * dt);
     if (Math.abs(renderPos.y - this.smoothY) > 4) this.smoothY = renderPos.y;
-    _pivot.set(renderPos.x, this.smoothY + 0.55, renderPos.z);
+    this.dip *= Math.exp(-7 * dt);
+    this.crouch += ((player.sliding ? 0.55 : 0) - this.crouch) * Math.min(1, 10 * dt);
+    _pivot.set(renderPos.x, this.smoothY + 0.55 - this.dip - this.crouch, renderPos.z);
 
     const cp = Math.cos(this.pitch);
     _fwd.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
@@ -118,7 +128,7 @@ export class OverShoulderCamera {
     cam.rotateZ(noise(this.time, 3) * shake * 0.06 + this.wallTilt);
 
     // FOV: speed-based widening in flight/dash plus decaying kicks.
-    const speedT = Math.min(1, Math.max(0, (speed - 12) / 38));
+    const speedT = Math.min(1, Math.max(0, (speed - 11) / 30));
     // Capped lower than it could go: a wide FOV shrinks the hero, and the wake + wind lines already sell speed.
     this.speedFov += (speedT * 13 - this.speedFov) * Math.min(1, 3 * dt);
     this.fovKick *= Math.exp(-6 * dt);

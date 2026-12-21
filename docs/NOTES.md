@@ -66,6 +66,8 @@ the checklist; this file holds the "why" and the ideas.
 
 ## Next up (owner priorities, 2026-12-20)
 
+**Status 2026-12-21:** 1–3 are built (see docs/TASKS.md for leftovers). Still open: real-device frame times, ledge hang, wall-run transfers, water physics.
+
 1. **Performance pass**: measure first, then cut.
    - Collect a per-tier perf table (draw calls, triangles, frame ms), plus real iPad and desktop numbers.
    - Use the `perf-reviewer` agent on the Playwright `fps.json`.

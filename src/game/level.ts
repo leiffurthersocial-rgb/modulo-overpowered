@@ -6,8 +6,9 @@ import { DECOR_KINDS } from '../content/decor';
 import { attribute, vec3 } from 'three/tsl';
 import type { Physics } from '../physics/physics';
 import type { MaterialLibrary } from '../render/materials';
+import type { ModelLibrary, ModelPart } from '../render/models';
 import { InstanceRegistry } from '../render/instancing';
-import { mergeParts, partGeometry, worldUvBox, type MergedParts } from '../render/geometry';
+import { mergeParts, partGeometry, worldUvBox } from '../render/geometry';
 import { GameWorld, makeTransform } from './world';
 import type { Entity } from '../core/ecs';
 
@@ -53,13 +54,14 @@ export interface LevelHandle {
 
 export class LevelBuilder {
   readonly instances: InstanceRegistry;
-  private readonly mergedParts = new Map<string, MergedParts[]>();
+  private readonly mergedParts = new Map<string, ModelPart[]>();
 
   constructor(
     private readonly scene: THREE.Scene,
     private readonly physics: Physics,
     private readonly materials: MaterialLibrary,
     private readonly world: GameWorld,
+    private readonly models: ModelLibrary,
   ) {
     this.instances = new InstanceRegistry(scene);
   }
@@ -130,6 +132,18 @@ export class LevelBuilder {
         // Merged meshes need matching attributes: decor parts keep uv, drop uv1 etc.
         for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
         push(pd.material, true, g);
+      }
+      const model = this.models.get(kind.model);
+      if (model) {
+        _q.setFromAxisAngle(_up, d.yaw * DEG);
+        _p2.copy(_p);
+        _p2.y += model.size[1] / 2;
+        part.compose(_p2, _q, _s);
+        const capacity = level.decor.filter((o) => o.kind === d.kind).length;
+        for (const [i, mp] of model.parts.entries()) {
+          const pool = this.instances.pool(`decor:${kind.id}:${i}`, mp.geometry, mp.material, capacity);
+          pool.set(pool.alloc(), part);
+        }
       }
       if (kind.collider) {
         const c = kind.collider;
@@ -222,9 +236,15 @@ export class LevelBuilder {
     const e = this.world.entities.create();
     const quat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawDeg * DEG);
     let merged = this.mergedParts.get(a.id);
-    if (!merged) this.mergedParts.set(a.id, (merged = mergeParts(a.parts)));
-    const parts = merged.map((m) => {
-      const pool = this.instances.pool(`${a.id}:${m.material}`, m.geometry, this.materials.get(m.material), a.capacity);
+    if (!merged) {
+      const model = this.models.get(a.model);
+      merged = model
+        ? model.parts
+        : mergeParts(a.parts).map((m) => ({ geometry: m.geometry, material: this.materials.get(m.material) }));
+      this.mergedParts.set(a.id, merged);
+    }
+    const parts = merged.map((m, i) => {
+      const pool = this.instances.pool(`${a.id}:${i}`, m.geometry, m.material, a.capacity);
       return { pool, slot: pool.alloc() };
     });
     if (parts.some((p) => p.slot < 0)) {
