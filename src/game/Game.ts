@@ -11,7 +11,7 @@ import { Physics } from '../physics/physics';
 import { createRenderer, type Backend } from '../render/renderer';
 import { MaterialLibrary, type AssetManifest } from '../render/materials';
 import { ModelLibrary } from '../render/models';
-import { TimeTrial, TrialRings, type TrialEvents } from './timeTrial';
+import { loadTrialRecords, saveTrialRecords, TimeTrial, TrialRings, type TrialEvents } from './timeTrial';
 import { DynamicResolution } from '../render/dynamicResolution';
 import { TIERS, adjustTierForBenchmark, detectTier, percentile, type TierConfig } from '../render/quality';
 import { GameWorld } from './world';
@@ -76,6 +76,8 @@ export interface GameEvents {
   /** Arena mode state (phase, wave, score); emitted on every change. */
   arena: ArenaStatus;
   /** A timed movement line was completed. */
+  /** Ring passed, with the gap to the best run. */
+  trialRing: { delta: number | null };
   trialFinished: NonNullable<TrialEvents['finish']>;
 }
 
@@ -117,25 +119,6 @@ export class FrameStats {
       this.acc = 0;
       this.frames = 0;
     }
-  }
-}
-
-const TRIAL_KEY = 'mo.trialBests';
-
-function loadTrialBests(): Record<string, number> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(TRIAL_KEY) ?? '{}') as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(raw).filter((e): e is [string, number] => typeof e[1] === 'number'));
-  } catch {
-    return {};
-  }
-}
-
-function saveTrialBests(best: Record<string, number>): void {
-  try {
-    localStorage.setItem(TRIAL_KEY, JSON.stringify(best));
-  } catch {
-    /* storage unavailable: bests stay in memory */
   }
 }
 
@@ -209,9 +192,12 @@ export class Game {
   /** Active world grade (ultimates). */
   private csm: CSMShadowNode | null = null;
   readonly dynamicRes = new DynamicResolution();
-  readonly trial = new TimeTrial(TEST_BLOCK.routes, loadTrialBests());
+  readonly trial = new TimeTrial(TEST_BLOCK.routes, loadTrialRecords());
   private trialRings!: TrialRings;
   private seenSlides = 0;
+  private trialKnockouts = 0;
+  /** Last route started: what Retry goes back to. */
+  lastTrial: string | null = null;
   /** Sun in-scatter strength in the fog (dimmed by ultimate grades). */
   private readonly fogGlow = uniform(1);
   /** Last hit-reaction time per entity (real seconds). */
@@ -224,6 +210,8 @@ export class Game {
   wheelHeld = 0;
   ready = false;
   lastRenderMs = 0;
+  /** Merged static city meshes. */
+  cityMeshes: THREE.Mesh[] = [];
   /** UI hook, called each frame after input is sampled. */
   onFrame: ((dt: number) => void) | null = null;
 
@@ -256,7 +244,7 @@ export class Game {
     const models = new ModelLibrary();
     if (manifest?.models) await models.load(manifest.models, this.opts.baseUrl, 6000);
     this.level = new LevelBuilder(this.scene, physics, this.materials, this.world, models);
-    this.level.buildStatic(TEST_BLOCK);
+    this.cityMeshes = this.level.buildStatic(TEST_BLOCK);
     this.level.spawnLevelProps(TEST_BLOCK);
 
     this.player = new Player(physics);
@@ -758,10 +746,11 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- settings
-  setQuality(tier: QualityTier): void {
+  /** `override` tweaks single settings on top of the tier (performance test). */
+  setQuality(tier: QualityTier, override?: Partial<TierConfig>): void {
     this.tier = tier;
     this.dynamicRes.reset();
-    const c = (this.tierConfig = TIERS[tier]);
+    const c = (this.tierConfig = override ? { ...TIERS[tier], ...override } : TIERS[tier]);
     this.sun.castShadow = c.shadows;
     this.renderer.shadowMap.enabled = c.shadows;
     // Cascaded shadows (high/ultra): the whole visible block casts shadows, not just the
@@ -1010,6 +999,7 @@ export class Game {
   }
 
   resetLevel(quiet = false): void {
+    this.trial.cancel();
     this.lastReact.clear();
     if (!quiet && this.arena.active) this.arena.stop();
     this.labTargets = [];
@@ -1088,6 +1078,7 @@ export class Game {
   }
 
   private frame(now: number): void {
+    const frameStart = performance.now();
     const rawDt = (now - this.lastTime) / 1000;
     const realDt = Math.min(0.1, Math.max(0, rawDt));
     this.lastTime = now;
@@ -1129,7 +1120,10 @@ export class Game {
       this.loadout.tick(FIXED_DT);
       if (!this.arena.active && this.labTargets.length === 0) this.updateTrial(FIXED_DT);
       if (this.player.events.landed > 0) this.onLanded(this.player.events.landed);
-      if (this.player.pos.y < TEST_BLOCK.killY) this.player.teleport(this.player.spawn, this.player.spawnYaw);
+      if (this.player.pos.y < TEST_BLOCK.killY) {
+        this.trial.cancel();
+        this.player.teleport(this.player.spawn, this.player.spawnYaw);
+      }
       this.input.consumeEdges();
     }
     while (this.pendingDestroy.length > 0) this.destroyProp(this.pendingDestroy.pop()!);
@@ -1166,6 +1160,7 @@ export class Game {
     this.lastRenderMs = performance.now() - t0;
     this.lastDrawCalls = this.renderer.info.render.drawCalls;
     this.lastTriangles = this.renderer.info.render.triangles;
+    this.lastFrameMs = performance.now() - frameStart;
   }
 
   private tickSummons(dt: number): void {
@@ -1205,18 +1200,27 @@ export class Game {
 
   private updateTrial(dt: number): void {
     const t = this.trial;
+    if (this.player.knockouts !== this.trialKnockouts) {
+      this.trialKnockouts = this.player.knockouts;
+      t.cancel();
+    }
+    if (this.input.wasPressed('retry') && this.lastTrial) this.gotoTrial(this.lastTrial);
     t.fixedUpdate(dt, this.player.prevPos, this.player.pos);
     const ev = t.events;
-    if (ev.start) this.sfx.play('swap', 0);
+    if (ev.start) {
+      this.lastTrial = ev.start.id;
+      this.sfx.play('swap', 0);
+    }
     if (ev.ring > 0) {
       _v.fromArray((t.active ?? ev.finish!.route).points[ev.ring]!);
       _v2.copy(this.player.velocity).setY(0).normalize();
       this.vfx.ring(_v, 4.2, _c2.set('#5ff0ff').multiplyScalar(2), 0.4, _v2);
       this.cam.kickFov(4);
       this.sfx.play('swap', 0);
+      this.events.emit('trialRing', { delta: ev.delta });
     }
     if (ev.finish) {
-      saveTrialBests(t.best);
+      saveTrialRecords(t.best);
       this.events.emit('trialFinished', ev.finish);
     }
   }
@@ -1470,6 +1474,8 @@ export class Game {
 
   /** Captured right after render (renderer.info resets at the start of each frame). */
   lastDrawCalls = 0;
+  /** Main-thread time of the last frame (simulation + render submission). */
+  lastFrameMs = 0;
   lastTriangles = 0;
 
   get drawCalls(): number {

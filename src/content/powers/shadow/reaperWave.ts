@@ -6,7 +6,7 @@ export default {
   name: 'Reaper Wave',
   description: 'Sweep a crescent of darkness through everything in front of you. Targets in dread are hurled away.',
   category: 'shadow',
-  order: 4,
+  order: 3,
   input: 'tap',
   energyCost: 20,
   cooldown: 2.5,

@@ -4,9 +4,9 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'combustion',
   name: 'Combustion',
-  description: 'Snap your fingers and everything burning around you erupts in its own explosion, spreading fresh fire. Ignite first, then detonate.',
+  description: 'Snap your fingers: everything burning within 18 m erupts in its own explosion. Anything close that isn’t burning yet catches fire, ready for the next snap.',
   category: 'fire',
-  order: 6,
+  order: 3,
   input: 'tap',
   energyCost: 18,
   cooldown: 4,
@@ -29,6 +29,8 @@ export default {
           damage: 10,
           explodeEach: { radius: 4.5, force: 16, upward: 7, damage: 38, applies: { status: 'burning', magnitude: 0.6, duration: 3 } },
         },
+        // Cold snap: with nothing alight it still primes whatever is close, so it is never a dud.
+        { type: 'area_effect', origin: 'self', radius: 6, force: 4, upward: 1, falloff: 'none', damage: 6, applies: { status: 'burning', magnitude: 0.8, duration: 4 } },
       ],
       feedback: { anim: 'cast', shake: 0.2, vfx: { id: 'fire_muzzle', at: 'hand', scale: 0.9 }, sfx: 'fire_cast', rumble: { strong: 0.3, weak: 0.2, duration: 0.12 } },
     },

@@ -6,7 +6,7 @@ export default {
   name: 'Tidal Wave',
   description: 'Send a wave rolling forward that sweeps a whole crowd away and soaks everything.',
   category: 'water',
-  order: 2,
+  order: 3,
   input: 'tap',
   energyCost: 24,
   cooldown: 5,

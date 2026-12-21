@@ -6,7 +6,7 @@ export default {
   name: 'Phoenix Dive',
   description: 'Burst into the air, then dive like a comet: the landing explodes and sets the ground alight.',
   category: 'fire',
-  order: 5,
+  order: 6,
   input: 'tap',
   energyCost: 28,
   cooldown: 5,

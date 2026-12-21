@@ -114,6 +114,42 @@ describe('slide and momentum', () => {
     expect(hs(p)).toBeLessThan(GROUND_TUNING.sprintSpeed + 0.3);
   });
 
+  it('one tap is a full slide, and a second tap ends it', () => {
+    const { p, input } = sprint();
+    const tap = (): void => {
+      input.setButton('descend', InputSource.Script, true);
+      step(p, input, 2);
+      input.setButton('descend', InputSource.Script, false);
+      step(p, input, 20);
+    };
+    tap();
+    expect(p.sliding).toBe(true);
+    tap();
+    expect(p.sliding).toBe(false);
+  });
+
+  it('chained slide-jumps stay under the cap', () => {
+    const { p, input } = sprint();
+    let max = 0;
+    input.setButton('descend', InputSource.Script, true);
+    step(p, input, 900, () => {
+      input.setButton('jump', InputSource.Script, p.sliding);
+      max = Math.max(max, hs(p));
+    });
+    expect(p.slides).toBeGreaterThan(3);
+    expect(max).toBeLessThanOrEqual(SLIDE_TUNING.jumpCap + 0.1);
+  });
+
+  it('landing from flight with the button held does not slide', () => {
+    const { p, input } = sprint();
+    p.setMovementMode('flight', null);
+    input.setButton('descend', InputSource.Script, true);
+    step(p, input, 60);
+    p.setMovementMode('ground', null);
+    step(p, input, 30);
+    expect(p.slides).toBe(0);
+  });
+
   it('mashing slide cannot farm speed', () => {
     const { p, input } = sprint();
     let max = 0;

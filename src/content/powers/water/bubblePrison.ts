@@ -6,7 +6,7 @@ export default {
   name: 'Bubble Prison',
   description: 'Throw a bubble that traps everything it bursts on. Trapped targets float helplessly, soaked.',
   category: 'water',
-  order: 4,
+  order: 2,
   input: 'tap',
   energyCost: 18,
   cooldown: 4,

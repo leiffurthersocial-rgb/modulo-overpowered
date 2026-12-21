@@ -337,8 +337,12 @@ const RAW: unknown[] = [
     mass: 1,
     parts: [
       { geometry: 'box', size: [2.4, 0.7, 2.4], material: 'concreteDark', offset: [0, -0.35, 0] },
-      { geometry: 'ico', size: [1.08, 1, 0], material: 'foliage', offset: [0, 0.35, 0] },
-      { geometry: 'ico', size: [0.7, 1, 0], material: 'foliageDark', offset: [0.35, 0.85, -0.25] },
+      // Clipped hedge: several overlapping clumps read as a shrub, one big ball doesn't.
+      { geometry: 'box', size: [2.1, 0.5, 2.1], material: 'foliageDark', offset: [0, 0.2, 0] },
+      { geometry: 'ico', size: [0.62, 1, 0], material: 'foliage', offset: [-0.45, 0.5, 0.4] },
+      { geometry: 'ico', size: [0.7, 1, 0], material: 'foliageDark', offset: [0.35, 0.6, -0.35] },
+      { geometry: 'ico', size: [0.5, 1, 0], material: 'foliage', offset: [-0.4, 0.55, -0.5] },
+      { geometry: 'ico', size: [0.46, 1, 0], material: 'foliage', offset: [0.5, 0.45, 0.4] },
       { geometry: 'box', size: [0.16, 2.6, 0.16], material: 'decorMetal', offset: [0.95, 0.6, 0.95] },
       { geometry: 'box', size: [0.24, 0.1, 0.24], material: 'lampGlow', offset: [0.95, 1.95, 0.95] },
     ],

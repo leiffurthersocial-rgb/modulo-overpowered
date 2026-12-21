@@ -33,6 +33,7 @@ const ICONS: Record<string, SVGTemplateResult> = {
   air_blast: svg`<path d="M4 16 H12"/><path d="M14 8 c6 0 10 4 10 8 s-4 8-10 8"/><path d="M19 11 c3 1 5 3 5 5 s-2 4-5 5"/><path d="M27 7 l2 -2 M27 25 l2 2"/>`,
   tornado: svg`<path d="M4 6 H28 M7 11 H25 M10 16 H22 M12 21 H20 M14 26 H18"/><path d="M15 29 h2"/>`,
   updraft: svg`<path d="M4 29 H28"/><path d="M10 25 c-3-5 3-7 0-12 s3-7 0-10 M22 25 c3-5-3-7 0-12 s-3-7 0-10"/><path d="M13 8 L16 4 L19 8 M16 4 V22"/>`,
+  thousand_cuts: svg`<path d="M5 9 L27 23 M7 25 L25 6 M4 17 L28 14 M14 4 L19 28"/>`,
   pressure_drop: svg`<circle cx="16" cy="16" r="3"/><path d="M16 4 V9 M16 23 V28 M4 16 H9 M23 16 H28"/><path d="M13 7 L16 10 L19 7 M13 25 L16 22 L19 25 M7 13 L10 16 L7 19 M25 13 L22 16 L25 19"/>`,
   night_snare: svg`<ellipse cx="16" cy="25" rx="12" ry="4"/><path d="M9 24 c-1-5 1-9 3-12 M16 23 V8 M23 24 c1-5-1-9-3-12"/><path d="M10 12 l2 0 l0 -2 M14 8 l2 -2 l2 2 M22 12 l-2 0 l0 -2"/>`,
   cleave: svg`<path d="M5 27 L27 5"/><path d="M4 18 L14 28" opacity="0.7"/><path d="M18 4 L28 14" opacity="0.7"/><path d="M9 9 c2-1 4-1 5 0"/>`,

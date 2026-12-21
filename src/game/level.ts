@@ -122,7 +122,9 @@ export class LevelBuilder {
       _q.setFromAxisAngle(_up, d.yaw * DEG);
       _p.set(d.pos[0], d.pos[1], d.pos[2]);
       item.compose(_p, _q, _s);
-      for (const pd of kind.parts) {
+      const model = this.models.get(kind.model);
+      // The parts are the stand-in for a model that didn't load.
+      for (const pd of model ? [] : kind.parts) {
         const g = partGeometry(pd).clone();
         _e.set(pd.rotation[0] * DEG, pd.rotation[1] * DEG, pd.rotation[2] * DEG);
         _q2.setFromEuler(_e);
@@ -133,7 +135,6 @@ export class LevelBuilder {
         for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
         push(pd.material, true, g);
       }
-      const model = this.models.get(kind.model);
       if (model) {
         _q.setFromAxisAngle(_up, d.yaw * DEG);
         _p2.copy(_p);

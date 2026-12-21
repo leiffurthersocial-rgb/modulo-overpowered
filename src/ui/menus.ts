@@ -17,6 +17,7 @@ export class Menus {
   /** Opens the Power Lab (set by main). */
   onLab?: () => void;
   /** Debug widgets driven by the Debug section of the pause menu (set by main). */
+  onPerfTest?: () => void;
   debug?: { overlay: DebugOverlay; fps: FpsCounter };
   private readonly root: HTMLElement;
   /** Touch layout editor hooks (set by main). */
@@ -127,7 +128,7 @@ export class Menus {
         ${g.trial.routes.map((r) => {
           const best = g.trial.best[r.id];
           return html`<button class="scenario" @click=${() => (g.gotoTrial(r.id), this.close())}>
-            <strong>${r.name}</strong><span>Gold ${r.par} s${best ? `, your best ${best.toFixed(1)} s` : ''}</span>
+            <strong>${r.name}</strong><span>Gold ${r.par} s${best ? `, your best ${best.time.toFixed(1)} s` : ''}</span>
           </button>`;
         })}
       </div>
@@ -266,7 +267,11 @@ export class Menus {
             st.showFps = !st.showFps;
             this.debug?.fps.setVisible(st.showFps);
           })}
-          <p class="hint">The overlay shows frame time, draw calls, triangles, physics bodies, particles, the renderer backend and the active power state.</p>
+          <div class="field">
+            <span>Performance test (40 s, hands off)</span>
+            <button @click=${() => (this.close(), this.onPerfTest?.())}>Run test</button>
+          </div>
+          <p class="hint">The test tours the city, switches features off one by one and gives you a report to copy. The overlay shows frame time, draw calls, triangles, physics bodies, particles, the renderer backend and the active power state.</p>
         `;
         break;
       default:

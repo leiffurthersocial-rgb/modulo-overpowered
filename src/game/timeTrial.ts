@@ -4,6 +4,16 @@ import type { LevelDef } from '../content/schema';
 export type RouteDef = LevelDef['routes'][number];
 export type Medal = 'gold' | 'silver' | 'bronze';
 
+/** Best run on a route: time, time at each ring, and a position track for the ghost. */
+export interface TrialRecord {
+  time: number;
+  splits: number[];
+  /** x, y, z triples, one every GHOST_DT. */
+  path: number[];
+}
+
+export const GHOST_DT = 0.1;
+
 /** Ring radius (m). Generous on purpose: the challenge is the line, not threading needles. */
 export const RING_RADIUS = 2.4;
 const HIT_RADIUS = RING_RADIUS + 0.4;
@@ -16,12 +26,14 @@ export interface TrialEvents {
   start: RouteDef | null;
   /** Ring index just passed (0 = none this step). */
   ring: number;
-  finish: { route: RouteDef; time: number; medal: Medal; record: boolean } | null;
+  /** Seconds ahead (-) or behind (+) the best run at that ring; null without one. */
+  delta: number | null;
+  finish: { route: RouteDef; time: number; medal: Medal; record: boolean; previous: number | null } | null;
   abandoned: boolean;
 }
 
 export function medalFor(time: number, par: number): Medal {
-  return time <= par ? 'gold' : time <= par * 1.4 ? 'silver' : 'bronze';
+  return time <= par ? 'gold' : time <= par * 1.3 ? 'silver' : 'bronze';
 }
 
 /** Squared distance from point `c` to the segment a→b (fast movers can't skip a ring). */
@@ -46,43 +58,54 @@ export class TimeTrial {
   /** Next ring to pass. */
   next = 0;
   time = 0;
-  readonly events: TrialEvents = { start: null, ring: 0, finish: null, abandoned: false };
+  readonly events: TrialEvents = { start: null, ring: 0, delta: null, finish: null, abandoned: false };
   /** The start ring just used can't retrigger until the player has left it. */
   private armed = true;
+  private readonly splits: number[] = [];
+  private readonly path: number[] = [];
 
   constructor(
     readonly routes: readonly RouteDef[],
-    readonly best: Record<string, number> = {},
+    readonly best: Record<string, TrialRecord> = {},
   ) {}
 
   fixedUpdate(dt: number, from: THREE.Vector3, to: THREE.Vector3): void {
     const ev = this.events;
     ev.start = null;
     ev.ring = 0;
+    ev.delta = null;
     ev.finish = null;
     ev.abandoned = false;
     const hit2 = HIT_RADIUS * HIT_RADIUS;
     let atStart: RouteDef | null = null;
     for (const r of this.routes) if (segDist2(from, to, r.points[0]!) < hit2) atStart = r;
+    // Finishing wins over restarting, so a loop may end in its own start ring.
+    const last = this.active && this.next === this.active.points.length - 1;
+    if (last && segDist2(from, to, this.active!.points[this.next]!) < hit2) atStart = null;
     if (!atStart) this.armed = true;
     else if (this.armed) {
       this.armed = false;
       this.active = ev.start = atStart;
       this.next = 1;
       this.time = 0;
+      this.splits.length = this.path.length = 0;
       return;
     }
     const route = this.active;
     if (!route) return;
     if (atStart === route && this.next === 1) return; // lined up in the start ring: clock waits
     this.time += dt;
+    if (this.path.length / 3 < this.time / GHOST_DT) this.path.push(round(to.x), round(to.y), round(to.z));
     if (segDist2(from, to, route.points[this.next]!) < hit2) {
+      const prev = this.best[route.id];
+      const ref = prev?.splits[this.next - 1];
+      ev.delta = ref === undefined ? null : this.time - ref;
+      this.splits.push(round(this.time));
       ev.ring = this.next++;
       if (this.next >= route.points.length) {
-        const prev = this.best[route.id];
-        const record = prev === undefined || this.time < prev;
-        if (record) this.best[route.id] = this.time;
-        ev.finish = { route, time: this.time, medal: medalFor(this.time, route.par), record };
+        const record = !prev || this.time < prev.time;
+        if (record) this.best[route.id] = { time: this.time, splits: [...this.splits], path: [...this.path] };
+        ev.finish = { route, time: this.time, medal: medalFor(this.time, route.par), record, previous: prev?.time ?? null };
         this.active = null;
       }
     } else {
@@ -92,9 +115,35 @@ export class TimeTrial {
   }
 
   cancel(): void {
+    this.armed = true;
     if (!this.active) return;
     this.active = null;
     this.events.abandoned = true;
+  }
+}
+
+const round = (n: number): number => Math.round(n * 100) / 100;
+
+const STORE_KEY = 'mo.trials.v1';
+
+/** Saved bests; anything malformed is dropped. */
+export function loadTrialRecords(): Record<string, TrialRecord> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}') as Record<string, Partial<TrialRecord> | null>;
+    const nums = (a: unknown): a is number[] => Array.isArray(a) && a.every((n) => Number.isFinite(n));
+    return Object.fromEntries(
+      Object.entries(raw).filter((e): e is [string, TrialRecord] => Number.isFinite(e[1]?.time) && nums(e[1]?.splits) && nums(e[1]?.path)),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function saveTrialRecords(best: Record<string, TrialRecord>): void {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(best));
+  } catch {
+    /* storage unavailable: bests stay in memory */
   }
 }
 
@@ -112,6 +161,7 @@ const AFTER = new THREE.Color('#5ff0ff').multiplyScalar(0.5);
 /** Ring visuals: one instanced draw call. Idle shows every start; a run shows the next two rings. */
 export class TrialRings {
   private readonly mesh: THREE.InstancedMesh;
+  private readonly ghost: THREE.Mesh;
   private t = 0;
 
   constructor(scene: THREE.Scene, private readonly trial: TimeTrial) {
@@ -121,10 +171,30 @@ export class TrialRings {
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < this.mesh.count; i++) this.mesh.setColorAt(i, START);
-    scene.add(this.mesh);
+    // Ghost: the best run replayed as a glowing silhouette, so the rival is always yourself.
+    const gm = new THREE.MeshBasicNodeMaterial({ color: '#5ff0ff', transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.ghost = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 1.05, 4, 12), gm);
+    this.ghost.visible = false;
+    scene.add(this.mesh, this.ghost);
+  }
+
+  private updateGhost(on: boolean): void {
+    const r = on ? this.trial.active : null;
+    const path = r ? this.trial.best[r.id]?.path : undefined;
+    const f = this.trial.time / GHOST_DT;
+    const i = Math.floor(f) * 3;
+    this.ghost.visible = !!path && i + 5 < path.length;
+    if (!path || !this.ghost.visible) return;
+    const k = f % 1;
+    this.ghost.position.set(
+      path[i]! + (path[i + 3]! - path[i]!) * k,
+      path[i + 1]! + (path[i + 4]! - path[i + 1]!) * k,
+      path[i + 2]! + (path[i + 5]! - path[i + 2]!) * k,
+    );
   }
 
   update(dt: number, visible: boolean): void {
+    this.updateGhost(visible);
     this.mesh.visible = visible && this.trial.routes.length > 0;
     if (!this.mesh.visible) return;
     this.t += dt;

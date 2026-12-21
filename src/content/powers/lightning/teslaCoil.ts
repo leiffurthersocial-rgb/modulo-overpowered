@@ -6,7 +6,7 @@ export default {
   name: 'Tesla Coil',
   description: 'Plant a tesla coil. For seven seconds it arcs lightning into anything within 7 m, shocking and chaining off metal and wet targets.',
   category: 'lightning',
-  order: 7,
+  order: 5,
   input: 'aim_release',
   energyCost: 28,
   cooldown: 6,

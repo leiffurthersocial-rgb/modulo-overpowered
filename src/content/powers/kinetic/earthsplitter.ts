@@ -6,7 +6,7 @@ export default {
   name: 'Earthsplitter',
   description: 'Stomp and split the ground: a 16 m fissure bursts up ahead and launches everything on the line.',
   category: 'kinetic',
-  order: 4,
+  order: 7,
   input: 'tap',
   energyCost: 24,
   cooldown: 4,

@@ -1,5 +1,5 @@
 import { LevelSchema, type LevelDef } from '../schema';
-import { building, container, skyline, solid, steelFrame, type V3 } from './kit';
+import { building, canopy, container, gardenBed, skyline, solid, steelFrame, type V3 } from './kit';
 
 /**
  * The city block, ~300 × 300 m. Pure data: the level builder turns blocks into merged
@@ -123,6 +123,17 @@ const raw = {
     { pos: [-30, 0.5, 30], size: [6, 1, 2], material: 'concreteDark' },
     { pos: [30, 0.5, -30], size: [2, 1, 6], material: 'concreteDark' },
     { pos: [12, 0.5, -34], size: [6, 1, 1], material: 'concreteDark' },
+
+    // Plaza rooms: garden beds and canopies in the outer band. The middle 40 m stays open for
+    // big powers; the edges give cover, things to vault and a rooftop line at 3.4 m.
+    ...gardenBed(31, 3, 7, 10),
+    ...gardenBed(-31, 2, 7, 14),
+    ...gardenBed(13, 31, 13, 6),
+    ...gardenBed(-13, 31, 13, 6),
+    ...gardenBed(-7, -30, 9, 6),
+    ...canopy(25.2, 1, 17, 'z'),
+    ...canopy(-25.2, 1, 17, 'z'),
+    ...canopy(13, 25.5, 16, 'x'),
 
     // Columns for vertical play
     { pos: [-36, 6, -36], size: [2, 12, 2], material: 'concrete' },
@@ -392,25 +403,25 @@ const raw = {
     {
       id: 'skyline',
       name: 'Skyline Run',
-      par: 18,
+      par: 14,
       points: [[-57.5, 6.4, -68], [-46, 8.6, -69], [-22.5, 11.8, -69], [0, 13.6, -69], [21, 14.8, -69], [44, 18.2, -69], [65.5, 20.6, -72], [79, 17.6, -51], [79, 1.6, -34]],
     },
     {
       id: 'freight',
       name: 'Freight Yard Dash',
-      par: 14,
+      par: 11,
       points: [[12, 1.6, 60], [22, 6.8, 66], [38, 9.4, 73], [53, 6.8, 66], [51, 6.8, 86], [34, 9.4, 88], [21, 9.4, 81], [24, 6.8, 103]],
     },
     {
       id: 'canyon',
       name: 'Canyon Sprint',
-      par: 5,
+      par: 3.2,
       points: [[-81.5, 1.6, 10], [-81.5, 3.6, -3], [-81.5, 3.6, -14], [-81.5, 3.6, -25], [-81.5, 1.6, -38]],
     },
     {
       id: 'terraces',
       name: 'Terrace Climb',
-      par: 10,
+      par: 7.6,
       points: [[-59.5, 4.6, 70], [-46, 7.6, 72], [-21, 11.2, 72], [-21, 14.8, 95], [-47, 18.8, 92]],
     },
   ],

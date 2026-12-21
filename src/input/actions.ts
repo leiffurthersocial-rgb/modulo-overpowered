@@ -29,6 +29,8 @@ export const BUTTON_ACTIONS = [
   'wheel',
   'pause',
   'sandbox_menu',
+  /** Time trial: back to the start ring. */
+  'retry',
 ] as const;
 
 export type ButtonAction = (typeof BUTTON_ACTIONS)[number];

@@ -12,9 +12,9 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   // Neutral-cool on purpose: the warm key light and the yellow hero carry the colour.
   { key: 'ground', color: '#8f9296', roughness: 1, metalness: 0, textureSet: 'concrete', style: { type: 'scan', grime: 0.2, wet: 0.08, bump: 0.35 } },
   { key: 'paving', color: '#e4e6ea', roughness: 1, metalness: 0, textureSet: 'paving', style: { type: 'scan', gain: 1.75, grime: 0.14, wet: 0.13, bump: 0.8 } },
-  { key: 'pavingDark', color: '#7c838d', roughness: 0.9, metalness: 0, textureSet: 'paving', style: { type: 'scan', grime: 0.12, wet: 0.13 } },
+  { key: 'pavingDark', color: '#a9b0ba', roughness: 0.9, metalness: 0, textureSet: 'paving', style: { type: 'scan', grime: 0.12, wet: 0.13 } },
   { key: 'asphalt', color: '#c9ccd2', roughness: 1, metalness: 0, textureSet: 'asphalt', style: { type: 'scan', grime: 0.22, wet: 0.17 } },
-  { key: 'roofing', color: '#74787e', roughness: 1, metalness: 0, textureSet: 'concrete', style: { type: 'scan', grime: 0.24, wet: 0.1, bump: 0.35 } },
+  { key: 'roofing', color: '#74787e', roughness: 1, metalness: 0, textureSet: 'concrete', style: { type: 'scan', grime: 0.3, bump: 0.3 } },
   { key: 'slabWall', color: '#d3d7dc', roughness: 1, metalness: 0, textureSet: 'slabWall', contactAO: 2.5, style: { type: 'scan', grime: 0.12 } },
   {
     key: 'curb',
@@ -65,10 +65,10 @@ const RAW: z.input<typeof MaterialDefSchema>[] = [
   // Freight containers: corrugated steel (tight vertical slabs) in saturated enamel.
   ...(
     [
-      ['containerRed', '#a63a2b', '#5f1d16'],
-      ['containerBlue', '#2a628f', '#153650'],
-      ['containerTeal', '#2c7f77', '#154540'],
-      ['containerYellow', '#cf9626', '#7a560f'],
+      ['containerRed', '#96443a', '#592721'],
+      ['containerBlue', '#3a617f', '#1f3a4e'],
+      ['containerTeal', '#3f7a73', '#234743'],
+      ['containerYellow', '#bd903b', '#735723'],
     ] as const
   ).map(([key, color, jointColor]) => ({
     key,

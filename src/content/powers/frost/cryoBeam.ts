@@ -6,7 +6,7 @@ export default {
   name: 'Cryo Beam',
   description: 'Hold to pour a freezing beam. Whatever stays in it is chilled, then frozen solid.',
   category: 'frost',
-  order: 3,
+  order: 5,
   input: 'hold_channel',
   energyCost: 4,
   drainPerSecond: 22,

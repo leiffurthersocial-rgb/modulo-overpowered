@@ -9,7 +9,7 @@ export default {
   name: 'Flood',
   description: 'Flood the street for 10 s. Everything in the water stays soaked: freeze it all with Frost, or electrify it with Lightning.',
   category: 'water',
-  order: 3,
+  order: 4,
   input: 'aim_release',
   energyCost: 22,
   cooldown: 8,

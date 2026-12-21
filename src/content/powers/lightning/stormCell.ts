@@ -31,7 +31,7 @@ export default {
   name: 'Storm Cell',
   description: 'Mark a spot: a storm settles over it, crackles along the ground and strikes it four times.',
   category: 'lightning',
-  order: 4,
+  order: 7,
   input: 'aim_release',
   energyCost: 26,
   cooldown: 6,

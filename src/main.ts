@@ -5,6 +5,7 @@ import { Game } from './game/Game';
 import { Hud } from './ui/hud';
 import { DamageNumbers } from './ui/damageNumbers';
 import { ArenaHud } from './ui/arenaHud';
+import { PerfPanel } from './ui/perfPanel';
 import { TrialHud } from './ui/trialHud';
 import { DebugOverlay, FpsCounter } from './ui/debugOverlay';
 import { Menus } from './ui/menus';
@@ -107,6 +108,9 @@ async function boot(): Promise<void> {
   };
   if (params.has('lab')) lab.open();
 
+  const perf = new PerfPanel(uiRoot, game);
+  menus.onPerfTest = () => perf.start();
+
   debug.setVisible(game.settings.debugOverlay || params.has('debug'));
   fpsCounter.setVisible(game.settings.showFps);
 
@@ -125,6 +129,7 @@ async function boot(): Promise<void> {
     arenaHud.update(dt);
     trialHud.update(dt);
     lab.update(dt);
+    perf.test.update();
     debug.update(dt);
     fpsCounter.update(dt);
     touch.update();
@@ -177,6 +182,12 @@ async function boot(): Promise<void> {
   };
 
   game.start();
+  if (params.has('perftest')) {
+    // One link for a device check: wait out the warm-up benchmark (it may change the tier), then run.
+    start();
+    setTimeout(() => perf.start(), 6000);
+    return;
+  }
   if (params.has('autostart')) {
     start();
     return;

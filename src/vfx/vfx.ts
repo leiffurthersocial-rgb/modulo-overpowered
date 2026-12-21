@@ -1248,13 +1248,17 @@ export class VfxSystem {
       }
       case 'wind_cut': {
         // A cut appears on the target itself: one or two hairline slashes across it.
-        for (let k = 0; k < (s > 0.6 ? 2 : 1); k++) {
+        // Large scales (Thousand Cuts) scatter many long cuts through a dome instead.
+        const storm = s > 2;
+        for (let k = 0; k < (storm ? 6 : s > 0.6 ? 2 : 1); k++) {
+          _sc.copy(at);
+          if (storm) _sc.set(at.x + rnd(-s, s), at.y + rnd(0.6, 2.6), at.z + rnd(-s, s));
           const tilt = rnd(0, Math.PI);
           const yaw = rnd(0, Math.PI * 2);
           _sl.set(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt));
           const half = 0.9 + 0.6 * s;
-          _s0.copy(at).addScaledVector(_sl, -half);
-          _s1.copy(at).addScaledVector(_sl, half);
+          _s0.copy(_sc).addScaledVector(_sl, -half);
+          _s1.copy(_sc).addScaledVector(_sl, half);
           this.beams.add(_s0, _s1, 'force', _c.copy(WHITE).multiplyScalar(2.5), 0.05, 0.16);
           this.beams.add(_s0, _s1, 'force', _c.copy(AIR_B), 0.25, 0.1);
         }

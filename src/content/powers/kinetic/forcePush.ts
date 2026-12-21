@@ -6,7 +6,7 @@ export default {
   name: 'Force Push',
   description: 'Shove a cone of raw force forward, sending props and dummies flying.',
   category: 'kinetic',
-  order: 5,
+  order: 6,
   input: 'tap',
   energyCost: 14,
   cooldown: 1.2,

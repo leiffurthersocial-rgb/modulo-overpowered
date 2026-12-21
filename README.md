@@ -77,3 +77,7 @@ Every command (build, tests, assets, deploy) is listed in [CLAUDE.md](CLAUDE.md)
 ## Credits
 
 All third-party assets are CC0: Poly Haven, ambientCG and Quaternius. See [assets/CREDITS.md](assets/CREDITS.md).
+
+## Performance test
+
+Pause → Debug → Run test, or open the game with `?perftest`. It tours the city for about 45 seconds, switches features off one at a time and gives a report to copy.

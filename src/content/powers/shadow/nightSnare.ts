@@ -7,14 +7,14 @@ const grasp = (delay: number) => ({
 });
 
 /**
- * Aim and release: hands of darkness rise from a pool and hold everyone standing in it in
- * place, filling them with dread. Nothing is pulled: they are pinned where they stand, ready
- * for a Reaper Wave or Umbral Step through the pack.
+ * Aim and release: hands of darkness rise from a pool and drag everyone in it to the middle,
+ * filling them with dread: one tight pack, ready for a Reaper Wave. (Stone Prison is the
+ * hard root; this one gathers.)
  */
 export default {
   id: 'night_snare',
   name: 'Night Snare',
-  description: 'Open a pool of darkness. Everyone standing in it is held in place and filled with dread for 3 s.',
+  description: 'Open a pool of darkness. Hands drag everyone in it to the centre and fill them with dread. Follow with Reaper Wave to hurl the whole pack.',
   category: 'shadow',
   order: 2,
   input: 'aim_release',
@@ -27,7 +27,7 @@ export default {
       on: 'activate',
       effects: [
         { type: 'area_effect', origin: 'target', radius: 5, force: 0, upward: 0, damage: 8, applies: { status: 'dread', magnitude: 1, duration: 4 } },
-        { type: 'zone', origin: 'target', radius: 5, duration: 3, tickInterval: 0.25, force: 0, damage: 2, applies: { status: 'rooted', duration: 0.5 }, style: 'none' },
+        { type: 'zone', origin: 'target', radius: 5, duration: 3, tickInterval: 0.2, force: -3.2, damage: 2, applies: { status: 'staggered', duration: 0.4 }, style: 'none' },
       ],
       feedback: { anim: 'cast', shake: 0.2, vfx: { id: 'shadow_burst', at: 'target', scale: 2.4 }, decal: { id: 'char', at: 'target', radius: 5, life: 4 }, sfx: 'singularity' },
     },
@@ -36,5 +36,5 @@ export default {
     grasp(2.25),
   ],
   maxDuration: 3,
-  presentation: { icon: 'night_snare', anim: 'cast', stats: { damage: '8 + 8/s', duration: '3 s held' } },
+  presentation: { icon: 'night_snare', anim: 'cast', stats: { damage: '8 + 8/s', duration: '3 s pull' } },
 } satisfies PowerInput;

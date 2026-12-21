@@ -25,6 +25,7 @@ export const KEY_BINDINGS: Record<string, ButtonAction> = {
   KeyP: 'pause',
   Tab: 'wheel',
   KeyB: 'sandbox_menu',
+  KeyT: 'retry',
 };
 
 export const MOVE_KEYS = {

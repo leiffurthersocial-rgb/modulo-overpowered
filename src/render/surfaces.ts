@@ -142,7 +142,11 @@ function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, {
     const bevel = smoothstep(float(0), float(0.06), min(edge.x, edge.y));
     base = base.mul(mix(float(0.84), float(1), bevel)) as V3;
   }
-  const col = mix(base.mul(grime), color(s.jointColor), j) as V3;
+  // Joints finer than a pixel fade to their average instead of shimmering (container ribs).
+  const px = fwidth(coord.x).div(s.cell[0]).max(fwidth(coord.y).div(s.cell[1]));
+  const cover = Math.min(1, (2 * s.joint) / s.cell[0] + (2 * s.joint) / s.cell[1]);
+  const joint = mix(j, float(cover), smoothstep(0.25, 0.7, px));
+  const col = mix(base.mul(grime), color(s.jointColor), joint) as V3;
   // Polished / scuffed patches: low-frequency roughness drift, plus per-slab variation.
   const polish = mx_noise_float(positionWorld.mul(0.09)).mul(0.16);
   const rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)).add(polish), float(1), j).clamp(0.04, 1) as F;
@@ -229,16 +233,21 @@ function facade(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, 
 
   const glass = mix(color(s.glass).mul(0.35), vec3(0.5, 0.49, 0.46), blind).mul(lintel);
   let col = mix(mix(wall, roofCol, up), glass, glazing) as V3;
-  col = mix(mix(col, color('#26282c'), fascia), color('#2b2e33'), frame) as V3;
+  // Shop signs: each unit (four bays) gets its own muted colour band on the fascia.
+  const unit = hash2(vec2(floor(u.div(4)), floor(positionWorld.x.add(positionWorld.z).div(60))).add(vec2(5.0, 41.0)));
+  const signTint = select(unit.lessThan(0.25), color('#7a2f28'), select(unit.lessThan(0.5), color('#23505a'), select(unit.lessThan(0.7), color('#8a6a2c'), color('#26282c'))));
+  col = mix(mix(col, signTint, fascia), color('#2b2e33'), frame) as V3;
   const wallRough = s.scan ? materialRoughness : float(def.roughness);
   const rough = mix(mix(mix(wallRough, float(0.07), glazing), float(0.5), fascia), float(0.55), max(frame, blind)) as F;
   // Rooms glow by daylight bounce; lit rooms and most shops have their lamps on.
   const shopLit = shop.mul(shopId.greaterThan(0.3).select(float(1), float(0)));
-  const lights = lit.mul(s.litIntensity).mul(float(0.7).add(h.mul(0.6))).add(shopLit.mul(0.35));
+  const lights = lit.mul(s.litIntensity).mul(float(0.7).add(h.mul(0.6))).add(shopLit.mul(mix(float(0.12), float(0.34), hash2(vec2(shopId, 9.0)))));
+  // Lamp colour varies from tungsten to daylight tubes, so windows don't all glow orange.
+  const lampTint = mix(color(s.lit), vec3(0.86, 0.94, 1), hash2(cell.add(vec2(19.0, 7.0))).mul(0.85)) as V3;
   const open = glazing.mul(float(1).sub(max(frame, blind)));
   const emissive = room
-    .mul(mix(vec3(0.05, 0.055, 0.065), color(s.lit).mul(1.3), lights.clamp(0, 1)))
-    .add(color(s.lit).mul(lamp).mul(lights).mul(2))
+    .mul(mix(vec3(0.05, 0.055, 0.065), lampTint.mul(1.3), lights.clamp(0, 1)))
+    .add(lampTint.mul(lamp).mul(lights).mul(2))
     .mul(open)
     .add(color(s.lit).mul(blind).mul(lit).mul(0.35))
     .mul(lintel) as V3;

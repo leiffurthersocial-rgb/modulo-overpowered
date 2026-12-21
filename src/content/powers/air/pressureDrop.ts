@@ -9,7 +9,7 @@ export default {
   name: 'Pressure Drop',
   description: 'Rip the air out of a spot: everything nearby is sucked into a knot, then the pressure snaps back and blasts it apart.',
   category: 'air',
-  order: 3,
+  order: 5,
   input: 'aim_release',
   energyCost: 24,
   cooldown: 6,

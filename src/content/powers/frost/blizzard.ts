@@ -6,7 +6,7 @@ export default {
   name: 'Blizzard',
   description: 'Call a blizzard onto a spot. Anything caught inside slows, then freezes solid.',
   category: 'frost',
-  order: 6,
+  order: 7,
   input: 'aim_release',
   energyCost: 28,
   cooldown: 8,

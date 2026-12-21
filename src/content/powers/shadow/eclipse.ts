@@ -6,7 +6,7 @@ export default {
   name: 'Eclipse',
   description: 'Hold to pull the light out of the area around you, then release a wave of darkness.',
   category: 'shadow',
-  order: 3,
+  order: 4,
   input: 'hold_charge',
   energyCost: 30,
   charge: { time: 1.2, min: 0.2 },

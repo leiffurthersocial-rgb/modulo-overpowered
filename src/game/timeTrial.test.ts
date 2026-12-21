@@ -25,7 +25,8 @@ describe('TimeTrial', () => {
     t.fixedUpdate(DT, v(30), v(40));
     expect(t.events.finish).toMatchObject({ medal: 'gold', record: true });
     expect(t.active).toBeNull();
-    expect(t.best.a).toBeGreaterThan(0);
+    expect(t.best.a?.time).toBeGreaterThan(0);
+    expect(t.best.a?.splits).toHaveLength(2);
   });
 
   it('does not restart while standing in the start ring, does after leaving it', () => {
@@ -47,12 +48,26 @@ describe('TimeTrial', () => {
     expect(t.events.abandoned).toBe(true);
   });
 
+  it('reports the gap to the best run at each ring', () => {
+    const t = new TimeTrial([line], { a: { time: 9, splits: [4, 9], path: [] } });
+    t.fixedUpdate(DT, v(0), v(0));
+    t.fixedUpdate(3, v(8), v(18));
+    expect(t.events.delta).toBeCloseTo(-1);
+  });
+
+  it('a loop can finish in its own start ring', () => {
+    const loop: RouteDef = { ...line, points: [[0, 0, 0], [20, 0, 0], [0, 0, 0]] };
+    const t = new TimeTrial([loop]);
+    for (const x of [0, 10, 20, 10, 0]) t.fixedUpdate(DT, v(x), v(x));
+    expect(t.events.finish).not.toBeNull();
+  });
+
   it('gives up after a long time, and grades by par', () => {
     const t = new TimeTrial([line]);
     t.fixedUpdate(DT, v(0), v(0));
     t.fixedUpdate(100, v(8), v(8));
     expect(t.events.abandoned).toBe(true);
-    expect([medalFor(9, 10), medalFor(13, 10), medalFor(20, 10)]).toEqual(['gold', 'silver', 'bronze']);
+    expect([medalFor(9, 10), medalFor(12, 10), medalFor(20, 10)]).toEqual(['gold', 'silver', 'bronze']);
   });
 });
 
@@ -117,8 +132,8 @@ describe('every route can be run on foot', () => {
       if (i % 30 === 0) log += `${trial.next}:${p.pos.x.toFixed(0)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(0)} `;
     }
     expect(finish, log.slice(0, 1500)).toBeGreaterThan(0);
-    // Gold sits near a clean run with no powers; silver leaves room for mistakes.
-    expect(finish).toBeLessThan(route.par * 1.4);
-    expect(finish).toBeGreaterThan(route.par * 0.7);
+    // Sprint and jump alone earns silver; gold asks for slides or powers.
+    expect(finish).toBeLessThan(route.par * 1.3);
+    expect(finish).toBeGreaterThan(route.par);
   });
 });

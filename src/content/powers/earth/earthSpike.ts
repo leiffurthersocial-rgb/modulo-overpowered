@@ -6,7 +6,7 @@ export default {
   name: 'Earth Spike',
   description: 'Spear a stone pillar up out of the ground where you aim. Anyone standing there is thrown high into the air.',
   category: 'earth',
-  order: 3,
+  order: 5,
   input: 'aim_release',
   energyCost: 20,
   cooldown: 3,

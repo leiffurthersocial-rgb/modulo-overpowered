@@ -6,7 +6,7 @@ export default {
   name: 'Fire Whip',
   description: 'Crack a whip of flame up to 14 m. It sets the target alight and yanks it toward you.',
   category: 'fire',
-  order: 7,
+  order: 5,
   input: 'tap',
   energyCost: 12,
   cooldown: 1.2,

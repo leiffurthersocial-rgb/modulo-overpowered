@@ -6,7 +6,7 @@ export default {
   name: 'Ice Lance',
   description: 'Hold to grow a lance of ice, then throw it. A full charge freezes whatever it hits solid.',
   category: 'frost',
-  order: 7,
+  order: 4,
   input: 'hold_charge',
   energyCost: 16,
   charge: { time: 1, min: 0, delay: 0.15 },

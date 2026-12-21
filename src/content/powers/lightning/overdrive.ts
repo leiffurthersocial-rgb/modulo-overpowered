@@ -9,7 +9,7 @@ export default {
   name: 'Overdrive',
   description: 'Supercharge your body for 5 s: run twice as fast, wall-run twice as fast and shock everything you brush past.',
   category: 'lightning',
-  order: 5,
+  order: 4,
   input: 'tap',
   energyCost: 26,
   cooldown: 7,

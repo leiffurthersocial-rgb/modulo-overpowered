@@ -20,9 +20,9 @@ const RAW: z.input<typeof DecorKindSchema>[] = [
     collider: { shape: 'cylinder', size: [0.12, 6.5, 0], offset: [0, 3.25, 0] },
   },
   // Scanned models (Poly Haven, CC0): instanced, one draw call per material and kind.
-  { id: 'utility', model: 'utilityBox', collider: { shape: 'box', size: [1.1, 1.34, 0.5], offset: [0, 0.67, 0] } },
-  { id: 'hydrant', model: 'hydrant', collider: { shape: 'cylinder', size: [0.16, 0.88, 0], offset: [0, 0.44, 0] } },
-  { id: 'aircon', model: 'aircon', collider: { shape: 'box', size: [1.36, 1.5, 0.64], offset: [0, 0.75, 0] } },
+  { id: 'utility', model: 'utilityBox', parts: [{ geometry: 'box', size: [1.1, 1.34, 0.5], material: 'decorMetal', offset: [0, 0.67, 0] }], collider: { shape: 'box', size: [1.1, 1.34, 0.5], offset: [0, 0.67, 0] } },
+  { id: 'hydrant', model: 'hydrant', parts: [{ geometry: 'cylinder', size: [0.16, 0.88, 0], material: 'accentRed', offset: [0, 0.44, 0] }], collider: { shape: 'cylinder', size: [0.16, 0.88, 0], offset: [0, 0.44, 0] } },
+  { id: 'aircon', model: 'aircon', parts: [{ geometry: 'box', size: [1.36, 1.5, 0.64], material: 'decorLight', offset: [0, 0.75, 0] }], collider: { shape: 'box', size: [1.36, 1.5, 0.64], offset: [0, 0.75, 0] } },
   { id: 'shutter', model: 'shutter' },
   { id: 'shutter_tag', model: 'shutterGraffiti' },
   {

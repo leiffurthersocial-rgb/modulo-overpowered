@@ -6,7 +6,7 @@ export default {
   name: 'Ice Wall',
   description: 'Raise a wall of ice that blocks projectiles and bodies. Hit it hard to shatter it.',
   category: 'frost',
-  order: 5,
+  order: 6,
   input: 'aim_release',
   energyCost: 20,
   cooldown: 5,

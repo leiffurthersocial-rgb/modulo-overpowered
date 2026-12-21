@@ -21,7 +21,7 @@ export default {
   name: 'Fissure',
   description: 'Rip a crack down the street: five stone pillars burst up in a line, launching everything on it. The ridge stays for 8 s, so climb it or take cover.',
   category: 'earth',
-  order: 1,
+  order: 3,
   input: 'tap',
   energyCost: 26,
   cooldown: 6,

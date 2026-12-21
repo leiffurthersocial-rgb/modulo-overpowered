@@ -6,7 +6,7 @@ export default {
   name: 'Boulder Toss',
   description: 'Rip a boulder from the ground and throw it. Hold to grow it into a building-wrecker.',
   category: 'earth',
-  order: 2,
+  order: 1,
   input: 'hold_charge',
   energyCost: 14,
   charge: { time: 1, min: 0, delay: 0.15 },

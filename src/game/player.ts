@@ -48,7 +48,7 @@ export const WALL_TUNING = {
   /** Ray reach beyond the capsule radius. */
   reach: 0.55,
   /** Max seconds on one wall. */
-  maxTime: 1.5,
+  maxTime: 1.8,
   /** Gravity multiplier: starts light, ends near normal so runs arc down. */
   gravityStart: 0.1,
   gravityEnd: 0.75,
@@ -82,14 +82,16 @@ export const SLIDE_TUNING = {
   /** Kick on entry, up to `boostCap`; can't be farmed more often than `boostCooldown`. */
   boost: 3.5,
   boostCap: 17,
-  boostCooldown: 0.9,
+  boostCooldown: 0.6,
   /** Deceleration on the flat, and acceleration per metre of drop (stairs, ramps). */
   friction: 6.5,
-  downhill: 9,
+  downhill: 12,
   /** Steering while sliding (rad/s). */
   steer: 2.4,
   /** Jumping out of a slide keeps the speed and adds a bit. */
   jumpBonus: 1.08,
+  /** The bonus stops here, so slide-jump chains can't compound forever. */
+  jumpCap: 19,
   jumpSpeed: 10.8,
   /** Above max run speed and steering with it: gentle drag instead of a hard clamp. */
   overspeedGround: 9,
@@ -185,6 +187,8 @@ export class Player {
   /** Slides started so far (frame loop: feedback). */
   slides = 0;
   private slideCooldown = 0;
+  /** A fresh press (or holding the button through the air) arms one slide. */
+  private slideArmed = false;
   /** How far the last step went down (m): slopes feed the slide. */
   private lastStepY = 0;
   /** Times the player has been knocked out (the Arena ends its run on a change). */
@@ -556,7 +560,8 @@ export class Player {
   }
 
   /**
-   * Slide: hold descend while moving fast on the ground (or land with it held). Loses speed
+   * Slide: tap descend while moving fast on the ground (or land with it held); it runs until
+   * the speed is gone, a jump, or a second tap. Loses speed
    * slowly on the flat, gains it downhill, steers wide, and a jump out keeps all of it.
    */
   private updateSlide(dt: number, input: ActionState): boolean {
@@ -564,7 +569,11 @@ export class Player {
     const v = this.velocity;
     this.slideCooldown = Math.max(0, this.slideCooldown - dt);
     let hs = Math.hypot(v.x, v.z);
-    if (!this.grounded || !input.isDown('descend') || this.hasStatus('slamming') || hs < (this.sliding ? S.endSpeed : S.minSpeed)) {
+    const pressed = input.wasPressed('descend');
+    if (pressed || (!this.grounded && input.isDown('descend'))) this.slideArmed = true;
+    if (!this.sliding && !input.isDown('descend') && !pressed) this.slideArmed = false;
+    if (!this.grounded || (this.sliding ? pressed : !this.slideArmed) || this.hasStatus('slamming') || hs < (this.sliding ? S.endSpeed : S.minSpeed)) {
+      if (this.sliding) this.slideArmed = false;
       this.sliding = false;
       return false;
     }
@@ -572,6 +581,7 @@ export class Player {
     const dirZ = v.z / hs;
     if (!this.sliding) {
       this.sliding = true;
+      this.slideArmed = false;
       this.slides++;
       if (this.slideCooldown <= 0 && hs < S.boostCap) hs = Math.min(S.boostCap, hs + S.boost);
       this.slideCooldown = S.boostCooldown;
@@ -588,7 +598,7 @@ export class Player {
     }
     if (input.wasPressed('jump')) {
       this.sliding = false;
-      hs *= S.jumpBonus;
+      hs = Math.max(hs, Math.min(S.jumpCap, hs * S.jumpBonus));
       v.y = S.jumpSpeed;
       this.grounded = false;
       this.coyote = 0;
@@ -624,7 +634,7 @@ export class Player {
     const preVy = v.y;
     this.basis();
 
-    if (this.override.active || this.mode !== 'ground') this.sliding = false;
+    if (this.override.active || this.mode !== 'ground') this.sliding = this.slideArmed = false;
     const wallOwns = !this.override.active && this.mode === 'ground' && this.updateWall(dt, input, g);
     if (!wallOwns && this.wall.mode !== 'none') this.leaveWall(); // dash, slam, flight took over
     if (wallOwns) {
