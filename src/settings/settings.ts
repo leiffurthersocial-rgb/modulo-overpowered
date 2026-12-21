@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const QUALITY_TIERS = ['low', 'medium', 'high', 'ultra'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
 
-export const SETTINGS_VERSION = 5;
+export const SETTINGS_VERSION = 6;
 const KEY = 'modulo-overpowered:settings';
 
 export const SettingsSchema = z.object({
@@ -21,6 +21,8 @@ export const SettingsSchema = z.object({
   cameraShake: z.number().min(0).max(1).default(1),
   /** Radial motion blur on dashes and big impacts. */
   motionBlur: z.boolean().default(true),
+  /** Lowers the render resolution when frames run over budget. */
+  dynamicResolution: z.boolean().default(true),
   /** HUD scale multiplier. */
   hudScale: z.number().min(0.8).max(1.4).default(1),
   /** Colorblind-safe element palette (elements also differ by icon shape). */
@@ -63,6 +65,8 @@ export function migrate(raw: unknown): Settings {
     if (l && typeof l === 'object') obj.loadout = { primary: l.primary, picks: l.picks };
     obj.version = 5;
   }
+  // v6 added dynamicResolution (default applies).
+  if (obj.version === 5) obj.version = 6;
   const parsed = SettingsSchema.safeParse(obj);
   return parsed.success ? parsed.data : defaultSettings();
 }

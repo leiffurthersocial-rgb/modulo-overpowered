@@ -184,10 +184,7 @@ export function renderBodies(world: GameWorld, alpha: number, dt = 0, hitShake =
     const pop = dummy && dummy.flash > 0 ? dummy.flash * dummy.flash : 0;
     if (pop > 0) _s2.set(1 - 0.06 * pop, 1 + 0.12 * pop, 1 - 0.06 * pop);
     _base.compose(_p, _q, pop > 0 ? _s2 : _s);
-    for (const part of v.parts) {
-      _m.multiplyMatrices(_base, part.local);
-      part.pool.set(part.slot, _m);
-    }
+    for (const part of v.parts) part.pool.set(part.slot, _base);
     if (dummy || tinted || v.tinted) {
       if (dummy && dummy.flash > 0) {
         _flash.copy(WHITE).lerp(hitStyle(dummy.flashEl).c, dummy.flash);

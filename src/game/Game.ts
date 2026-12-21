@@ -10,6 +10,7 @@ import { GamepadDevice, KeyboardMouseDevice, type LookSettings } from '../input/
 import { Physics } from '../physics/physics';
 import { createRenderer, type Backend } from '../render/renderer';
 import { MaterialLibrary, type AssetManifest } from '../render/materials';
+import { DynamicResolution } from '../render/dynamicResolution';
 import { TIERS, adjustTierForBenchmark, detectTier, percentile, type TierConfig } from '../render/quality';
 import { GameWorld } from './world';
 import { LevelBuilder } from './level';
@@ -183,6 +184,7 @@ export class Game {
   blurAmount = 0;
   /** Active world grade (ultimates). */
   private csm: CSMShadowNode | null = null;
+  readonly dynamicRes = new DynamicResolution();
   /** Sun in-scatter strength in the fog (dimmed by ultimate grades). */
   private readonly fogGlow = uniform(1);
   /** Last hit-reaction time per entity (real seconds). */
@@ -728,6 +730,7 @@ export class Game {
   // ---------------------------------------------------------------- settings
   setQuality(tier: QualityTier): void {
     this.tier = tier;
+    this.dynamicRes.reset();
     const c = (this.tierConfig = TIERS[tier]);
     this.sun.castShadow = c.shadows;
     this.renderer.shadowMap.enabled = c.shadows;
@@ -760,6 +763,10 @@ export class Game {
   }
 
   applySettings(): void {
+    if (!this.settings.dynamicResolution && this.dynamicRes.scale !== 1) {
+      this.dynamicRes.reset();
+      this.resize();
+    }
     this.post.configure(this.tierConfig, { motionBlur: this.settings.motionBlur });
     this.look.sensitivity = 0.0022 * this.settings.sensitivity;
     this.look.invertY = this.settings.invertY;
@@ -811,7 +818,7 @@ export class Game {
     const w = Math.round(vv?.width ?? window.innerWidth);
     const h = Math.round(vv?.height ?? window.innerHeight);
     const c = this.tierConfig;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, c.pixelRatio) * c.renderScale);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, c.pixelRatio) * c.renderScale * this.dynamicRes.scale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
@@ -1051,10 +1058,13 @@ export class Game {
   }
 
   private frame(now: number): void {
-    const realDt = Math.min(0.1, Math.max(0, (now - this.lastTime) / 1000));
+    const rawDt = (now - this.lastTime) / 1000;
+    const realDt = Math.min(0.1, Math.max(0, rawDt));
     this.lastTime = now;
     this.stats.push(realDt * 1000);
     this.benchmark(realDt);
+    // Only once the tier is settled; a tier forced by URL (tests, captures) keeps its resolution.
+    if (this.benchDone && this.settings.dynamicResolution && !this.opts.quality && this.dynamicRes.update(rawDt)) this.resize();
     this.input.now = now / 1000;
 
     // 1. input

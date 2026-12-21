@@ -25,7 +25,6 @@ export interface Body {
 export interface VisualPart {
   pool: InstancePool;
   slot: number;
-  local: THREE.Matrix4;
 }
 
 export interface Visual {

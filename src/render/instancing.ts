@@ -15,6 +15,7 @@ export class InstancePool {
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly capacity: number) {
     this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
     this.mesh.count = 0;
+    this.mesh.visible = false;
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     // Instances move every frame; a stale bounding sphere would cull them wrongly.
@@ -29,6 +30,7 @@ export class InstancePool {
       return -1;
     }
     this.mesh.count = Math.max(this.mesh.count, slot + 1);
+    this.mesh.visible = true;
     return slot;
   }
 
@@ -36,6 +38,13 @@ export class InstancePool {
     if (slot < 0) return;
     this.mesh.setMatrixAt(slot, ZERO);
     this.free.push(slot);
+    // An emptied pool leaves the render list (main and shadow passes) until reused.
+    if (this.used === 0) {
+      this.free.length = 0;
+      this.highWater = 0;
+      this.mesh.count = 0;
+      this.mesh.visible = false;
+    }
     this.dirty = true;
   }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import {
   abs,
+  attribute,
   clamp,
   color,
   dot,
@@ -22,6 +23,7 @@ import {
 import type { Node } from 'three/webgpu';
 import { MATERIAL_DEFS } from '../content/materials';
 import type { MaterialDef } from '../content/schema';
+import { FLAT_MATERIAL } from './geometry';
 import { applySurface } from './surfaces';
 
 export interface AssetManifest {
@@ -64,6 +66,19 @@ function gridColorNode(def: MaterialDef): Node<'vec3'> {
   return mix(color(def.color), color(g.lineColor), lines);
 }
 
+/** One material for every untextured prop part; `mergeParts` bakes the look into vertices. */
+function createFlatMaterial(): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial();
+  m.name = FLAT_MATERIAL;
+  const colRough = attribute<'vec4'>('aColRough', 'vec4');
+  const emMetal = attribute<'vec4'>('aEmMetal', 'vec4');
+  m.colorNode = colRough.xyz;
+  m.roughnessNode = colRough.w;
+  m.emissiveNode = emMetal.xyz;
+  m.metalnessNode = emMetal.w;
+  return m;
+}
+
 export class MaterialLibrary {
   private readonly materials = new Map<string, THREE.MeshStandardNodeMaterial>();
   private readonly textureLoader = new THREE.TextureLoader();
@@ -73,6 +88,7 @@ export class MaterialLibrary {
 
   constructor() {
     for (const def of MATERIAL_DEFS.values()) this.materials.set(def.key, this.createBase(def));
+    this.materials.set(FLAT_MATERIAL, createFlatMaterial());
   }
 
   private createBase(def: MaterialDef): THREE.MeshStandardNodeMaterial {

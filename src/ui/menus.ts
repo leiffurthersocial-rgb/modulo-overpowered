@@ -215,6 +215,7 @@ export class Menus {
             <div class="seg">${(['auto', ...QUALITY_TIERS] as const).map(qualityBtn)}</div>
           </div>
           ${slider(`Field of view ${st.fov}°`, st.fov, 55, 100, 1, (v) => (st.fov = v))}
+          ${toggle('Lower resolution to keep 60 fps', st.dynamicResolution, () => (st.dynamicResolution = !st.dynamicResolution))}
           ${toggle('Motion blur on dashes and big hits', st.motionBlur, () => (st.motionBlur = !st.motionBlur))}
           ${slider(`Camera shake ${Math.round(st.cameraShake * 100)}%`, st.cameraShake, 0, 1, 0.05, (v) => (st.cameraShake = v))}
           ${slider(`HUD size ${st.hudScale.toFixed(2)}×`, st.hudScale, 0.8, 1.4, 0.05, (v) => {

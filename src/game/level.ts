@@ -7,7 +7,7 @@ import { attribute, vec3 } from 'three/tsl';
 import type { Physics } from '../physics/physics';
 import type { MaterialLibrary } from '../render/materials';
 import { InstanceRegistry } from '../render/instancing';
-import { partGeometry, worldUvBox } from '../render/geometry';
+import { mergeParts, partGeometry, worldUvBox, type MergedParts } from '../render/geometry';
 import { GameWorld, makeTransform } from './world';
 import type { Entity } from '../core/ecs';
 
@@ -53,6 +53,7 @@ export interface LevelHandle {
 
 export class LevelBuilder {
   readonly instances: InstanceRegistry;
+  private readonly mergedParts = new Map<string, MergedParts[]>();
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -220,15 +221,11 @@ export class LevelBuilder {
     if (!a) throw new Error(`Unknown prop archetype ${archetypeId}`);
     const e = this.world.entities.create();
     const quat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawDeg * DEG);
-    const parts = a.parts.map((part, i) => {
-      const pool = this.instances.pool(`${a.id}:${i}`, partGeometry(part), this.materials.get(part.material), a.capacity);
-      _e.set(part.rotation[0] * DEG, part.rotation[1] * DEG, part.rotation[2] * DEG);
-      const local = new THREE.Matrix4().compose(
-        new THREE.Vector3(...part.offset),
-        new THREE.Quaternion().setFromEuler(_e),
-        new THREE.Vector3(1, 1, 1),
-      );
-      return { pool, slot: pool.alloc(), local };
+    let merged = this.mergedParts.get(a.id);
+    if (!merged) this.mergedParts.set(a.id, (merged = mergeParts(a.parts)));
+    const parts = merged.map((m) => {
+      const pool = this.instances.pool(`${a.id}:${m.material}`, m.geometry, this.materials.get(m.material), a.capacity);
+      return { pool, slot: pool.alloc() };
     });
     if (parts.some((p) => p.slot < 0)) {
       // Pool exhausted: refuse spawn rather than render nothing.
