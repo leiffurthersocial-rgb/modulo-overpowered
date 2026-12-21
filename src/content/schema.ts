@@ -173,6 +173,8 @@ export const DecorKindSchema = z.object({
   parts: z.array(PartSchema).default([]),
   /** Scanned model from the asset manifest (instanced), standing on the placement point. */
   model: z.string().optional(),
+  /** Off for flat things on a wall: their shadow is invisible but costs a redraw per cascade. */
+  castShadow: z.boolean().default(true),
   /** Optional static collider (local to the item). */
   collider: z.object({ shape: z.enum(['box', 'cylinder']), size: vec3, offset: vec3.default([0, 0, 0]) }).optional(),
 });

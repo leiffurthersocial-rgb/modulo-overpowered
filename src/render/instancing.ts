@@ -11,6 +11,11 @@ export class InstancePool {
   private readonly free: number[] = [];
   private highWater = 0;
   private dirty = false;
+  /** Set to false to keep this pool out of every shadow pass. */
+  set casts(on: boolean) {
+    this.mesh.userData.noShadow = !on;
+    if (!on) this.mesh.castShadow = false;
+  }
 
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly capacity: number) {
     this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
@@ -97,6 +102,6 @@ export class InstanceRegistry {
   }
 
   setShadows(enabled: boolean): void {
-    for (const p of this.pools.values()) p.mesh.castShadow = enabled;
+    for (const p of this.pools.values()) p.mesh.castShadow = enabled && !p.mesh.userData.noShadow;
   }
 }

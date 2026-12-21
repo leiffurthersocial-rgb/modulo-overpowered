@@ -144,6 +144,7 @@ export class LevelBuilder {
         for (const [i, mp] of model.parts.entries()) {
           const pool = this.instances.pool(`decor:${kind.id}:${i}`, mp.geometry, mp.material, capacity);
           pool.set(pool.alloc(), part);
+          pool.casts = kind.castShadow;
         }
       }
       if (kind.collider) {

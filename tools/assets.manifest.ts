@@ -53,17 +53,17 @@ export interface ModelSource {
 
 export const MODELS: ModelSource[] = [
   // Props: boxes match the colliders in src/content/props.ts.
-  { key: 'car', polyHavenId: 'covered_car', tris: 3200, fit: [1.9, 1.5, 4.5] },
-  { key: 'barrier', polyHavenId: 'concrete_road_barrier', tris: 900, fit: [1.6, 0.85, 0.6] },
-  { key: 'barrelRed', polyHavenId: 'Barrel_01', tris: 900, fit: [0.84, 1.2, 0.84] },
-  { key: 'barrelBlue', polyHavenId: 'barrel_03', tris: 900, fit: [0.84, 1.2, 0.84] },
-  { key: 'trashCan', polyHavenId: 'metal_trash_can', nodes: /^metal_trash_can(_handle_(left|right))?$/, tris: 1200, fit: [0.66, 0.95, 0.6] },
+  { key: 'car', polyHavenId: 'covered_car', tris: 1500, fit: [1.9, 1.5, 4.5] },
+  { key: 'barrier', polyHavenId: 'concrete_road_barrier', tris: 360, fit: [1.6, 0.85, 0.6] },
+  { key: 'barrelRed', polyHavenId: 'Barrel_01', tris: 420, fit: [0.84, 1.2, 0.84] },
+  { key: 'barrelBlue', polyHavenId: 'barrel_03', tris: 420, fit: [0.84, 1.2, 0.84] },
+  { key: 'trashCan', polyHavenId: 'metal_trash_can', nodes: /^metal_trash_can(_handle_(left|right))?$/, tris: 520, fit: [0.66, 0.95, 0.6] },
   // Set dressing.
-  { key: 'utilityBox', polyHavenId: 'utility_box_02', tris: 700, fit: 1.2 },
-  { key: 'aircon', polyHavenId: 'exterior_aircon_unit', nodes: /^exterior_aircon_unit$/, tris: 1200, fit: 1.7 },
-  { key: 'hydrant', polyHavenId: 'fire_hydrant', nodes: /^fire_hydrant(_cap_0\d)?$/, tris: 1200, fit: 1.1 },
-  { key: 'shutter', polyHavenId: 'rollershutter_door', nodes: /^rollershutter_door$/, tris: 600, fit: 1.4 },
-  { key: 'shutterGraffiti', polyHavenId: 'rollershutter_door', nodes: /^rollershutter_door_graffiti$/, tris: 600, fit: 1.4 },
+  { key: 'utilityBox', polyHavenId: 'utility_box_02', tris: 360, fit: 1.2 },
+  { key: 'aircon', polyHavenId: 'exterior_aircon_unit', nodes: /^exterior_aircon_unit$/, tris: 520, fit: 1.7 },
+  { key: 'hydrant', polyHavenId: 'fire_hydrant', nodes: /^fire_hydrant(_cap_0\d)?$/, tris: 620, fit: 1.1 },
+  { key: 'shutter', polyHavenId: 'rollershutter_door', nodes: /^rollershutter_door$/, tris: 240, fit: 1.4 },
+  { key: 'shutterGraffiti', polyHavenId: 'rollershutter_door', nodes: /^rollershutter_door_graffiti$/, tris: 240, fit: 1.4 },
 ];
 
 export const HDRIS: HdriSource[] = [

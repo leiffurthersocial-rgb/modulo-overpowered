@@ -368,12 +368,27 @@ async function buildAudio(): Promise<Record<string, string[]>> {
   return out;
 }
 
+async function buildModels(): Promise<Record<string, BuiltModel>> {
+  const models: Record<string, BuiltModel> = {};
+  for (const m of MODELS) {
+    const built = await buildModel(m);
+    if (built) models[m.key] = built;
+  }
+  return models;
+}
+
 async function main(): Promise<void> {
   await mkdir(OUT, { recursive: true });
   // `npm run assets:build -- --audio`: only the sounds, everything else stays as built.
   if (process.argv.includes('--audio')) {
     const old = JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8')) as Record<string, unknown>;
     await writeFile(join(OUT, 'manifest.json'), JSON.stringify({ ...old, audio: await buildAudio() }, null, 2) + '\n');
+    return;
+  }
+  // `-- --models`: only the props and set dressing.
+  if (process.argv.includes('--models')) {
+    const old = JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8')) as { models?: Record<string, BuiltModel> };
+    await writeFile(join(OUT, 'manifest.json'), JSON.stringify({ ...old, models: { ...old.models, ...(await buildModels()) } }, null, 2) + '\n');
     return;
   }
   const materials: BuiltMaterial[] = [];
@@ -396,11 +411,7 @@ async function main(): Promise<void> {
   const character = await buildCharacter();
   const characters: Record<string, BuiltCharacter> = {};
   if (character) characters[CHARACTER.key] = character;
-  const models: Record<string, BuiltModel> = {};
-  for (const m of MODELS) {
-    const built = await buildModel(m);
-    if (built) models[m.key] = built;
-  }
+  const models = await buildModels();
   const audio = await buildAudio();
   const manifest = { version: 1, materials, hdris, characters, models, audio };
   await writeFile(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
