@@ -1,66 +1,63 @@
 # Modulo Overpowered
 
-A 3D superpower sandbox for the browser, built for **iPad (Safari, touch)** and **desktop (keyboard + mouse, gamepad optional)**.
-Milestone 1 is a greybox foundation: a 300 × 300 m test city block, physics props, training dummies and five data-driven powers.
+A 3D superpower sandbox that runs in the browser. Nine elements, more than 70 powers, a city block built for parkour, and nothing to install. Made for **iPad (Safari, touch)** and **desktop (keyboard and mouse, or a gamepad)**.
 
-![Greybox sandbox: the hero among training dummies](docs/media/screenshot.jpg)
+![Thunder Strike hitting a crowd of training dummies](docs/media/hero.jpg)
 
-<img src="docs/media/ipad-slam.jpg" alt="Ground Slam on the iPad layout" width="560">
+![Flame Stream](docs/media/flame.jpg)
 
-Stack: Vite + TypeScript, three.js `WebGPURenderer` (automatic WebGL2 fallback, TSL shaders), Rapier 3D physics at a fixed 60 Hz, lit-html UI. Decisions are in [docs/DECISIONS.md](docs/DECISIONS.md), next phases in [docs/ROADMAP.md](docs/ROADMAP.md).
+## What you can do
 
-## Powers
+* **Pick an element and switch any time.** Each one has its own basic attack, four equipped powers, a dash, a movement power and an ultimate. You can swap other powers of that element into the four slots.
+* **Combine elements.** Soak a crowd and shock it, freeze and shatter, set crates and barrels on fire, pull everyone together and drop a meteor.
+* **Move.** Wall-run, climb, mantle, slide, double jump, dash, fly. Four time trials with a ghost of your best run.
+* **Play with the city.** Throw cars, break crates, spawn prepared scenes, change gravity and speed in the Sandbox menu.
+* **Take pictures.** Photo mode freezes the moment and hides the interface.
 
-| Power | Desktop | What it does |
-| --- | --- | --- |
-| Energy Blast | LMB / 1 (hold to charge) | Charged projectile with area knockback on impact |
-| Super Strength | RMB / 2 / G | Grab props, cars or dummies; press again to throw |
-| Ground Slam | Q / 3 | Leap, then slam: a radial shockwave launches everything nearby |
-| Super Speed Dash | E / 4 | Short burst with afterimages; slow-mo on hit |
-| Flight | F | Toggle flight: hover, boost and fly |
+## The elements
 
-Pick powers and slots on the **Powers** screen (top-right button, Tab tap, or View on a gamepad). Settings, including the **Debug** tab with the debug overlay and FPS counter, are in the pause menu.
+| Element | Default powers | Movement, dash | Ultimate |
+| --- | --- | --- | --- |
+| Kinetic | Grab & Throw, Ground Slam, Skyward Uppercut, Barrage | Flight, Sonic Dash | Black Flash |
+| Fire | Fireball, Flame Stream, Combustion, Meteor | Flare Jump, Blaze Dash | Supernova |
+| Frost | Ice Shard, Frost Nova, Glacial Spire, Ice Lance | Avalanche, Ice Slide | Absolute Zero |
+| Lightning | Arc Bolt, Volt Lance, Thunder Strike, Overdrive | Skybolt, Flash Step | Judgment |
+| Telekinesis | Launch, Vortex, Crowd Sling, Crush | Levitate, Psi Dash | Gravity Collapse |
+| Shadow | Shadow Bolt, Night Snare, Reaper Wave, Eclipse | Shadow Form, Umbral Step | Eternal Night |
+| Earth | Boulder Toss, Stone Prison, Fissure, Rampart | Pillar Launch, Boulder Roll | Tectonic Upheaval |
+| Water | Water Jet, Bubble Prison, Tidal Wave, Flood | Geyser Jump, Riptide | Tsunami |
+| Air | Air Blast, Tornado, Thousand Cuts, Cyclone Drop | Updraft, Tailwind | Hurricane |
 
 ## Controls
 
-**Desktop:** click to capture the mouse.
+**iPad.** Touch controls appear on their own.
 
-| Action | Key |
-| --- | --- |
-| Move / look | WASD or arrows / mouse |
-| Jump / sprint | Space / Shift (jump at a wall to wall-run, climb or mantle) |
-| Slide | hold Z while running; jump out of it to keep the speed |
-| Basic attack (3-hit combo) | Left mouse |
-| Powers 1–4 | Right mouse, E, R, F (or 1–4) |
-| Movement power | C (or 5) |
-| Grab / throw (when equipped) | G |
-| Swap element category | Q / mouse wheel; hold Tab for the quick-swap wheel |
-| Powers screen / sandbox / pause | tap Tab / B / Esc or P |
+* Left half: a move stick appears under your thumb. Push it all the way to sprint.
+* Right half: drag to look. Drag from a power button to aim while you hold it.
+* Tap the element badge for the next element, swipe it to go back and forth, hold it for the wheel.
+* Pause → Controls lets you move and resize every button.
 
-**iPad:** touch controls appear automatically.
+**Desktop.** Click to capture the mouse.
 
-* Left half: a floating move stick appears where your thumb lands. Push it all the way to sprint.
-* Right side: drag anywhere to look. Drag from a power button to aim while holding it.
-* Thumb cluster: attack, jump, the four power slots and the movement power. Swipe on the cluster to swap category; long-press for the wheel.
-* Top right: Powers, Sandbox and Pause. Pause → Controls lets you move and resize the buttons.
+| Action | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Move, look | WASD or arrows, mouse | Sticks |
+| Jump (again in the air, or at a wall) | Space | A |
+| Sprint | Shift | L3 |
+| Slide | hold Z | hold R3 |
+| Basic attack | Left mouse | X |
+| Powers 1 to 4 | Right mouse, E, R, F (or 1 to 4) | RT, LT, Y, D-pad up |
+| Dash | V or left Alt | LB |
+| Movement power | C or 5 | B |
+| Ultimate | X | D-pad down |
+| Next element | Q or mouse wheel | RB |
+| Element wheel | hold Tab | hold View |
+| Powers screen | tap Tab | tap View |
+| Sandbox menu | B | D-pad left |
+| Restart a time trial | T | |
+| Pause | Esc or P | Start |
 
-**Gamepad (standard mapping):**
-
-| Button | Action |
-| --- | --- |
-| Sticks | Move / look |
-| RT / LT / Y / D-pad up | Powers 1–4 |
-| R3 | Slide (hold while running) |
-| X / A / B | Attack / jump / movement power |
-| LB / RB | Previous / next category |
-| D-pad down / left | Grab / sandbox menu |
-| L3 | Sprint |
-| View (tap / hold) | Powers screen / quick-swap wheel |
-| Start | Pause |
-
-In menus the D-pad or left stick moves between buttons, A selects and B closes.
-
-## Running it
+## Run it
 
 ```bash
 npm ci
@@ -70,14 +67,18 @@ npm ci
 npm run dev
 ```
 
-Useful URL parameters: `?webgl` (force the WebGL2 fallback), `?quality=low|medium|high|ultra`, `?debug`, `?touch`, `?procedural` (built-in rig instead of the glTF hero), `?autostart`.
+Useful URL parameters: `?quality=low|medium|high|ultra`, `?webgl` (skip WebGPU), `?touch`, `?debug`, `?autostart`, `?perftest`.
 
-Every command (build, tests, assets, deploy) is listed in [CLAUDE.md](CLAUDE.md). The asset pipeline is in [docs/ASSETS.md](docs/ASSETS.md).
+**Performance test:** Pause → Debug → Run test, or open the game with `?perftest`. It takes about 90 seconds and measures a tour of the city, every quality level, and what each feature costs. The report at the end can be copied.
+
+## How it is built
+
+* three.js `WebGPURenderer` with an automatic WebGL2 fallback and TSL shaders, Rapier physics at a fixed 60 Hz, Vite and TypeScript, lit-html for the interface.
+* **Powers are data.** Each one is a small file that combines shared building blocks (projectile, area, beam, status, movement and so on). See [docs/ADDING_A_POWER.md](docs/ADDING_A_POWER.md).
+* The level, props, materials and sounds are data too, checked by tests. A bot runs the time trial routes to prove they can be finished.
+
+More: [commands](CLAUDE.md), [decisions](docs/DECISIONS.md), [assets](docs/ASSETS.md), [power design](docs/POWER_DESIGN.md), [roadmap](docs/ROADMAP.md).
 
 ## Credits
 
-All third-party assets are CC0: Poly Haven, ambientCG and Quaternius. See [assets/CREDITS.md](assets/CREDITS.md).
-
-## Performance test
-
-Pause → Debug → Run test, or open the game with `?perftest`. It takes about 90 seconds: a tour of the city, every quality level, then one feature switched off at a time. The report at the end can be copied.
+Models, textures, sky, animation and sound are CC0, from Poly Haven, ambientCG, Quaternius, Kenney and OpenGameArt. Fonts are OFL. The full list with sources is in [assets/CREDITS.md](assets/CREDITS.md).
