@@ -1,6 +1,6 @@
 import { html, render, nothing } from 'lit-html';
 import type { Game } from '../game/Game';
-import { PerfTest } from '../game/perfTest';
+import { PERF_SECONDS, PerfTest } from '../game/perfTest';
 
 /** Runs the performance test and shows a report to copy (Settings → Debug, or `?perftest`). */
 export class PerfPanel {
@@ -15,7 +15,7 @@ export class PerfPanel {
       render(
         html`<div class="perf-shield interactive">
           <div class="perf-bar">
-            <span>Testing ${i + 1} of ${n}: ${label}</span>
+            <span>Testing ${i + 1} of ${n}: ${label}${i === 0 ? ` (about ${Math.round(PERF_SECONDS)} seconds)` : ''}</span>
             <button @click=${() => (this.test.cancel(), this.close())}>Cancel</button>
           </div>
         </div>`,

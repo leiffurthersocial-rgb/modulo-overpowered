@@ -466,7 +466,7 @@ export const CategoryDefSchema = z.object({
   element: z.string(),
   palette: z.object({ primary: hex, secondary: hex, emissive: hex }),
   icon: z.string(),
-  /** SFX id prefix (src/audio/sfx.ts), e.g. 'fire' → fire_cast, fire_impact. */
+  /** Sound bank: `<bank>:<id>` in src/content/audio.ts replaces `<id>` for this category's powers. */
   sfxBank: z.string(),
   vfxTheme: z.enum(['fire', 'lightning', 'frost', 'kinetic', 'gravity', 'shadow', 'earth', 'water', 'air']),
   passive: PassiveSchema,

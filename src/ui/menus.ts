@@ -1,5 +1,8 @@
 import { html, render, nothing, type TemplateResult } from 'lit-html';
 import type { Game } from '../game/Game';
+import { medalFor } from '../game/timeTrial';
+import { BUTTON_HINTS } from '../input/bindings';
+import type { ButtonAction } from '../input/actions';
 import { powersScreen, type PowersScreenState } from './powersScreen';
 import { setColorblind } from './theme';
 import { PROP_ARCHETYPES } from '../content/props';
@@ -8,9 +11,27 @@ import { QUALITY_TIERS } from '../settings/settings';
 import { CREDITS } from './credits';
 import type { DebugOverlay, FpsCounter } from './debugOverlay';
 
-type Tab = 'spawn' | 'world';
+const CONTROL_NAMES: readonly [ButtonAction, string][] = [
+  ['attack', 'Attack'],
+  ['power1', 'Power 1'],
+  ['power2', 'Power 2'],
+  ['power3', 'Power 3'],
+  ['power4', 'Power 4'],
+  ['movement', 'Movement power'],
+  ['dash', 'Dash'],
+  ['ultimate', 'Ultimate'],
+  ['swap_next', 'Next element'],
+  ['wheel', 'Element wheel (hold), powers (tap)'],
+  ['jump', 'Jump, wall run, climb'],
+  ['descend', 'Slide'],
+  ['sprint', 'Sprint'],
+  ['grab', 'Grab, throw'],
+  ['retry', 'Restart time trial'],
+];
+
+type Tab = 'scenes' | 'trials' | 'spawn' | 'world';
 type Open = 'none' | 'sandbox' | 'pause' | 'powers';
-type SettingsTab = 'graphics' | 'controls' | 'debug' | 'credits';
+type SettingsTab = 'graphics' | 'sound' | 'controls' | 'debug' | 'credits';
 
 /** Powers screen, sandbox menu (spawn, world toggles) and pause menu (settings). */
 export class Menus {
@@ -18,13 +39,14 @@ export class Menus {
   onLab?: () => void;
   /** Debug widgets driven by the Debug section of the pause menu (set by main). */
   onPerfTest?: () => void;
+  onPhoto?: () => void;
   debug?: { overlay: DebugOverlay; fps: FpsCounter };
   private readonly root: HTMLElement;
   /** Touch layout editor hooks (set by main). */
   touchActive?: () => boolean;
   onEditTouch?: () => void;
   open: Open = 'none';
-  private tab: Tab = 'spawn';
+  private tab: Tab = 'scenes';
   private settingsTab: SettingsTab = 'graphics';
   /** HUD scale hook (set by main). */
   onHudScale?: (s: number) => void;
@@ -50,6 +72,7 @@ export class Menus {
       this.powersState.category = this.game.loadout.primary.id;
       this.powersState.power = this.game.loadout.slots[0]?.id ?? '';
     }
+    if (which !== this.open) this.game.sfx.play(which === 'none' ? 'ui_close' : 'ui_open');
     this.open = which;
     this.game.paused = which === 'pause';
     this.game.uiCapture = which !== 'none';
@@ -106,16 +129,16 @@ export class Menus {
         <button class="primary" @click=${this.close}>Resume</button>
       </div>
       <div class="tabs">
-        <button @click=${() => this.show('powers')}>Powers</button> ${tabBtn('spawn', 'Spawn')} ${tabBtn('world', 'Rules')}
+        <button @click=${() => this.show('powers')}>Powers</button> ${tabBtn('scenes', 'Scenes')} ${tabBtn('trials', 'Time trials')}
+        ${tabBtn('spawn', 'Spawn')} ${tabBtn('world', 'Rules')}
       </div>
-      ${this.tab === 'spawn' ? this.spawnTab() : this.worldTab()}
+      ${this.tab === 'scenes' ? this.scenesTab() : this.tab === 'trials' ? this.trialsTab() : this.tab === 'spawn' ? this.spawnTab() : this.worldTab()}
     `;
   }
 
-  private spawnTab(): TemplateResult {
+  private scenesTab(): TemplateResult {
     const g = this.game;
     return html`
-      <h3>Combo playground</h3>
       <div class="scenario-grid">
         ${SCENARIOS.map(
           (s) => html`<button class="scenario" @click=${() => (g.spawnScenario(s.id), this.close())}>
@@ -123,16 +146,30 @@ export class Menus {
           </button>`,
         )}
       </div>
-      <h3>Time trials</h3>
+    `;
+  }
+
+  private trialsTab(): TemplateResult {
+    const g = this.game;
+    return html`
       <div class="scenario-grid">
         ${g.trial.routes.map((r) => {
           const best = g.trial.best[r.id];
-          return html`<button class="scenario" @click=${() => (g.gotoTrial(r.id), this.close())}>
-            <strong>${r.name}</strong><span>Gold ${r.par} s${best ? `, your best ${best.time.toFixed(1)} s` : ''}</span>
+          const medal = best ? medalFor(best.time, r.par) : 'none';
+          return html`<button class="scenario trial" data-medal=${medal} @click=${() => (g.gotoTrial(r.id), this.close())}>
+            <strong>${r.name}</strong>
+            <span class="trial-time">${best ? `${best.time.toFixed(2)} s` : 'No time yet'}</span>
+            <span>${medal === 'gold' ? 'Gold. Beat your ghost.' : `Gold is ${r.par} s`}</span>
           </button>`;
         })}
       </div>
-      <h3>Spawn in front of you</h3>
+      <p class="hint">Run through the rings in order. The clock starts when you leave the first one, and your best run comes along as a ghost.</p>
+    `;
+  }
+
+  private spawnTab(): TemplateResult {
+    const g = this.game;
+    return html`
       <div class="grid-buttons">
         ${[...PROP_ARCHETYPES.values()]
           .filter((a) => a.spawnable && a.id !== 'rubble')
@@ -175,6 +212,17 @@ export class Menus {
         <button @click=${() => this.onLab?.()}>Power Lab</button>
       </div>
     `;
+  }
+
+  /** Every action with its key and pad button, from the binding tables. */
+  private controlsList(): TemplateResult {
+    const { desktop, gamepad } = BUTTON_HINTS;
+    return html`<h3>Buttons</h3>
+      <div class="keys">
+        <span></span><b>Keyboard and mouse</b><b>Gamepad</b>
+        <span>Move, look</span><i>WASD, mouse</i><i>Sticks</i>
+        ${CONTROL_NAMES.map(([action, name]) => html`<span>${name}</span><i>${desktop[action] ?? ''}</i><i>${gamepad[action] ?? ''}</i>`)}
+      </div>`;
   }
 
   private resetTouchLayout(): void {
@@ -238,6 +286,15 @@ export class Menus {
           })}
         `;
         break;
+      case 'sound': {
+        const vol = (label: string, k: keyof typeof st.volume) =>
+          slider(`${label} ${Math.round(st.volume[k] * 100)}%`, st.volume[k], 0, 1, 0.05, (v) => (st.volume[k] = v));
+        body = html`
+          ${vol('Master volume', 'master')} ${vol('Effects', 'effects')} ${vol('Ambience', 'ambience')} ${vol('Music', 'music')}
+          <p class="hint">On an iPad, sound also follows the mute setting in Control Center.</p>
+        `;
+        break;
+      }
       case 'controls':
         body = html`
           ${slider(`Look sensitivity ${st.sensitivity.toFixed(2)}×`, st.sensitivity, 0.2, 3, 0.05, (v) => (st.sensitivity = v))}
@@ -255,6 +312,7 @@ export class Menus {
                 </div>
               </div>`
             : nothing}
+          ${this.controlsList()}
         `;
         break;
       case 'debug':
@@ -268,10 +326,10 @@ export class Menus {
             this.debug?.fps.setVisible(st.showFps);
           })}
           <div class="field">
-            <span>Performance test (40 s, hands off)</span>
+            <span>Performance test (90 s, hands off)</span>
             <button @click=${() => (this.close(), this.onPerfTest?.())}>Run test</button>
           </div>
-          <p class="hint">The test tours the city, switches features off one by one and gives you a report to copy. The overlay shows frame time, draw calls, triangles, physics bodies, particles, the renderer backend and the active power state.</p>
+          <p class="hint">The test tours the city, tries every quality level, switches features off one by one and gives you a report to copy. The overlay shows frame time, draw calls, triangles, physics bodies, particles, the renderer backend and the active power state.</p>
         `;
         break;
       default:
@@ -282,8 +340,18 @@ export class Menus {
         <h2>Paused</h2>
         <button class="primary" @click=${this.close}>Resume</button>
       </div>
+      <div class="quick-row">
+        <button @click=${() => this.onPhoto?.()}>Photo mode</button>
+        <button @click=${() => (g.player.teleport(g.player.spawn, g.player.spawnYaw), g.cam.snapBehind(g.player.spawnYaw), this.close())}>Back to plaza</button>
+        <button @click=${() => (g.resetLevel(), this.close())}>Reset level</button>
+        ${document.fullscreenEnabled
+          ? html`<button @click=${() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).then(() => this.draw())}>
+              ${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}
+            </button>`
+          : nothing}
+      </div>
       <div class="tabs">
-        ${tabBtn('graphics', 'Display')} ${tabBtn('controls', 'Controls')} ${tabBtn('debug', 'Debug')}
+        ${tabBtn('graphics', 'Display')} ${tabBtn('sound', 'Sound')} ${tabBtn('controls', 'Controls')} ${tabBtn('debug', 'Debug')}
         ${tabBtn('credits', 'Credits')}
       </div>
       ${body}

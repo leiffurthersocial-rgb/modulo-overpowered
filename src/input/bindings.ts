@@ -80,6 +80,7 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     jump: 'Space',
     sprint: 'Shift',
     descend: 'Z',
+    retry: 'T',
   },
   gamepad: {
     attack: 'X',
@@ -95,5 +96,6 @@ export const BUTTON_HINTS: Record<'desktop' | 'gamepad', Partial<Record<ButtonAc
     wheel: 'View',
     ultimate: 'D-pad down',
     jump: 'A',
+    sprint: 'L3',
   },
 };

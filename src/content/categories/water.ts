@@ -8,7 +8,7 @@ export default {
   element: 'water',
   palette: { primary: '#2f9bff', secondary: '#bfe6ff', emissive: '#1b6dff' },
   icon: 'cat_water',
-  sfxBank: 'frost',
+  sfxBank: 'water',
   vfxTheme: 'water',
   order: 7,
   passive: {

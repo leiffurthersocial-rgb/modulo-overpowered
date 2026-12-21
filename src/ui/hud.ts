@@ -38,6 +38,8 @@ export class Hud {
   private hitTimer = 0;
   private swapTimer = 0;
   private lastEnergy = -1;
+  private vitalsEl!: HTMLElement;
+  private calm: boolean | null = null;
   private lastHp = -1;
   private readonly lastCd: number[] = [];
   private readonly lastState: string[] = [];
@@ -144,6 +146,8 @@ export class Hud {
       this.root,
     );
     const q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!;
+    this.vitalsEl = q('.vitals');
+    this.calm = null;
     this.hpFill = q('.hp .fill');
     this.hpText = q('.hp .val');
     this.enFill = q('.en .fill');
@@ -210,6 +214,13 @@ export class Hud {
       this.hpFill.style.transform = `scaleX(${hp.toFixed(3)})`;
       this.hpText.textContent = String(Math.ceil(g.player.hp));
       this.lastHp = hp;
+    }
+
+    // Full bars carry no information: they fade back until something changes.
+    const calm = e > 0.995 && hp > 0.995;
+    if (calm !== this.calm) {
+      this.calm = calm;
+      this.vitalsEl.classList.toggle('calm', calm);
     }
 
     // ---- power slots: cooldown sweep, cost/energy state, held state

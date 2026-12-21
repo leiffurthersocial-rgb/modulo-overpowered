@@ -6,6 +6,8 @@ import { Hud } from './ui/hud';
 import { DamageNumbers } from './ui/damageNumbers';
 import { ArenaHud } from './ui/arenaHud';
 import { PerfPanel } from './ui/perfPanel';
+import { PhotoMode } from './ui/photoMode';
+import { titleScreen } from './ui/titleScreen';
 import { TrialHud } from './ui/trialHud';
 import { DebugOverlay, FpsCounter } from './ui/debugOverlay';
 import { Menus } from './ui/menus';
@@ -110,12 +112,22 @@ async function boot(): Promise<void> {
 
   const perf = new PerfPanel(uiRoot, game);
   menus.onPerfTest = () => perf.start();
+  const photo = new PhotoMode(uiRoot, game);
+  menus.onPhoto = () => {
+    menus.show('none');
+    photo.enter();
+  };
+  // Every button answers with a click; menus add their own open and close sounds.
+  uiRoot.addEventListener('click', (e) => {
+    if ((e.target as Element | null)?.closest?.('button')) game.sfx.play('ui_click');
+  });
 
   debug.setVisible(game.settings.debugOverlay || params.has('debug'));
   fpsCounter.setVisible(game.settings.showFps);
 
   game.onFrame = (dt) => {
     const input = game.input;
+    if (photo.active && (input.takePress('pause') || input.takePress('sandbox_menu'))) photo.exit();
     if (input.takePress('pause')) {
       if (menus.open !== 'none') menus.show('none');
       else menus.show('pause');
@@ -149,6 +161,11 @@ async function boot(): Promise<void> {
   const start = () => {
     if (started) return;
     started = true;
+    game.cam.orbit = false;
+    game.cam.snapBehind(game.player.yaw);
+    hud.setVisible(true);
+    touch.setVisible(true);
+    game.sfx.setVolumes(game.settings.volume);
     game.sfx.unlock();
     render(nothing, screenRoot);
     if (!touch.active) game.keyboard.requestLock();
@@ -192,31 +209,13 @@ async function boot(): Promise<void> {
     start();
     return;
   }
-  render(
-    html`<div class="screen translucent">
-      <div class="logo">Modulo <span>Overpowered</span></div>
-      <div class="tagline">Superpower sandbox. Greybox build.</div>
-      <button class="primary start-btn" @click=${start}>Play</button>
-      ${isTouch
-        ? html`<div class="controls-hint">
-            <b>Left thumb</b><span>Move (push fully to sprint)</span>
-            <b>Right side drag</b><span>Look</span>
-            <b>Buttons</b><span>Powers and jump</span>
-            <b>Swap button</b><span>Next element category</span>
-          </div>`
-        : html`<div class="controls-hint">
-            <b>WASD / Mouse</b><span>Move / look</span>
-            <b>Space / Shift</b><span>Jump / sprint</span>
-            <b>LMB</b><span>Attack (3-hit combo)</span>
-            <b>RMB / E / R / F</b><span>Powers 1–4</span>
-            <b>C</b><span>Movement power</span>
-            <b>Q / mouse wheel</b><span>Swap element category</span>
-            <b>G</b><span>Grab / throw (when equipped)</span>
-            <b>Tab / B / Esc</b><span>Powers / sandbox / pause</span>
-          </div>`}
-    </div>`,
-    screenRoot,
-  );
+  game.cam.orbit = true;
+  hud.setVisible(false);
+  touch.setVisible(false);
+  const title = (): void => {
+    render(titleScreen(game, start, title), screenRoot);
+  };
+  title();
 }
 
 boot().catch((err: unknown) => {

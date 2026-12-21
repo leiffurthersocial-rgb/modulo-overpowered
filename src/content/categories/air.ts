@@ -8,7 +8,7 @@ export default {
   element: 'air',
   palette: { primary: '#7fe8c8', secondary: '#f2fffa', emissive: '#3fffc0' },
   icon: 'cat_air',
-  sfxBank: 'kinetic',
+  sfxBank: 'air',
   vfxTheme: 'air',
   order: 8,
   passive: {

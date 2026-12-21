@@ -37,6 +37,21 @@ Procedural content (grid prototype material, greybox geometry, particle VFX, Web
 | Impact Sounds by Kenney | Hits, thuds, shattering, crashes | https://kenney.nl/assets/impact-sounds (*manual*, uploaded by the owner) | CC0 | 2026-12-16 |
 | Sci-Fi Sounds by Kenney | Zaps, energy, lasers (element casts) | https://kenney.nl/assets/sci-fi-sounds (*manual*) | CC0 | 2026-12-16 |
 | Interface Sounds by Kenney | Menu clicks, confirms, swaps | https://kenney.nl/assets/interface-sounds (*manual*) | CC0 | 2026-12-16 |
+| 100 CC0 SFX #2 by rubberduck | Air bursts, thunder roll, city traffic bed | https://opengameart.org/content/100-cc0-sfx-2 (*manual*) | CC0 | 2026-12-21 |
+| 30 CC0 SFX Loops by rubberduck | Beam, frost, scrape and hum loops | https://opengameart.org/content/30-cc0-sfx-loops (*manual*) | CC0 | 2026-12-21 |
+| 40 CC0 water/splash/slime SFX by rubberduck | Water powers | https://opengameart.org/content/40-cc0-water-splash-slime-sfx (*manual*) | CC0 | 2026-12-21 |
+| 25 CC0 bang/firework SFX by rubberduck | Explosions, slams, thunder cracks | https://opengameart.org/content/25-cc0-bang-firework-sfx (*manual*) | CC0 | 2026-12-21 |
+| 75 CC0 breaking/falling/hit SFX by rubberduck | Rock and metal debris | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx (*manual*) | CC0 | 2026-12-21 |
+| 80 CC0 RPG SFX by rubberduck | Fire whooshes, blades, shadow growls, stones | https://opengameart.org/content/80-cc0-rpg-sfx (*manual*) | CC0 | 2026-12-21 |
+| Swishes Sound Pack by artisticdude | Swings, throws, jumps | https://opengameart.org/content/swishes-sound-pack (*manual*) | CC0 | 2026-12-21 |
+| Freeze Spell by artisticdude | Frost Nova, Glacial Spire | https://opengameart.org/content/freeze-spell-0 (*manual*) | CC0 | 2026-12-21 |
+| Ice Breaking/Shattering by IgnasD | Ice impacts and shatter | https://opengameart.org/content/ice-breakingshattering (*manual*) | CC0 | 2026-12-21 |
+| Moving Boulder by themightyglider | Earth slams and boulders | https://opengameart.org/content/moving-boulder (*manual*) | CC0 | 2026-12-21 |
+| Fireplace Sound Loop by PagDev | Flame Stream, burning ground | https://opengameart.org/content/fireplace-sound-loop (*manual*) | CC0 | 2026-12-21 |
+| Wind Whoosh Loop by SketchMan3 | Wind by speed | https://opengameart.org/content/wind-whoosh-loop (*manual*) | CC0 | 2026-12-21 |
+| Park Ambiences by Thimras | Park birds ambience | https://opengameart.org/content/park-ambiences (*manual*) | CC0 | 2026-12-21 |
+| Data Packet by Tsorthan Grove | Music: exploring | https://opengameart.org/content/data-packet (*manual*) | CC0 | 2026-12-21 |
+| Cyber Runner by ansimuz | Music: time trials | https://opengameart.org/content/cyber-runner-music (*manual*) | CC0 | 2026-12-21 |
 | Barlow Condensed (600, 800) by Jeremy Tribby | Display typeface | https://fonts.google.com/specimen/Barlow+Condensed | OFL 1.1 | 2026-12-16 |
 | Inter (variable) by Rasmus Andersson | UI text typeface | https://fonts.google.com/specimen/Inter | OFL 1.1 | 2026-12-16 |
 

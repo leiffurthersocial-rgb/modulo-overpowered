@@ -80,4 +80,4 @@ All third-party assets are CC0: Poly Haven, ambientCG and Quaternius. See [asset
 
 ## Performance test
 
-Pause → Debug → Run test, or open the game with `?perftest`. It tours the city for about 45 seconds, switches features off one at a time and gives a report to copy.
+Pause → Debug → Run test, or open the game with `?perftest`. It takes about 90 seconds: a tour of the city, every quality level, then one feature switched off at a time. The report at the end can be copied.

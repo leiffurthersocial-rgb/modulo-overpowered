@@ -19,6 +19,7 @@ import { LevelBuilder } from './level';
 import { Player, PLAYER_HEIGHT, PLAYER_RADIUS } from './player';
 import { OverShoulderCamera } from './camera';
 import { TEST_BLOCK } from '../content/levels/testBlock';
+import { ELEMENT_LOOPS, type LoopId } from '../content/audio';
 import { CATEGORIES, DEFAULT_LOADOUT, LIBRARY, powerColor, powerElement } from '../content/powers';
 import { STATUS_DEFS } from '../content/statuses';
 import { INTERACTIONS } from '../content/interactions';
@@ -458,9 +459,9 @@ export class Game {
           this.cam.addTrauma(0.35 * k * this.settings.cameraShake);
           this.clock.addHitStop(0.07 * k);
         }
-        if (v?.id === 'shatter') this.sfx.play('shatter', at.distanceTo(this.player.pos));
-        else if (v?.id === 'steam') this.sfx.play('steam', at.distanceTo(this.player.pos));
-        else if (k >= 0.5) this.sfx.play('impact_heavy', at.distanceTo(this.player.pos));
+        if (v?.id === 'shatter') this.soundAt('shatter', at);
+        else if (v?.id === 'steam') this.soundAt('steam', at);
+        else if (k >= 0.5) this.soundAt('impact_heavy', at);
         this.events.emit('interaction', { rule, entity });
       },
       onStatus: (entity, ev) => {
@@ -471,7 +472,7 @@ export class Game {
       onArc: (from, to) => this.vfx.beam(from, to, 'lightning', '#bfe6ff', 0.08),
       onBreak: (entity, at, debris) => {
         this.vfx.breakApart(at, debris);
-        this.sfx.play(debris === 'ice' ? 'shatter' : debris === 'metal' ? 'break_metal' : 'break_wood', at.distanceTo(this.player.pos));
+        this.soundAt(debris === 'ice' ? 'shatter' : debris === 'metal' ? 'break_metal' : debris === 'concrete' ? 'break_stone' : 'break_wood', at);
         if (this.world.summon.has(entity) || this.spawned.includes(entity)) this.pendingDestroy.push(entity);
       },
       onExplode: (at, radius) => {
@@ -482,7 +483,7 @@ export class Game {
         this.cam.addTrauma(0.6 * Math.max(0.2, 1 - d / 40) * this.settings.cameraShake);
         this.clock.addHitStop(0.06);
         this.blurAmount = Math.max(this.blurAmount, 0.5);
-        this.sfx.play('explosion', d);
+        this.soundAt('explosion', at);
         this.gamepad.rumble(0.8, 0.6, 0.3);
       },
       onPlayerHit: (amount) => {
@@ -499,7 +500,7 @@ export class Game {
         if (def.attack.kind === 'bolt') _fbAt.set(target.x, target.y - 0.85, target.z);
         else _fbAt.set(at.x, at.y - 0.85, at.z);
         this.vfx.ring(_fbAt, def.attack.radius, _tint.set(def.color).multiplyScalar(2.2), def.windup);
-        this.sfx.play('force_windup', at.distanceTo(this.player.pos));
+        this.soundAt('force_windup', at);
       },
       onAttack: (_e, at, def, hit, target) => {
         if (def.attack.kind === 'bolt') {
@@ -507,11 +508,11 @@ export class Game {
           _fbTo.set(target.x, target.y - 0.85, target.z);
           this.vfx.beam(_fbAt, _fbTo, 'lightning', def.color, 0.08);
           this.vfx.play('spark_burst', _fbTo, def.color, 0.8);
-          this.sfx.play('lightning_impact', target.distanceTo(this.player.pos));
+          this.soundAt('lightning_impact', target);
         } else {
           _fbAt.set(at.x, at.y - 0.8, at.z);
           this.vfx.play('shockwave', _fbAt, def.color, def.attack.radius / 4);
-          this.sfx.play('impact_heavy', at.distanceTo(this.player.pos));
+          this.soundAt('impact_heavy', at);
         }
         if (hit) this.clock.addHitStop(0.05);
       },
@@ -519,7 +520,7 @@ export class Game {
         this.vfx.play('burst', at, def.color, 1.3);
         this.vfx.play('sparks', at, def.color, 1);
         this.vfx.light(at, def.color, 30, 8, 0.3);
-        this.sfx.play('shatter', at.distanceTo(this.player.pos));
+        this.soundAt('shatter', at);
         this.clock.addHitStop(0.04);
         this.arena.onKill(def);
         this.pendingDestroy.push(e);
@@ -693,7 +694,75 @@ export class Game {
     if (fb.grade) this.startGrade(fb.grade);
     if (fb.blur && this.settings.motionBlur) this.blurAmount = Math.max(this.blurAmount, fb.blur);
     if (fb.rumble) this.gamepad.rumble(fb.rumble.strong, fb.rumble.weak, fb.rumble.duration);
-    if (fb.sfx) this.sfx.play(fb.sfx, dist);
+    if (fb.sfx) this.sfx.play(fb.sfx, dist, this.panOf(at), CATEGORIES.get(inst.def.category)?.sfxBank);
+  }
+
+  private readonly camRight = new THREE.Vector3();
+
+  /** Where a sound sits between the speakers: -1 left, 1 right of the camera. */
+  private panOf(at: THREE.Vector3): number {
+    const c = this.camera;
+    this.camRight.setFromMatrixColumn(c.matrixWorld, 0);
+    const dx = at.x - c.position.x;
+    const dz = at.z - c.position.z;
+    // Close to the camera direction means nothing; ease in over a few metres.
+    return ((dx * this.camRight.x + dz * this.camRight.z) / Math.max(5, Math.hypot(dx, dz))) * 0.8;
+  }
+
+  private soundAt(id: string, at: THREE.Vector3): void {
+    this.sfx.play(id, at.distanceTo(this.player.pos), this.panOf(at));
+  }
+
+  private strideLeft = 0;
+  private ultWasReady = false;
+  private readonly zoneLevel = new Map<LoopId, number>();
+
+  /** Continuous sounds: footsteps, wind, sliding, beams, lingering areas, city and music. */
+  private updateAudio(dt: number): void {
+    const a = this.sfx;
+    const p = this.player;
+    const v = p.velocity;
+    const still = this.paused;
+    const speed = v.length();
+    const flat = Math.hypot(v.x, v.z);
+    // Slow motion sounds like it: the world goes dull while the UI stays crisp.
+    a.setMuffle(still ? 0.75 : Math.max(0, Math.min(0.8, (1 - this.clock.timeScale) * 1.1)));
+    a.loop('city', 1);
+    a.loop('park', 1);
+    a.loop('wind', still ? 0 : Math.min(1, Math.max(0, (speed - 10) / 26)), 0.8 + Math.min(0.7, speed / 60));
+    a.loop('scrape', p.sliding && !still ? Math.min(1, flat / 12) : 0, 0.8 + flat / 40);
+
+    const zl = this.zoneLevel;
+    zl.clear();
+    if (!still) {
+      const held = this.runtime.held;
+      if (held?.phase === 'channeling') for (const id of ELEMENT_LOOPS[powerElement(held.def)]?.beam ?? []) zl.set(id, 1);
+      for (const z of this.zones.zones) {
+        if (!z.active || !z.inst) continue;
+        const id = ELEMENT_LOOPS[z.inst.element]?.zone;
+        if (!id) continue;
+        const edge = Math.max(0, z.center.distanceTo(p.pos) - z.current);
+        zl.set(id, Math.max(zl.get(id) ?? 0, 0.7 / (1 + edge * 0.12)));
+      }
+      if (this.grab.holding && this.grab.carry === 'telekinesis') zl.set('hum', 0.8);
+      if (p.mode === 'flight') zl.set('hum', Math.max(zl.get('hum') ?? 0, 0.35));
+    }
+    for (const id of ['fire', 'jet', 'water', 'frost', 'hum'] as const) a.loop(id, zl.get(id) ?? 0);
+
+    // Footsteps by distance, so they always match the stride; wall runs step faster.
+    const onFoot = (p.grounded || p.wall.mode === 'run' || p.wall.mode === 'climb') && !p.sliding && !p.override.active && p.mode !== 'flight';
+    if (onFoot && speed > 1.2 && !still) {
+      this.strideLeft -= speed * dt * this.clock.timeScale;
+      if (this.strideLeft <= 0) {
+        this.strideLeft = speed > 6 ? 2.7 : 1.5;
+        a.play('step', speed > 6 ? 0 : 14, 0, undefined, p.wall.mode === 'none' ? 1 : 1.15);
+      }
+    } else this.strideLeft = 0.4;
+
+    const ready = this.loadout.ultimateReady && this.loadout.ultimate !== null;
+    if (ready && !this.ultWasReady) a.play('ult_ready');
+    this.ultWasReady = ready;
+    a.music(this.trial.active ? 'rush' : 'explore');
   }
 
   /** Quick-swap the primary category (Q / wheel / bumpers / swipe). */
@@ -790,6 +859,7 @@ export class Game {
     this.look.sensitivity = 0.0022 * this.settings.sensitivity;
     this.look.invertY = this.settings.invertY;
     this.cam.baseFov = this.settings.fov;
+    this.sfx.setVolumes(this.settings.volume);
     saveSettings(this.settings);
   }
 
@@ -1077,7 +1147,22 @@ export class Game {
     void this.renderer.setAnimationLoop((t: number) => this.frame(t));
   }
 
+  /**
+   * One frame. An exception here repeats every frame and leaves a frozen picture, so the first
+   * one is kept for the performance report (iPads have no console to look at).
+   */
   private frame(now: number): void {
+    try {
+      this.runFrame(now);
+      this.framesDone++;
+    } catch (err) {
+      this.frameErrors++;
+      if (!this.frameError) this.frameError = err instanceof Error ? `${err.name}: ${err.message}\n${(err.stack ?? '').split('\n').slice(0, 6).join('\n')}` : String(err);
+      throw err;
+    }
+  }
+
+  private runFrame(now: number): void {
     const frameStart = performance.now();
     const rawDt = (now - this.lastTime) / 1000;
     const realDt = Math.min(0.1, Math.max(0, rawDt));
@@ -1095,7 +1180,7 @@ export class Game {
     this.gamepad.update(realDt);
     this.input.resolveMove();
     this.onFrame?.(realDt);
-    if (!this.paused) this.cam.look(this.input.lookX, this.input.lookY);
+    if (!this.paused || this.photo) this.cam.look(this.input.lookX, this.input.lookY);
     this.input.consumeLook();
 
     // 2. fixed-step simulation: abilities → player/physics → post-physics systems
@@ -1156,11 +1241,17 @@ export class Game {
     const t0 = performance.now();
     this.post.blur.value = this.blurAmount;
     this.updateGrade(realDt);
+    this.updateAudio(realDt);
     if (!this.post.render()) this.renderer.render(this.scene, this.camera);
     this.lastRenderMs = performance.now() - t0;
     this.lastDrawCalls = this.renderer.info.render.drawCalls;
     this.lastTriangles = this.renderer.info.render.triangles;
     this.lastFrameMs = performance.now() - frameStart;
+    if (this.afterRender) {
+      const probe = this.afterRender;
+      this.afterRender = null;
+      probe();
+    }
   }
 
   private tickSummons(dt: number): void {
@@ -1209,18 +1300,19 @@ export class Game {
     const ev = t.events;
     if (ev.start) {
       this.lastTrial = ev.start.id;
-      this.sfx.play('swap', 0);
+      this.sfx.play('trial_start');
     }
     if (ev.ring > 0) {
       _v.fromArray((t.active ?? ev.finish!.route).points[ev.ring]!);
       _v2.copy(this.player.velocity).setY(0).normalize();
       this.vfx.ring(_v, 4.2, _c2.set('#5ff0ff').multiplyScalar(2), 0.4, _v2);
       this.cam.kickFov(4);
-      this.sfx.play('swap', 0);
+      if (!ev.finish) this.sfx.play('trial_ring', 0, 0, undefined, 2 ** (Math.min(12, ev.ring * 2) / 12));
       this.events.emit('trialRing', { delta: ev.delta });
     }
     if (ev.finish) {
       saveTrialRecords(t.best);
+      this.sfx.play('trial_finish');
       this.events.emit('trialFinished', ev.finish);
     }
   }
@@ -1243,8 +1335,8 @@ export class Game {
     this.cam.land(speed);
     // Hard landing at speed: roll through it instead of stopping dead.
     if (speed > 15 && !this.player.sliding && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 5 && !this.player.hasStatus('slamming')) this.rig.playAction('roll');
+    if (speed > 4) this.sfx.play(speed > 11 ? 'land' : 'step');
     if (speed > 12) {
-      this.sfx.play('land');
       this.cam.addTrauma(Math.min(0.5, (speed - 12) * 0.025) * this.settings.cameraShake);
       _v.copy(this.player.pos).setY(this.player.pos.y - 0.85);
       this.vfx.play('dust', _v, undefined, Math.min(2, speed / 14));
@@ -1311,7 +1403,7 @@ export class Game {
       _fbAt.set(_renderPos.x, _renderPos.y - 0.9, _renderPos.z);
       this.vfx.play('impact_ripple', _fbAt, this.loadout.primary.palette.primary, 0.3);
       this.vfx.play('dust', _fbAt, '#cfc6b8', 0.4);
-      this.sfx.play('swing', 0);
+      this.sfx.play('air_jump');
     }
     let flip = 0;
     if (this.flipT > 0) {
@@ -1353,7 +1445,7 @@ export class Game {
       this.vfx.play('dust', _fbAt, '#d8d2c8', 0.5);
       this.cam.kickFov(9);
       this.cam.addTrauma(0.12 * this.settings.cameraShake);
-      this.sfx.play('leap', 0);
+      this.sfx.play('boost');
     }
     this.wasBoosting = boosting;
     // Telekinesis: the held object sits in a psionic shimmer with motes drifting off it.
@@ -1381,13 +1473,13 @@ export class Game {
       this.seenWallJumps = p.wallJumps;
       _fbAt.set(_renderPos.x - p.wall.lastNx * 0.4, _renderPos.y - 0.3, _renderPos.z - p.wall.lastNz * 0.4);
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.8);
-      this.sfx.play('swing', 0);
+      this.sfx.play('wall_kick');
     }
     if (p.mantles !== this.seenMantles) {
       this.seenMantles = p.mantles;
       _fbAt.set(p.wall.ledgeX, p.wall.ledgeY + 0.05, p.wall.ledgeZ);
       this.vfx.play('dust', _fbAt, '#bfb6a8', 0.5);
-      this.sfx.play('swing', 0);
+      this.sfx.play('mantle');
     }
     if (p.sliding) {
       _fbAt.set(_renderPos.x, _renderPos.y - 0.85, _renderPos.z);
@@ -1396,7 +1488,7 @@ export class Game {
     if (p.slides !== this.seenSlides) {
       this.seenSlides = p.slides;
       this.cam.kickFov(5);
-      this.sfx.play('leap', 0);
+      this.sfx.play('slide_start');
     }
     this.trialRings.update(dt, !this.arena.active && this.labTargets.length === 0);
     const gi = this.grab.gripInfo;
@@ -1468,6 +1560,10 @@ export class Game {
     }
   }
 
+  get propMeshes(): THREE.Mesh[] {
+    return this.level.instances.meshes;
+  }
+
   get hdriReady(): boolean {
     return this.hdriLoaded;
   }
@@ -1477,6 +1573,14 @@ export class Game {
   /** Main-thread time of the last frame (simulation + render submission). */
   lastFrameMs = 0;
   lastTriangles = 0;
+  /** Photo mode: the world stands still but the camera can look around. */
+  photo = false;
+  /** One-shot hook after the next frame was submitted (GPU timing in the performance test). */
+  afterRender: (() => void) | null = null;
+  /** Frames that ran to the end, frames that threw, and the first exception. */
+  framesDone = 0;
+  frameErrors = 0;
+  frameError = '';
 
   get drawCalls(): number {
     return this.lastDrawCalls;

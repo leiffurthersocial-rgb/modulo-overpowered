@@ -76,3 +76,9 @@ combo scenarios instead. Saved loadouts with `primary: 'gravity'` fall back to t
 * **Level kit** (`src/content/levels/kit.ts`): helpers emit plain level blocks; trim is visual only. Reach rules: gaps ≤ 9 m for a sprint jump, ≤ 14 m with the double jump; rises ≤ 4 m.
 * **Routes** are level data. `timeTrial.test.ts` drives a simple bot with no powers over the real colliders and fails if a route can't be completed or its gold time is off, so level edits can't silently break one.
 * **Momentum**: speed above the run cap bleeds off instead of being clamped. Slide is not on Ctrl because Ctrl+W closes the browser tab.
+
+### ADR-020: Audio: banks per element, loops, streamed music (2026-12-21)
+Powers keep naming generic sounds (`slam`, `implosion`); a category's `sfxBank` swaps in its own version (`water:slam`), so nine categories sound different without touching 90 power files. Continuous sounds are periodic loops (tail crossfaded into the head at build time, played inside a padded window) because MP3 encoder padding would click. Music streams through one media element: decoding it would cost about 30 MB per track on an iPad. OpenGameArt joins the allowed sources, CC0 items only, each logged in `assets/CREDITS.md`; its files are levelled to one peak at build time (they range over 40 dB).
+
+### ADR-021: The performance test measures GPU time and refuses frozen pictures (2026-12-21)
+The first iPad report showed 60 fps and identical counters in every row: an exception stopped each frame before the counters were updated, and the test timed an idle display. Now a row only counts frames that ran to the end, the first exception is part of the report, and on WebGPU the queue drain time gives GPU cost below the 60 fps cap.

@@ -8,11 +8,12 @@
  *
  * Usage: npm run assets:build
  */
-import { mkdir, copyFile, writeFile, access, readdir, stat } from 'node:fs/promises';
+import { mkdir, copyFile, writeFile, access, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { sampleFamilies } from '../src/content/audio';
+import { LOOP_PAD, sampleFamilies } from '../src/content/audio';
+import { LOOPS, MUSIC, ONE_SHOTS } from './audio.sources';
 import sharp from 'sharp';
 import { NodeIO, Node, type Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -263,43 +264,118 @@ async function walk(dir: string): Promise<string[]> {
   return out;
 }
 
+/** Peak level of a file in dBFS (after leading silence). */
+async function peakDb(run: (a: string[]) => Promise<{ stderr: string }>, input: string[], filter: string): Promise<number> {
+  const { stderr } = await run(['-hide_banner', ...input, '-af', `${filter ? `${filter},` : ''}volumedetect`, '-f', 'null', '-']);
+  return Number(/max_volume: (-?[\d.]+) dB/.exec(stderr)?.[1] ?? 0);
+}
+
 /**
- * Kenney CC0 sample families referenced by src/content/audio.ts → mono MP3
- * (decodes everywhere, Safari included). Needs the system `ffmpeg`; skipped
- * with a warning without it (the game falls back to synth layers).
+ * CC0 sounds used by src/content/audio.ts → MP3 (decodes everywhere, Safari included): Kenney
+ * families by name, OpenGameArt files from tools/audio.sources.ts, seamless loops and music.
+ * Needs the system `ffmpeg`; skipped with a warning without it (the game falls back to synths).
  */
 async function buildAudio(): Promise<Record<string, string[]>> {
-  const run = promisify(execFile);
+  const exec = promisify(execFile);
+  const ff = (args: string[]): Promise<{ stderr: string }> => exec('ffmpeg', args, { maxBuffer: 1 << 24 });
   try {
-    await run('ffmpeg', ['-version']);
+    await ff(['-version']);
   } catch {
     console.warn('! ffmpeg not found: skipping audio');
     return {};
   }
-  const files = (await walk(join(SRC, 'kenney'))).filter((f) => f.endsWith('.ogg'));
+  const kenney = (await walk(join(SRC, 'kenney'))).filter((f) => f.endsWith('.ogg'));
+  const oga = join(SRC, 'opengameart');
   const out: Record<string, string[]> = {};
-  await mkdir(join(OUT, 'audio'), { recursive: true });
-  for (const fam of sampleFamilies()) {
+  const dir = join(OUT, 'audio');
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+  const trim = 'silenceremove=start_periods=1:start_threshold=-46dB';
+  const encode = async (input: string[], filter: string, name: string, channels: number, rate: string): Promise<void> => {
+    await ff(['-y', '-loglevel', 'error', ...input, '-af', filter, '-ac', String(channels), '-ar', '44100', '-codec:a', 'libmp3lame', '-b:a', rate, join(dir, name)]);
+  };
+
+  const missing: string[] = [];
+  const families = sampleFamilies();
+  for (const fam of families) {
     const re = new RegExp(`/${fam}_(\\d{3})\\.ogg$`);
     // Three variants are enough for variety; keeps the streamed download small.
-    const variants = files.filter((f) => re.test(f)).sort().slice(0, 3);
-    if (variants.length === 0) {
-      console.warn(`! missing sample family ${fam}`);
-      continue;
-    }
+    const own = ONE_SHOTS[fam]?.map((f) => join(oga, f));
+    const variants = own ?? kenney.filter((f) => re.test(f)).sort().slice(0, 3);
     out[fam] = [];
     for (const [i, src] of variants.entries()) {
+      if (!(await exists(src))) {
+        missing.push(src);
+        continue;
+      }
       const name = `${fam}_${i}.mp3`;
-      await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '44100', '-codec:a', 'libmp3lame', '-b:a', '80k', join(OUT, 'audio', name)]);
+      // Kenney packs are mastered evenly already; the OpenGameArt ones range over 40 dB.
+      const gain = own ? -1.5 - (await peakDb(ff, ['-i', src], trim)) : 0;
+      await encode(['-i', src], own ? `${trim},volume=${gain}dB` : 'anull', name, 1, '80k');
       out[fam].push(`assets/audio/${name}`);
     }
-    console.log(`✓ audio ${fam} (${variants.length})`);
+    if (out[fam].length === 0) {
+      delete out[fam];
+      console.warn(`! missing sample family ${fam}`);
+    }
   }
+  for (const [id, l] of Object.entries(LOOPS)) {
+    const src = join(oga, l.file);
+    if (!(await exists(src))) {
+      missing.push(src);
+      continue;
+    }
+    // One period = source shifted by the crossfade, its tail faded into its head. The file holds
+    // a little more than one period, so the player can loop inside it, clear of encoder padding.
+    const ch = l.stereo ? 2 : 1;
+    const x = Math.min(1, l.length * 0.25);
+    const raw = join(dir, `${id}.f32`);
+    const pcm = ['-f', 'f32le', '-ar', '44100', '-ac', String(ch)];
+    await ff(['-y', '-loglevel', 'error', '-ss', String(l.from), '-t', String(l.length + x), '-i', src, '-af', l.filter ?? 'anull', ...pcm, raw]);
+    const file = await readFile(raw);
+    const inp = new Float32Array(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+    const [period, fade, pad] = [l.length, x, LOOP_PAD * 2].map((t) => Math.round(t * 44100)) as [number, number, number];
+    if (inp.length < (period + fade - 4410) * ch) throw new Error(`${l.file} is too short for a ${l.length} s loop`);
+    const loop = new Float32Array((period + pad) * ch);
+    let peak = 0;
+    for (let i = 0; i < period + pad; i++) {
+      const t = i % period;
+      const k = Math.max(0, (t - (period - fade)) / fade);
+      for (let c = 0; c < ch; c++) {
+        const tail = (inp[(t + fade) * ch + c] ?? 0) * Math.cos((k * Math.PI) / 2);
+        const head = k > 0 ? (inp[(t + fade - period) * ch + c] ?? 0) * Math.sin((k * Math.PI) / 2) : 0;
+        loop[i * ch + c] = tail + head;
+        peak = Math.max(peak, Math.abs(tail + head));
+      }
+    }
+    for (let i = 0; i < loop.length; i++) loop[i] = (loop[i]! / peak) * 0.7;
+    await writeFile(raw, Buffer.from(loop.buffer));
+    await encode([...pcm, '-i', raw], 'anull', `${id}.mp3`, ch, l.stereo ? '96k' : '72k');
+    await rm(raw);
+    out[id] = [`assets/audio/${id}.mp3`];
+  }
+  for (const [id, file] of Object.entries(MUSIC)) {
+    const src = join(oga, file);
+    if (!(await exists(src))) {
+      missing.push(src);
+      continue;
+    }
+    await encode(['-i', src], 'loudnorm=I=-18:TP=-2', `music_${id}.mp3`, 2, '112k');
+    out[`music_${id}`] = [`assets/audio/music_${id}.mp3`];
+  }
+  for (const m of missing) console.warn(`! missing ${m.slice(SRC.length + 1)}`);
+  console.log(`✓ audio: ${Object.keys(out).length} sounds`);
   return out;
 }
 
 async function main(): Promise<void> {
   await mkdir(OUT, { recursive: true });
+  // `npm run assets:build -- --audio`: only the sounds, everything else stays as built.
+  if (process.argv.includes('--audio')) {
+    const old = JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+    await writeFile(join(OUT, 'manifest.json'), JSON.stringify({ ...old, audio: await buildAudio() }, null, 2) + '\n');
+    return;
+  }
   const materials: BuiltMaterial[] = [];
   for (const m of MATERIALS) {
     const built = await buildMaterial(m);

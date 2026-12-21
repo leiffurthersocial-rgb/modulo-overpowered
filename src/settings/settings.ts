@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const QUALITY_TIERS = ['low', 'medium', 'high', 'ultra'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
 
-export const SETTINGS_VERSION = 6;
+export const SETTINGS_VERSION = 7;
 const KEY = 'modulo-overpowered:settings';
 
 export const SettingsSchema = z.object({
@@ -17,6 +17,15 @@ export const SettingsSchema = z.object({
   fov: z.number().min(55).max(100).default(70),
   /** Equipped category + per-category slot picks (older saves' secondary fields are stripped). */
   loadout: z.object({ primary: z.string(), picks: z.record(z.string(), z.array(z.string())).optional() }).optional(),
+  /** Volume sliders (0–1). */
+  volume: z
+    .object({
+      master: z.number().min(0).max(1).default(0.8),
+      effects: z.number().min(0).max(1).default(1),
+      ambience: z.number().min(0).max(1).default(0.7),
+      music: z.number().min(0).max(1).default(0.6),
+    })
+    .default({ master: 0.8, effects: 1, ambience: 0.7, music: 0.6 }),
   /** Camera shake multiplier (0 = off). */
   cameraShake: z.number().min(0).max(1).default(1),
   /** Radial motion blur on dashes and big impacts. */
@@ -67,6 +76,8 @@ export function migrate(raw: unknown): Settings {
   }
   // v6 added dynamicResolution (default applies).
   if (obj.version === 5) obj.version = 6;
+  // v7 added the volume sliders (defaults apply).
+  if (obj.version === 6) obj.version = 7;
   const parsed = SettingsSchema.safeParse(obj);
   return parsed.success ? parsed.data : defaultSettings();
 }

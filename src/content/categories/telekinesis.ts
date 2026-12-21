@@ -9,7 +9,7 @@ export default {
   element: 'gravity',
   palette: { primary: '#ff5fb4', secondary: '#ffe3f2', emissive: '#e0369a' },
   icon: 'cat_gravity',
-  sfxBank: 'gravity',
+  sfxBank: 'telekinesis',
   vfxTheme: 'gravity',
   order: 4,
   passive: {

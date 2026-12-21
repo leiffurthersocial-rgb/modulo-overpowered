@@ -8,7 +8,7 @@ export default {
   element: 'earth',
   palette: { primary: '#8fbf4f', secondary: '#e2d3a8', emissive: '#6fd02a' },
   icon: 'cat_earth',
-  sfxBank: 'kinetic',
+  sfxBank: 'earth',
   vfxTheme: 'earth',
   order: 6,
   passive: {

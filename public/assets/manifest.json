@@ -208,6 +208,38 @@
     }
   },
   "audio": {
+    "air_burst": [
+      "assets/audio/air_burst_0.mp3",
+      "assets/audio/air_burst_1.mp3"
+    ],
+    "blade": [
+      "assets/audio/blade_0.mp3",
+      "assets/audio/blade_1.mp3",
+      "assets/audio/blade_2.mp3"
+    ],
+    "boom_crack": [
+      "assets/audio/boom_crack_0.mp3",
+      "assets/audio/boom_crack_1.mp3",
+      "assets/audio/boom_crack_2.mp3"
+    ],
+    "boom_deep": [
+      "assets/audio/boom_deep_0.mp3",
+      "assets/audio/boom_deep_1.mp3",
+      "assets/audio/boom_deep_2.mp3"
+    ],
+    "boulder": [
+      "assets/audio/boulder_0.mp3"
+    ],
+    "bubble": [
+      "assets/audio/bubble_0.mp3",
+      "assets/audio/bubble_1.mp3",
+      "assets/audio/bubble_2.mp3"
+    ],
+    "cannon": [
+      "assets/audio/cannon_0.mp3",
+      "assets/audio/cannon_1.mp3",
+      "assets/audio/cannon_2.mp3"
+    ],
     "click": [
       "assets/audio/click_0.mp3",
       "assets/audio/click_1.mp3",
@@ -233,10 +265,33 @@
       "assets/audio/explosionCrunch_1.mp3",
       "assets/audio/explosionCrunch_2.mp3"
     ],
+    "fire_puff": [
+      "assets/audio/fire_puff_0.mp3",
+      "assets/audio/fire_puff_1.mp3",
+      "assets/audio/fire_puff_2.mp3"
+    ],
+    "fire_whoosh": [
+      "assets/audio/fire_whoosh_0.mp3",
+      "assets/audio/fire_whoosh_1.mp3",
+      "assets/audio/fire_whoosh_2.mp3"
+    ],
+    "footstep_concrete": [
+      "assets/audio/footstep_concrete_0.mp3",
+      "assets/audio/footstep_concrete_1.mp3",
+      "assets/audio/footstep_concrete_2.mp3"
+    ],
     "forceField": [
       "assets/audio/forceField_0.mp3",
       "assets/audio/forceField_1.mp3",
       "assets/audio/forceField_2.mp3"
+    ],
+    "freeze": [
+      "assets/audio/freeze_0.mp3"
+    ],
+    "ice_shatter": [
+      "assets/audio/ice_shatter_0.mp3",
+      "assets/audio/ice_shatter_1.mp3",
+      "assets/audio/ice_shatter_2.mp3"
     ],
     "impactGlass_heavy": [
       "assets/audio/impactGlass_heavy_0.mp3",
@@ -322,15 +377,64 @@
       "assets/audio/lowFrequency_explosion_0.mp3",
       "assets/audio/lowFrequency_explosion_1.mp3"
     ],
+    "metal_fall": [
+      "assets/audio/metal_fall_0.mp3",
+      "assets/audio/metal_fall_1.mp3",
+      "assets/audio/metal_fall_2.mp3"
+    ],
     "open": [
       "assets/audio/open_0.mp3",
       "assets/audio/open_1.mp3",
       "assets/audio/open_2.mp3"
     ],
+    "rock_break": [
+      "assets/audio/rock_break_0.mp3",
+      "assets/audio/rock_break_1.mp3",
+      "assets/audio/rock_break_2.mp3"
+    ],
+    "rock_fall": [
+      "assets/audio/rock_fall_0.mp3",
+      "assets/audio/rock_fall_1.mp3",
+      "assets/audio/rock_fall_2.mp3"
+    ],
     "select": [
       "assets/audio/select_0.mp3",
       "assets/audio/select_1.mp3",
       "assets/audio/select_2.mp3"
+    ],
+    "shadow_growl": [
+      "assets/audio/shadow_growl_0.mp3",
+      "assets/audio/shadow_growl_1.mp3"
+    ],
+    "splash_big": [
+      "assets/audio/splash_big_0.mp3",
+      "assets/audio/splash_big_1.mp3",
+      "assets/audio/splash_big_2.mp3"
+    ],
+    "splash_mid": [
+      "assets/audio/splash_mid_0.mp3",
+      "assets/audio/splash_mid_1.mp3",
+      "assets/audio/splash_mid_2.mp3"
+    ],
+    "splash_small": [
+      "assets/audio/splash_small_0.mp3",
+      "assets/audio/splash_small_1.mp3",
+      "assets/audio/splash_small_2.mp3"
+    ],
+    "stones": [
+      "assets/audio/stones_0.mp3",
+      "assets/audio/stones_1.mp3",
+      "assets/audio/stones_2.mp3"
+    ],
+    "swish": [
+      "assets/audio/swish_0.mp3",
+      "assets/audio/swish_1.mp3",
+      "assets/audio/swish_2.mp3"
+    ],
+    "swish_light": [
+      "assets/audio/swish_light_0.mp3",
+      "assets/audio/swish_light_1.mp3",
+      "assets/audio/swish_light_2.mp3"
     ],
     "switch": [
       "assets/audio/switch_0.mp3",
@@ -342,10 +446,46 @@
       "assets/audio/thrusterFire_1.mp3",
       "assets/audio/thrusterFire_2.mp3"
     ],
+    "thunder_roll": [
+      "assets/audio/thunder_roll_0.mp3"
+    ],
     "tick": [
       "assets/audio/tick_0.mp3",
       "assets/audio/tick_1.mp3",
       "assets/audio/tick_2.mp3"
+    ],
+    "loop_city": [
+      "assets/audio/loop_city.mp3"
+    ],
+    "loop_park": [
+      "assets/audio/loop_park.mp3"
+    ],
+    "loop_wind": [
+      "assets/audio/loop_wind.mp3"
+    ],
+    "loop_fire": [
+      "assets/audio/loop_fire.mp3"
+    ],
+    "loop_jet": [
+      "assets/audio/loop_jet.mp3"
+    ],
+    "loop_water": [
+      "assets/audio/loop_water.mp3"
+    ],
+    "loop_frost": [
+      "assets/audio/loop_frost.mp3"
+    ],
+    "loop_scrape": [
+      "assets/audio/loop_scrape.mp3"
+    ],
+    "loop_hum": [
+      "assets/audio/loop_hum.mp3"
+    ],
+    "music_explore": [
+      "assets/audio/music_explore.mp3"
+    ],
+    "music_rush": [
+      "assets/audio/music_rush.mp3"
     ]
   }
 }

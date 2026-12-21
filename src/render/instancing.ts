@@ -91,6 +91,11 @@ export class InstanceRegistry {
     for (const p of this.pools.values()) p.flush();
   }
 
+  /** Every pool's mesh (the performance test hides them to measure what props cost). */
+  get meshes(): THREE.Mesh[] {
+    return [...this.pools.values()].map((p) => p.mesh);
+  }
+
   setShadows(enabled: boolean): void {
     for (const p of this.pools.values()) p.mesh.castShadow = enabled;
   }

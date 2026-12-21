@@ -73,6 +73,9 @@ export class OverShoulderCamera {
     this.pitch = -0.12;
   }
 
+  /** Title screen: circle the hero instead of following the look input. */
+  orbit = false;
+
   update(dt: number, player: Player, renderPos: THREE.Vector3): void {
     this.time += dt;
     const flying = player.mode === 'flight';
@@ -136,6 +139,13 @@ export class OverShoulderCamera {
     if (Math.abs(cam.fov - fov) > 0.01) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
+    }
+    if (this.orbit) {
+      // Title screen: circle the hero slowly, who stands right of centre (the menu is on the left).
+      const a = this.time * 0.1 + 0.6;
+      cam.position.set(_pivot.x + Math.sin(a) * 4.4, _pivot.y + 0.25, _pivot.z + Math.cos(a) * 4.4);
+      cam.lookAt(_pivot.x, _pivot.y - 0.1, _pivot.z);
+      cam.rotateY(cam.aspect > 1.1 ? 0.3 : 0);
     }
     cam.updateMatrixWorld();
 

@@ -8,7 +8,7 @@ export default {
   element: 'shadow',
   palette: { primary: '#9b5cff', secondary: '#d9c4ff', emissive: '#6a1fff' },
   icon: 'cat_shadow',
-  sfxBank: 'gravity',
+  sfxBank: 'shadow',
   vfxTheme: 'shadow',
   order: 5,
   passive: {
