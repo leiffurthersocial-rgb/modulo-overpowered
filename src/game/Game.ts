@@ -170,7 +170,8 @@ export class Game {
   private ghostTimer = 0;
   private lastTime = 0;
   private benchSamples: number[] = [];
-  private benchDone = false;
+  /** The warm-up quality check has run. */
+  benchDone = false;
   private spawned: Entity[] = [];
   private lastSinceHurt = 0;
   private wallLean = 0;
@@ -1151,6 +1152,10 @@ export class Game {
    * one is kept for the performance report (iPads have no console to look at).
    */
   private frame(now: number): void {
+    if (this.held) {
+      this.lastTime = now;
+      return;
+    }
     try {
       this.runFrame(now);
       this.framesDone++;
@@ -1159,6 +1164,20 @@ export class Game {
       if (!this.frameError) this.frameError = err instanceof Error ? `${err.name}: ${err.message}\n${(err.stack ?? '').split('\n').slice(0, 6).join('\n')}` : String(err);
       throw err;
     }
+  }
+
+  /**
+   * Draws the last frame once more, complete with shadow and post passes (performance test).
+   * three.js renders those once per frame id, so each repeat needs a new one.
+   */
+  drawAgain(): void {
+    (this.renderer as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update();
+    this.renderer.info.reset();
+    if (!this.post.render()) this.renderer.render(this.scene, this.camera);
+  }
+
+  configFor(tier: QualityTier): TierConfig {
+    return TIERS[tier];
   }
 
   private runFrame(now: number): void {
@@ -1569,7 +1588,9 @@ export class Game {
   lastTriangles = 0;
   /** Photo mode: the world stands still but the camera can look around. */
   photo = false;
-  /** One-shot hook after the next frame was submitted (GPU timing in the performance test). */
+  /** Neither simulate nor draw: the performance test draws by itself meanwhile. */
+  held = false;
+  /** One-shot hook after the next frame was submitted (photo mode). */
   afterRender: (() => void) | null = null;
   /** Frames that ran to the end, frames that threw, and the first exception. */
   framesDone = 0;

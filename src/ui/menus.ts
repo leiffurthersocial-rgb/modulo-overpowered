@@ -1,3 +1,4 @@
+import { lastPerfResult } from '../game/perfTest';
 import { html, render, nothing, type TemplateResult } from 'lit-html';
 import type { Game } from '../game/Game';
 import { medalFor } from '../game/timeTrial';
@@ -39,6 +40,7 @@ export class Menus {
   onLab?: () => void;
   /** Debug widgets driven by the Debug section of the pause menu (set by main). */
   onPerfTest?: () => void;
+  onPerfLast?: () => void;
   onPhoto?: () => void;
   debug?: { overlay: DebugOverlay; fps: FpsCounter };
   private readonly root: HTMLElement;
@@ -326,8 +328,9 @@ export class Menus {
             this.debug?.fps.setVisible(st.showFps);
           })}
           <div class="field">
-            <span>Performance test (90 s, hands off)</span>
+            <span>Performance test (about a minute, hands off)</span>
             <button @click=${() => (this.close(), this.onPerfTest?.())}>Run test</button>
+            ${lastPerfResult() ? html`<button @click=${() => (this.close(), this.onPerfLast?.())}>Last results</button>` : ''}
           </div>
           <p class="hint">The test tours the city, tries every quality level, switches features off one by one and gives you a report to copy. The overlay shows frame time, draw calls, triangles, physics bodies, particles, the renderer backend and the active power state.</p>
         `;

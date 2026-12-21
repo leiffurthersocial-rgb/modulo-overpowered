@@ -21,7 +21,7 @@ Read `docs/DECISIONS.md` before changing a default. The milestone checklist is `
 Smoke-test output: `e2e/artifacts/<project>/` (screenshots + `fps.json`). Look at the screenshots after gameplay changes.
 FPS in the container is software-rendered (~10 fps) and meaningless; use draw calls, triangles and errors. Real perf is measured on devices.
 Quick visual checks: `window.__MO__` exposes `game`, `press(action, down)`, `move(x, y)`, `look(dx, dy)`, `stats()`.
-URL params: `?perftest` (on-device performance report, `src/game/perfTest.ts`), `?webgl ?quality=low|medium|high|ultra ?debug ?touch ?procedural ?autostart`.
+URL params: `?perftest` (on-device performance report: runner `src/game/perfTest.ts`, maths `src/game/perfReport.ts`), `?webgl ?quality=low|medium|high|ultra ?debug ?touch ?procedural ?autostart`.
 Container game time runs ~6x slower than wall time (software GL): in scripted captures skip waits by poking state
 (e.g. `game.startArena(); game.arena.status.timer = 0.01`) and hold channels/charges several wall seconds.
 Arena (hidden from menus for now): `game.startArena()/stopArena()`; enemies are dummy archetypes plus an `enemy` component (`src/content/enemies.ts`).

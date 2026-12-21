@@ -1948,6 +1948,17 @@ button.on {
   border-radius: 10px;
   background: rgba(12, 15, 20, 0.92);
   color: #fff;
+  overflow: hidden;
+}
+.perf-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.2s;
 }
 .perf-bar button {
   min-height: 44px;
