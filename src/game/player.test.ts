@@ -290,6 +290,71 @@ describe('wall-run', () => {
     expect(recaughtWithin).toBe(false);
   });
 
+  /** Face the wall head-on, jump and keep pushing; kick off every time a climb starts when `kick` is set. */
+  function climbFacingWall(kick: boolean, startY = 0.95, fall = 0): { p: Player; input: ActionState; climbs: number; touchedGround: boolean } {
+    const { p, input } = setup(1.2, 0, -Math.PI / 2);
+    p.teleport(new THREE.Vector3(startY > 1 ? 0.6 : 1.2, startY, 0), -Math.PI / 2);
+    p.velocity.y = -fall;
+    input.setMove(InputSource.Script, 0, 1);
+    let climbs = 0;
+    let was = false;
+    let release = -1;
+    let left = startY > 1;
+    let touchedGround = false;
+    step(p, input, 150, (i) => {
+      if (startY < 1 && i === 5) input.setButton('jump', InputSource.Script, true);
+      if (startY < 1 && i === 7) input.setButton('jump', InputSource.Script, false);
+      if (!p.grounded) left = true;
+      else if (left && climbs > 0) touchedGround = true;
+      const climbing = p.wall.mode === 'climb';
+      if (climbing && !was && !touchedGround) {
+        climbs++;
+        if (kick && climbs < 3) release = i + 8;
+      }
+      was = climbing;
+      if (release > 0 && i === release - 4) input.setButton('jump', InputSource.Script, true);
+      if (i === release) input.setButton('jump', InputSource.Script, false);
+    });
+    return { p, input, climbs, touchedGround };
+  }
+
+  it('kick off a wall, come back to the same wall, and jump again', () => {
+    const r = climbFacingWall(true, 6);
+    expect(r.climbs).toBeGreaterThanOrEqual(3);
+    expect(r.p.wallJumps).toBeGreaterThanOrEqual(2);
+  });
+
+  it('without a kick one climb is all you get until you land', () => {
+    expect(climbFacingWall(false).climbs).toBe(1);
+  });
+
+  it('a facade can be caught out of a fast fall', () => {
+    expect(climbFacingWall(false, 9, 14).climbs).toBe(1);
+  });
+
+  it('the double jump is back after touching the same wall again', () => {
+    const { p, input } = setup(0.6, 0, -Math.PI / 2);
+    p.teleport(new THREE.Vector3(0.6, 5, 0), -Math.PI / 2);
+    input.setMove(InputSource.Script, 0, 1);
+    let phase = 0;
+    let at = 0;
+    const press = (i: number): void => {
+      input.setButton('jump', InputSource.Script, true);
+      at = i;
+      phase++;
+    };
+    step(p, input, 260, (i) => {
+      if (i === at + 2) input.setButton('jump', InputSource.Script, false);
+      const climbing = p.wall.mode === 'climb';
+      // climb → kick → double jump → climb the same wall → kick → double jump
+      if ((phase === 0 || phase === 2) && climbing && i > at + 6) press(i);
+      else if ((phase === 1 || phase === 3) && !climbing && i > at + 8) press(i);
+    });
+    expect(phase).toBe(4);
+    expect(p.wallJumps).toBe(2);
+    expect(p.airJumpCount).toBe(2);
+  });
+
   it('resets wall state on teleport', () => {
     const r = runAlongWall();
     r.p.teleport(new THREE.Vector3(-20, 0.95, -20), 0);

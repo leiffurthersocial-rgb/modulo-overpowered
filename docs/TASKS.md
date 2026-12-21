@@ -161,7 +161,7 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 
 ## Milestone 3: movement, Telekinesis, combo playground (owner feedback 2026-12-17)
 - [x] Research: what makes powers and superhero movement feel great → `docs/POWER_DESIGN.md` (rules + quality bar)
-- [x] Double jump with a front flip (refills on ground and walls); wall-run/jump/climb/mantle kept
+- [x] Double jump (no flip or landing roll, owner request; refills on ground and walls); wall-run/jump/climb/mantle kept
 - [x] Second movement slot (Dash: V / LB / touch) and a movement + dash pair per category
 - [x] Kinetic Flight: toggle, touch down to land, Ctrl/Z descend, Sprint boost; pose follows the flight path (no swim clips)
 - [x] Telekinesis replaces Gravity: Launch, Maelstrom, Crush, Vortex, Rift Grenade, Psi Lash, Levitate, Psi Dash, Psi Strikes
@@ -189,5 +189,6 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] Performance pass (real iPad/desktop numbers still open): per-tier perf table, perf-reviewer, merge prop parts, cascade/shadow-caster budget, dynamic resolution on iPad
 - [x] Map rework: districts built for movement (rooftop chains, wall-run corridors, arenas, destructible zone), texture pass via Poly Haven
 - [x] Parkour and movement: slide, momentum, landing roll and dip, four timed routes
+- [x] Same wall again: every wall kick re-arms the climb, the mantle and the double jump; facades can be caught in a fast fall
 - [ ] Movement leftovers: ledge hang, wall-run to wall-run transfers
 - [ ] Reviewer round on the new map and movement (visual, gameplay, code)

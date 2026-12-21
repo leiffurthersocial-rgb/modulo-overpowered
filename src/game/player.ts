@@ -68,6 +68,8 @@ export const WALL_TUNING = {
   mantleRise: 9.5,
   mantleTime: 0.55,
   /** Head-on: run up the wall. */
+  /** Falling faster than this (m/s) is too fast to catch a wall or ledge. */
+  catchFall: 22,
   climbTime: 0.5,
   climbSpeed: 7.5,
   /** Jump grace after dropping off a wall. */
@@ -322,6 +324,9 @@ export class Player {
     v.set(_h.x + nx * W.jumpOut, W.jumpUp, _h.z + nz * W.jumpOut);
     this.leaveWall();
     this.wall.coyote = 0;
+    // Every kick re-arms the wall: come back to the same one, run up it and jump again.
+    this.wall.climbUsed = false;
+    this.wall.mantleUsed = false;
     this.jumpBuffer = 0;
     this.wallJumps++;
     this.airJumpsLeft = GROUND_TUNING.airJumps;
@@ -362,7 +367,7 @@ export class Player {
     }
     if (w.mode === 'none') {
       const hs = Math.hypot(v.x, v.z);
-      if (!pushing || v.y < -9) return false;
+      if (!pushing || v.y < -W.catchFall) return false;
       // Ledge in reach: pull up instead of running or climbing.
       this.moveDirection(input, _h);
       if (!w.mantleUsed && this.findLedge(_h.x, _h.z)) {
@@ -387,9 +392,9 @@ export class Player {
           this.jumpBuffer = 0;
         }
       }
-      if (w.mode === 'none' && !w.climbUsed && v.y > -3) {
+      if (w.mode === 'none' && !w.climbUsed) {
         this.moveDirection(input, _h);
-        if (this.wallAhead(_h.x, _h.z) && _h.x * _ray.nx + _h.z * _ray.nz < -0.82) {
+        if (this.wallAhead(_h.x, _h.z) && !(w.regrab > 0 && _ray.nx * w.lastNx + _ray.nz * w.lastNz > 0.9) && _h.x * _ray.nx + _h.z * _ray.nz < -0.82) {
           w.mode = 'climb';
           this.airJumpsLeft = GROUND_TUNING.airJumps;
           w.t = 0;

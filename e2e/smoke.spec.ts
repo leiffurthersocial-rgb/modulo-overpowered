@@ -58,7 +58,9 @@ test('boots, casts every power, logs FPS', async ({ page }, info) => {
 
   // Every element's four equipped powers, each held for its input type. One screenshot per two powers
   // keeps nine elements inside the time budget on slow runners.
-  type G = { game: { setCategory(id: string): void; spawnInFront(a: string, n?: number): void; loadout: { primary: { id: string }; slots: ({ id: string; input: string } | null)[] } } };
+  type G = { game: { setInfiniteEnergy(on: boolean): void; setCategory(id: string): void; spawnInFront(a: string, n?: number): void; loadout: { primary: { id: string }; slots: ({ id: string; input: string } | null)[] } } };
+  // Slow runners cast faster than energy refills; without this most casts are refused.
+  await page.evaluate(() => (window as unknown as { __MO__: G }).__MO__.game.setInfiniteEnergy(true));
   for (const cat of ['fire', 'lightning', 'frost', 'kinetic', 'telekinesis', 'shadow', 'earth', 'water', 'air']) {
     await page.evaluate((c) => (window as unknown as { __MO__: G }).__MO__.game.setCategory(c), cat);
     // An unknown id is ignored by the game, which would quietly test the previous element again.

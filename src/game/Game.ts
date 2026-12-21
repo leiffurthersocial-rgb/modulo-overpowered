@@ -83,8 +83,6 @@ export interface GameEvents {
 }
 
 const _renderPos = new THREE.Vector3();
-/** Seconds for the air-jump front flip. */
-const AIR_FLIP_TIME = 0.42;
 const _v = new THREE.Vector3();
 const _sunOffset = new THREE.Vector3();
 const _g = new THREE.Vector3();
@@ -178,7 +176,8 @@ export class Game {
   private wallLean = 0;
   private flightPitch = 0;
   private flightRoll = 0;
-  private flipT = 0;
+  /** An air jump was used since leaving the ground: land on the feet, no roll. */
+  private airJumped = false;
   private seenAirJumps = 0;
   private seenModeChanges = 0;
   private readonly torn: Entity[] = [];
@@ -1333,8 +1332,10 @@ export class Game {
     this.sinceLanded = 0;
     this.landImpact = speed;
     this.cam.land(speed);
-    // Hard landing at speed: roll through it instead of stopping dead.
-    if (speed > 15 && !this.player.sliding && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 5 && !this.player.hasStatus('slamming')) this.rig.playAction('roll');
+    // Hard landing at speed after a big fall: roll through it instead of stopping dead.
+    const rolls = !this.airJumped;
+    this.airJumped = false;
+    if (rolls && speed > 15 && !this.player.sliding && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 5 && !this.player.hasStatus('slamming')) this.rig.playAction('roll');
     if (speed > 4) this.sfx.play(speed > 11 ? 'land' : 'step');
     if (speed > 12) {
       this.cam.addTrauma(Math.min(0.5, (speed - 12) * 0.025) * this.settings.cameraShake);
@@ -1398,19 +1399,12 @@ export class Game {
     this.flightRoll += (rollTarget - this.flightRoll) * Math.min(1, dt * 5);
     if (p.airJumpCount !== this.seenAirJumps) {
       this.seenAirJumps = p.airJumpCount;
-      this.flipT = AIR_FLIP_TIME;
+      this.airJumped = true;
       this.rig.playAction('leap');
       _fbAt.set(_renderPos.x, _renderPos.y - 0.9, _renderPos.z);
       this.vfx.play('impact_ripple', _fbAt, this.loadout.primary.palette.primary, 0.3);
       this.vfx.play('dust', _fbAt, '#cfc6b8', 0.4);
       this.sfx.play('air_jump');
-    }
-    let flip = 0;
-    if (this.flipT > 0) {
-      this.flipT = Math.max(0, this.flipT - dt);
-      const u = 1 - this.flipT / AIR_FLIP_TIME;
-      // Ease in-out: tuck fast in the middle, open up at the end.
-      flip = -Math.PI * 2 * (u * u * (3 - 2 * u));
     }
     if (p.modeChanges !== this.seenModeChanges) {
       this.seenModeChanges = p.modeChanges;
@@ -1419,7 +1413,7 @@ export class Game {
       this.cam.addTrauma(0.12 * this.settings.cameraShake);
       this.sfx.play(p.mode === 'flight' ? 'leap' : 'land', 0);
     }
-    this.rig.root.rotation.set(this.flightPitch + flip, yaw, this.wallLean + this.flightRoll, 'YXZ');
+    this.rig.root.rotation.set(this.flightPitch, yaw, this.wallLean + this.flightRoll, 'YXZ');
     // Flight: arms reach ahead when cruising or boosting; a wake follows you; boosting
     // punches a shock ring through the air.
     const flySpeed = p.mode === 'flight' ? v.length() : 0;
