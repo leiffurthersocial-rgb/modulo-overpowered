@@ -1,0 +1,491 @@
+{
+  "version": 1,
+  "materials": [
+    {
+      "key": "concrete",
+      "color": "assets/materials/concrete/color.webp",
+      "normal": "assets/materials/concrete/normal.webp",
+      "orm": "assets/materials/concrete/orm.webp",
+      "tileSize": 4,
+      "hasMetalness": false
+    },
+    {
+      "key": "asphalt",
+      "color": "assets/materials/asphalt/color.webp",
+      "normal": "assets/materials/asphalt/normal.webp",
+      "orm": "assets/materials/asphalt/orm.webp",
+      "tileSize": 5,
+      "hasMetalness": false
+    },
+    {
+      "key": "paving",
+      "color": "assets/materials/paving/color.webp",
+      "normal": "assets/materials/paving/normal.webp",
+      "orm": "assets/materials/paving/orm.webp",
+      "tileSize": 4,
+      "hasMetalness": false
+    },
+    {
+      "key": "brick",
+      "color": "assets/materials/brick/color.webp",
+      "normal": "assets/materials/brick/normal.webp",
+      "orm": "assets/materials/brick/orm.webp",
+      "tileSize": 3,
+      "hasMetalness": false
+    },
+    {
+      "key": "plaster",
+      "color": "assets/materials/plaster/color.webp",
+      "normal": "assets/materials/plaster/normal.webp",
+      "orm": "assets/materials/plaster/orm.webp",
+      "tileSize": 4,
+      "hasMetalness": false
+    },
+    {
+      "key": "facadeTile",
+      "color": "assets/materials/facadeTile/color.webp",
+      "normal": "assets/materials/facadeTile/normal.webp",
+      "orm": "assets/materials/facadeTile/orm.webp",
+      "tileSize": 3,
+      "hasMetalness": false
+    },
+    {
+      "key": "slabWall",
+      "color": "assets/materials/slabWall/color.webp",
+      "normal": "assets/materials/slabWall/normal.webp",
+      "orm": "assets/materials/slabWall/orm.webp",
+      "tileSize": 3,
+      "hasMetalness": false
+    },
+    {
+      "key": "metal",
+      "color": "assets/materials/metal/color.webp",
+      "normal": "assets/materials/metal/normal.webp",
+      "orm": "assets/materials/metal/orm.webp",
+      "tileSize": 2,
+      "hasMetalness": true
+    },
+    {
+      "key": "paintedMetal",
+      "color": "assets/materials/paintedMetal/color.webp",
+      "normal": "assets/materials/paintedMetal/normal.webp",
+      "orm": "assets/materials/paintedMetal/orm.webp",
+      "tileSize": 2,
+      "hasMetalness": true
+    },
+    {
+      "key": "wood",
+      "color": "assets/materials/wood/color.webp",
+      "normal": "assets/materials/wood/normal.webp",
+      "orm": "assets/materials/wood/orm.webp",
+      "tileSize": 1.5,
+      "hasMetalness": true
+    }
+  ],
+  "hdris": {
+    "golden": "assets/hdri/golden.hdr"
+  },
+  "characters": {
+    "hero": {
+      "url": "assets/characters/hero.glb",
+      "clips": [
+        "Crouch_Idle_Loop",
+        "Hit_Chest",
+        "Idle_Loop",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "Pistol_Aim_Neutral",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Push_Loop",
+        "Roll",
+        "Spell_Simple_Enter",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Swim_Fwd_Loop",
+        "Swim_Idle_Loop",
+        "Walk_Loop",
+        "Hit_Knockback",
+        "Melee_Hook",
+        "NinjaJump_Idle_Loop",
+        "NinjaJump_Land",
+        "NinjaJump_Start",
+        "OverhandThrow",
+        "Shield_Dash",
+        "Shield_OneShot",
+        "Slide_Exit",
+        "Slide_Loop",
+        "Slide_Start",
+        "Sword_Dash",
+        "Walk_Carry_Loop"
+      ],
+      "height": 1.8287165346555412
+    }
+  },
+  "models": {
+    "car": {
+      "url": "assets/models/car.glb",
+      "size": [
+        1.9,
+        1.5,
+        4.5
+      ]
+    },
+    "barrier": {
+      "url": "assets/models/barrier.glb",
+      "size": [
+        1.6,
+        0.85,
+        0.6
+      ]
+    },
+    "barrelRed": {
+      "url": "assets/models/barrelRed.glb",
+      "size": [
+        0.84,
+        1.2,
+        0.84
+      ]
+    },
+    "barrelBlue": {
+      "url": "assets/models/barrelBlue.glb",
+      "size": [
+        0.84,
+        1.2,
+        0.84
+      ]
+    },
+    "trashCan": {
+      "url": "assets/models/trashCan.glb",
+      "size": [
+        0.66,
+        0.95,
+        0.6
+      ]
+    },
+    "utilityBox": {
+      "url": "assets/models/utilityBox.glb",
+      "size": [
+        1.104,
+        1.344,
+        0.518
+      ]
+    },
+    "aircon": {
+      "url": "assets/models/aircon.glb",
+      "size": [
+        1.36,
+        1.577,
+        0.636
+      ]
+    },
+    "hydrant": {
+      "url": "assets/models/hydrant.glb",
+      "size": [
+        0.302,
+        0.879,
+        0.35
+      ]
+    },
+    "shutter": {
+      "url": "assets/models/shutter.glb",
+      "size": [
+        1.512,
+        3.36,
+        0.42
+      ]
+    },
+    "shutterGraffiti": {
+      "url": "assets/models/shutterGraffiti.glb",
+      "size": [
+        1.512,
+        3.36,
+        0.42
+      ]
+    }
+  },
+  "audio": {
+    "air_burst": [
+      "assets/audio/air_burst_0.mp3",
+      "assets/audio/air_burst_1.mp3"
+    ],
+    "blade": [
+      "assets/audio/blade_0.mp3",
+      "assets/audio/blade_1.mp3",
+      "assets/audio/blade_2.mp3"
+    ],
+    "boom_crack": [
+      "assets/audio/boom_crack_0.mp3",
+      "assets/audio/boom_crack_1.mp3",
+      "assets/audio/boom_crack_2.mp3"
+    ],
+    "boom_deep": [
+      "assets/audio/boom_deep_0.mp3",
+      "assets/audio/boom_deep_1.mp3",
+      "assets/audio/boom_deep_2.mp3"
+    ],
+    "boulder": [
+      "assets/audio/boulder_0.mp3"
+    ],
+    "bubble": [
+      "assets/audio/bubble_0.mp3",
+      "assets/audio/bubble_1.mp3",
+      "assets/audio/bubble_2.mp3"
+    ],
+    "cannon": [
+      "assets/audio/cannon_0.mp3",
+      "assets/audio/cannon_1.mp3",
+      "assets/audio/cannon_2.mp3"
+    ],
+    "click": [
+      "assets/audio/click_0.mp3",
+      "assets/audio/click_1.mp3",
+      "assets/audio/click_2.mp3"
+    ],
+    "close": [
+      "assets/audio/close_0.mp3",
+      "assets/audio/close_1.mp3",
+      "assets/audio/close_2.mp3"
+    ],
+    "confirmation": [
+      "assets/audio/confirmation_0.mp3",
+      "assets/audio/confirmation_1.mp3",
+      "assets/audio/confirmation_2.mp3"
+    ],
+    "error": [
+      "assets/audio/error_0.mp3",
+      "assets/audio/error_1.mp3",
+      "assets/audio/error_2.mp3"
+    ],
+    "explosionCrunch": [
+      "assets/audio/explosionCrunch_0.mp3",
+      "assets/audio/explosionCrunch_1.mp3",
+      "assets/audio/explosionCrunch_2.mp3"
+    ],
+    "fire_puff": [
+      "assets/audio/fire_puff_0.mp3",
+      "assets/audio/fire_puff_1.mp3",
+      "assets/audio/fire_puff_2.mp3"
+    ],
+    "fire_whoosh": [
+      "assets/audio/fire_whoosh_0.mp3",
+      "assets/audio/fire_whoosh_1.mp3",
+      "assets/audio/fire_whoosh_2.mp3"
+    ],
+    "footstep_concrete": [
+      "assets/audio/footstep_concrete_0.mp3",
+      "assets/audio/footstep_concrete_1.mp3",
+      "assets/audio/footstep_concrete_2.mp3"
+    ],
+    "forceField": [
+      "assets/audio/forceField_0.mp3",
+      "assets/audio/forceField_1.mp3",
+      "assets/audio/forceField_2.mp3"
+    ],
+    "freeze": [
+      "assets/audio/freeze_0.mp3"
+    ],
+    "ice_shatter": [
+      "assets/audio/ice_shatter_0.mp3",
+      "assets/audio/ice_shatter_1.mp3",
+      "assets/audio/ice_shatter_2.mp3"
+    ],
+    "impactGlass_heavy": [
+      "assets/audio/impactGlass_heavy_0.mp3",
+      "assets/audio/impactGlass_heavy_1.mp3",
+      "assets/audio/impactGlass_heavy_2.mp3"
+    ],
+    "impactGlass_light": [
+      "assets/audio/impactGlass_light_0.mp3",
+      "assets/audio/impactGlass_light_1.mp3",
+      "assets/audio/impactGlass_light_2.mp3"
+    ],
+    "impactGlass_medium": [
+      "assets/audio/impactGlass_medium_0.mp3",
+      "assets/audio/impactGlass_medium_1.mp3",
+      "assets/audio/impactGlass_medium_2.mp3"
+    ],
+    "impactMetal": [
+      "assets/audio/impactMetal_0.mp3",
+      "assets/audio/impactMetal_1.mp3",
+      "assets/audio/impactMetal_2.mp3"
+    ],
+    "impactMetal_heavy": [
+      "assets/audio/impactMetal_heavy_0.mp3",
+      "assets/audio/impactMetal_heavy_1.mp3",
+      "assets/audio/impactMetal_heavy_2.mp3"
+    ],
+    "impactMining": [
+      "assets/audio/impactMining_0.mp3",
+      "assets/audio/impactMining_1.mp3",
+      "assets/audio/impactMining_2.mp3"
+    ],
+    "impactPlank_medium": [
+      "assets/audio/impactPlank_medium_0.mp3",
+      "assets/audio/impactPlank_medium_1.mp3",
+      "assets/audio/impactPlank_medium_2.mp3"
+    ],
+    "impactPlate_heavy": [
+      "assets/audio/impactPlate_heavy_0.mp3",
+      "assets/audio/impactPlate_heavy_1.mp3",
+      "assets/audio/impactPlate_heavy_2.mp3"
+    ],
+    "impactPunch_heavy": [
+      "assets/audio/impactPunch_heavy_0.mp3",
+      "assets/audio/impactPunch_heavy_1.mp3",
+      "assets/audio/impactPunch_heavy_2.mp3"
+    ],
+    "impactPunch_medium": [
+      "assets/audio/impactPunch_medium_0.mp3",
+      "assets/audio/impactPunch_medium_1.mp3",
+      "assets/audio/impactPunch_medium_2.mp3"
+    ],
+    "impactSoft_heavy": [
+      "assets/audio/impactSoft_heavy_0.mp3",
+      "assets/audio/impactSoft_heavy_1.mp3",
+      "assets/audio/impactSoft_heavy_2.mp3"
+    ],
+    "impactSoft_medium": [
+      "assets/audio/impactSoft_medium_0.mp3",
+      "assets/audio/impactSoft_medium_1.mp3",
+      "assets/audio/impactSoft_medium_2.mp3"
+    ],
+    "impactWood_heavy": [
+      "assets/audio/impactWood_heavy_0.mp3",
+      "assets/audio/impactWood_heavy_1.mp3",
+      "assets/audio/impactWood_heavy_2.mp3"
+    ],
+    "laserLarge": [
+      "assets/audio/laserLarge_0.mp3",
+      "assets/audio/laserLarge_1.mp3",
+      "assets/audio/laserLarge_2.mp3"
+    ],
+    "laserRetro": [
+      "assets/audio/laserRetro_0.mp3",
+      "assets/audio/laserRetro_1.mp3",
+      "assets/audio/laserRetro_2.mp3"
+    ],
+    "laserSmall": [
+      "assets/audio/laserSmall_0.mp3",
+      "assets/audio/laserSmall_1.mp3",
+      "assets/audio/laserSmall_2.mp3"
+    ],
+    "lowFrequency_explosion": [
+      "assets/audio/lowFrequency_explosion_0.mp3",
+      "assets/audio/lowFrequency_explosion_1.mp3"
+    ],
+    "metal_fall": [
+      "assets/audio/metal_fall_0.mp3",
+      "assets/audio/metal_fall_1.mp3",
+      "assets/audio/metal_fall_2.mp3"
+    ],
+    "open": [
+      "assets/audio/open_0.mp3",
+      "assets/audio/open_1.mp3",
+      "assets/audio/open_2.mp3"
+    ],
+    "rock_break": [
+      "assets/audio/rock_break_0.mp3",
+      "assets/audio/rock_break_1.mp3",
+      "assets/audio/rock_break_2.mp3"
+    ],
+    "rock_fall": [
+      "assets/audio/rock_fall_0.mp3",
+      "assets/audio/rock_fall_1.mp3",
+      "assets/audio/rock_fall_2.mp3"
+    ],
+    "select": [
+      "assets/audio/select_0.mp3",
+      "assets/audio/select_1.mp3",
+      "assets/audio/select_2.mp3"
+    ],
+    "shadow_growl": [
+      "assets/audio/shadow_growl_0.mp3",
+      "assets/audio/shadow_growl_1.mp3"
+    ],
+    "splash_big": [
+      "assets/audio/splash_big_0.mp3",
+      "assets/audio/splash_big_1.mp3",
+      "assets/audio/splash_big_2.mp3"
+    ],
+    "splash_mid": [
+      "assets/audio/splash_mid_0.mp3",
+      "assets/audio/splash_mid_1.mp3",
+      "assets/audio/splash_mid_2.mp3"
+    ],
+    "splash_small": [
+      "assets/audio/splash_small_0.mp3",
+      "assets/audio/splash_small_1.mp3",
+      "assets/audio/splash_small_2.mp3"
+    ],
+    "stones": [
+      "assets/audio/stones_0.mp3",
+      "assets/audio/stones_1.mp3",
+      "assets/audio/stones_2.mp3"
+    ],
+    "swish": [
+      "assets/audio/swish_0.mp3",
+      "assets/audio/swish_1.mp3",
+      "assets/audio/swish_2.mp3"
+    ],
+    "swish_light": [
+      "assets/audio/swish_light_0.mp3",
+      "assets/audio/swish_light_1.mp3",
+      "assets/audio/swish_light_2.mp3"
+    ],
+    "switch": [
+      "assets/audio/switch_0.mp3",
+      "assets/audio/switch_1.mp3",
+      "assets/audio/switch_2.mp3"
+    ],
+    "thrusterFire": [
+      "assets/audio/thrusterFire_0.mp3",
+      "assets/audio/thrusterFire_1.mp3",
+      "assets/audio/thrusterFire_2.mp3"
+    ],
+    "thunder_roll": [
+      "assets/audio/thunder_roll_0.mp3"
+    ],
+    "tick": [
+      "assets/audio/tick_0.mp3",
+      "assets/audio/tick_1.mp3",
+      "assets/audio/tick_2.mp3"
+    ],
+    "loop_city": [
+      "assets/audio/loop_city.mp3"
+    ],
+    "loop_park": [
+      "assets/audio/loop_park.mp3"
+    ],
+    "loop_wind": [
+      "assets/audio/loop_wind.mp3"
+    ],
+    "loop_fire": [
+      "assets/audio/loop_fire.mp3"
+    ],
+    "loop_jet": [
+      "assets/audio/loop_jet.mp3"
+    ],
+    "loop_water": [
+      "assets/audio/loop_water.mp3"
+    ],
+    "loop_frost": [
+      "assets/audio/loop_frost.mp3"
+    ],
+    "loop_scrape": [
+      "assets/audio/loop_scrape.mp3"
+    ],
+    "loop_hum": [
+      "assets/audio/loop_hum.mp3"
+    ],
+    "music_explore": [
+      "assets/audio/music_explore.mp3"
+    ],
+    "music_rush": [
+      "assets/audio/music_rush.mp3"
+    ]
+  }
+}
