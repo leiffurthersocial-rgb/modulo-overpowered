@@ -502,6 +502,7 @@ export class Game {
     });
     this.zones = new ZoneSystem(this.physics, this.world, this.combat);
     this.zones.followPos = this.player.pos;
+    this.zones.followVel = this.player.velocity;
     this.enemies = new EnemySystem(this.world, this.player, {
       onWindup: (_e, at, def, target) => {
         // Telegraph: a ring growing to the strike radius over the wind-up (on the marked
@@ -563,7 +564,7 @@ export class Game {
       groundTarget: (range, out) => this.groundTarget(range, out),
       spawnProjectile: (inst, fx, origin, dir) => this.projectiles.spawn(inst, fx, origin, dir),
       grab: (inst, fx, rt) => this.grab.execute(inst, fx, rt),
-      spawnZone: (inst, fx, center) => this.zones.spawn(inst, fx, center),
+      spawnZone: (inst, fx, center) => this.zones.spawn(inst, fx, center, aim.dir),
       summon: (_inst, fx, at, yaw) => {
         // `at` is a ground point: stand the prop on it rather than burying half of it.
         const arch = PROP_ARCHETYPES.get(fx.archetype);
@@ -606,8 +607,28 @@ export class Game {
       onImpact: (inst) => this.runtime.trigger(inst, 'impact'),
       onExpire: (inst) => this.runtime.end(inst),
       onTrail: (pos, vel, color, radius, shape) => this.vfx.trail(pos, vel, color, radius, shape),
+      seek: (pos, dir, out) => this.seekTarget(pos, dir, out),
     });
     this.aimRef = aim;
+  }
+
+  /** Nearest dummy or enemy within 26 m and ~55° of a homing projectile's heading. */
+  private seekTarget(pos: THREE.Vector3, dir: THREE.Vector3, out: THREE.Vector3): boolean {
+    let best = 26;
+    let found = false;
+    for (const e of this.world.dummy.entities) {
+      const t = this.world.transform.get(e);
+      if (!t) continue;
+      const dx = t.pos.x - pos.x;
+      const dy = t.pos.y - pos.y;
+      const dz = t.pos.z - pos.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d >= best || d < 0.01 || (dx * dir.x + dy * dir.y + dz * dir.z) / d < 0.57) continue;
+      best = d;
+      out.copy(t.pos);
+      found = true;
+    }
+    return found;
   }
 
   private aimRef!: { dir: THREE.Vector3; point: THREE.Vector3 };
@@ -1306,6 +1327,15 @@ export class Game {
 
   /** Ambient particles on burning / shocked / frozen / wet entities (sim time, so hit-stop freezes them). */
   private statusFx(simDt: number): void {
+    // Bubbles are drawn every frame (they are shapes, not particles), at the rendered position.
+    for (const e of this.world.status.entities) {
+      if (!this.world.status.get(e)!.set.has('bubbled')) continue;
+      const t = this.world.transform.get(e);
+      if (!t || this.world.breakable.get(e)?.broken) continue;
+      const w = Math.sin(performance.now() * 0.005 + e) * 0.05;
+      const r = this.world.dummy.has(e) ? 1.3 : 1.15;
+      this.vfx.shapes.bubble.place(t.pos, 0, r * (1 + w), r * (1 - w), r * (1 + w));
+    }
     if (simDt <= 0) return;
     for (const e of this.world.status.entities) {
       const sc = this.world.status.get(e)!;

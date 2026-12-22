@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'ground_slam',
   name: 'Ground Slam',
-  description: 'Leap and slam down, sending a shockwave that launches everything nearby.',
+  description: 'Leap and slam down. The shockwave launches everything nearby, and an aftershock pops up whatever stood further out.',
   category: 'kinetic',
   order: 2,
   input: 'tap',
@@ -44,8 +44,16 @@ export default {
         rumble: { strong: 1, weak: 0.8, duration: 0.4 },
       },
     },
+    {
+      // Aftershock: the ground answers a moment later, further out.
+      on: 'land',
+      once: true,
+      delay: 0.28,
+      effects: [{ type: 'area_effect', origin: 'self', radius: 15, force: 6, upward: 9, spin: 6, falloff: 'none', damage: 12 }],
+      feedback: { shake: 0.4, vfx: { id: 'shockwave', at: 'self', scale: 14 }, sfx: 'impact_heavy' },
+    },
   ],
   endOn: ['land'],
   maxDuration: 5,
-  presentation: { icon: 'slam', anim: 'none', stats: { damage: '40', radius: '10 m' } },
+  presentation: { icon: 'slam', anim: 'none', stats: { damage: '40', radius: '10 m, aftershock 15 m' } },
 } satisfies PowerInput;

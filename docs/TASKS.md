@@ -185,6 +185,13 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] Review round (visual + code): lighting rebalanced (cool fog, stronger key, darker fill, calmer grade), saturated element flashes + hit pop + element light, rounded shrubs, CSM swaps the light on tier change, fixed props solid to static rays, tests added
 - [ ] Next: texture pass (facades `concrete_wall_008`/`brick_wall_006` style sets via `polyHavenId`, verify ids; paving rescale), re-capture lighting on high and run the visual reviewer again
 
+## Power rework (owner feedback 2026-12-22)
+- [x] Removed the 18 powers that weren't equipped by default (ADR-025)
+- [x] Real waves (Tidal Wave, Tsunami, Avalanche), a tornado that catches and throws, bubbles, a stone cage, shadow claws, a flying scythe
+- [x] Every dash and movement power does something of its own (fire line, ice road, sonic boom, geyser, wind column, rolling boulder)
+- [x] Telekinesis basic attack works from 16 m (lift, yank, slam); Water Jet and Flame Stream hold you up in the air
+- [ ] Owner: play-test balance and feel of the new versions on the iPad
+
 ## Next milestone (see docs/NOTES.md → Next up)
 - [x] Performance pass (real iPad/desktop numbers still open): per-tier perf table, perf-reviewer, merge prop parts, cascade/shadow-caster budget, dynamic resolution on iPad
 - [x] Map rework: districts built for movement (rooftop chains, wall-run corridors, arenas, destructible zone), texture pass via Poly Haven

@@ -60,19 +60,24 @@ describe('Loadout (category model)', () => {
     expect(l.slots.every((p) => p !== null)).toBe(true);
   });
 
-  it('keeps picks positional: equipping slot 4 leaves slots 1–3 alone', () => {
+  it('equipping a power into a taken slot swaps the two and leaves the others alone', () => {
     const l = new Loadout(LIBRARY, { primary: 'fire' });
-    const before = l.slots.slice(0, 3).map((p) => p?.id);
-    const extra = powersOf('fire').filter((p) => p.role === 'active')[4]!;
-    l.equipPrimary(3, extra.id);
-    expect(l.slots[3]?.id).toBe(extra.id);
-    expect(l.slots.slice(0, 3).map((p) => p?.id)).toEqual(before);
+    const [a, b, c, d] = l.slots.slice(0, 4).map((p) => p!.id);
+    l.equipPrimary(3, a!);
+    expect(l.slots.slice(0, 4).map((p) => p?.id)).toEqual([d, b, c, a]);
+  });
+
+  it('ignores saved picks of powers that no longer exist', () => {
+    const defaults = new Loadout(LIBRARY, { primary: 'frost' }).slots.slice(0, 4).map((p) => p?.id);
+    const l = new Loadout(LIBRARY, { primary: 'frost', picks: { frost: ['ice_wall', 'blizzard'] } });
+    expect(l.slots.slice(0, 4).map((p) => p?.id)).toEqual(defaults);
   });
 
   it('resetPicks restores the default slots 1–4', () => {
     const l = new Loadout(LIBRARY, { primary: 'fire' });
     const defaults = l.slots.slice(0, 4).map((p) => p?.id);
-    l.equipPrimary(0, powersOf('fire').filter((p) => p.role === 'active')[4]!.id);
+    l.equipPrimary(0, defaults[2]!);
+    expect(l.slots.slice(0, 4).map((p) => p?.id)).not.toEqual(defaults);
     l.resetPicks();
     expect(l.slots.slice(0, 4).map((p) => p?.id)).toEqual(defaults);
     expect(l.toSaved().picks).toEqual({});
@@ -89,32 +94,22 @@ describe('Loadout (category model)', () => {
     expect(new Loadout(LIBRARY, l.toSaved()).toSaved()).toEqual(l.toSaved());
   });
 
-  it('lets the player choose which category powers fill slots 1–4, and remembers it', () => {
+  it('remembers the slot order across category changes and saves', () => {
     const l = new Loadout(LIBRARY, { primary: 'fire' });
-    const fire = powersOf('fire').filter((p) => p.role === 'active');
-    expect(fire.length).toBeGreaterThan(4);
-    const extra = fire[4]!;
-    expect(l.equipPrimary(1, extra.id)).toBe(true);
-    expect(l.slots[1]?.id).toBe(extra.id);
-    // Equipping a power already slotted swaps it with the target slot.
-    const first = l.slots[0]!.id;
-    l.equipPrimary(1, first);
-    expect(l.slots[1]?.id).toBe(first);
-    expect(l.slots[0]?.id).toBe(extra.id);
-    // Picks survive a category round trip and a save/load.
+    const [a, b] = l.slots.slice(0, 2).map((p) => p!.id);
+    expect(l.equipPrimary(1, a!)).toBe(true);
     l.setPrimary('frost', false);
     l.setPrimary('fire', false);
-    expect(l.slots[0]?.id).toBe(extra.id);
+    expect(l.slots.slice(0, 2).map((p) => p?.id)).toEqual([b, a]);
     const again = new Loadout(LIBRARY, l.toSaved());
-    expect(again.slots[0]?.id).toBe(extra.id);
-    expect(again.slots[1]?.id).toBe(first);
+    expect(again.slots.slice(0, 2).map((p) => p?.id)).toEqual([b, a]);
   });
 
   it('equipping another category power in slots 1–4 switches the primary category', () => {
     const l = new Loadout(LIBRARY, { primary: 'fire' });
-    expect(l.equipPrimary(2, 'cryo_beam')).toBe(true);
+    expect(l.equipPrimary(2, 'ice_lance')).toBe(true);
     expect(l.primary.id).toBe('frost');
-    expect(l.slots[2]?.id).toBe('cryo_beam');
+    expect(l.slots[2]?.id).toBe('ice_lance');
     expect(l.equipPrimary(0, 'meteor_does_not_exist')).toBe(false);
   });
 });

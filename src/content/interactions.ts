@@ -52,6 +52,21 @@ const RAW = [
     effects: { damageMul: 1.8, bonusDamage: 12, impact: 0.6 },
   },
   {
+    id: 'pop',
+    name: 'Pop',
+    description: 'A physical hit on a bubbled target bursts the bubble: heavy damage, and everyone nearby is soaked.',
+    when: { kinetic: true },
+    target: ['bubbled'],
+    effects: {
+      removeStatus: ['bubbled'],
+      damageMul: 1.6,
+      bonusDamage: 22,
+      impact: 0.7,
+      vfx: { id: 'water_splash', radius: 2, duration: 0.5 },
+      propagate: { radius: 5, delay: 0.05, damage: 6, element: 'water', force: 8, upward: 4, applies: { status: 'wet', magnitude: 1, duration: 6 } },
+    },
+  },
+  {
     id: 'topple',
     name: 'Topple',
     description: 'A physical hit on a staggered target knocks it off balance for bonus damage.',

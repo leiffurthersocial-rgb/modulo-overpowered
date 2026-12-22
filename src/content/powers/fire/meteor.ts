@@ -13,10 +13,10 @@ export default {
   recovery: 0.35,
   aim: { range: 34, radius: 6, shape: 'circle' },
   stages: [
-    { on: 'activate', feedback: { anim: 'cast', vfx: { id: 'fire_ring', at: 'target', scale: 5 }, sfx: 'fire_charge', fovKick: -2 } },
+    { on: 'activate', feedback: { anim: 'cast', vfx: { id: 'fire_ring', at: 'target', scale: 5 }, sfx: 'meteor_fall', fovKick: -2 } },
     {
       on: 'activate',
-      effects: [{ type: 'projectile', launch: 'sky', skyHeight: 30, speed: 34, radius: 1.1, gravity: 0, lifetime: 3, shape: 'fireball' }],
+      effects: [{ type: 'projectile', launch: 'sky', skyHeight: 30, speed: 34, radius: 1.1, gravity: 0, lifetime: 3, shape: 'meteor' }],
     },
     {
       on: 'impact',

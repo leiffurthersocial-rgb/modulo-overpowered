@@ -39,9 +39,9 @@ describe('settings', () => {
   });
 
   it('migrates a v4 cross-category loadout to the per-category model', () => {
-    const s = migrate({ version: 4, loadout: { primary: 'frost', secondary: 'fire', secondaryPower: 'fireball', picks: { frost: ['ice_wall'] } } });
+    const s = migrate({ version: 4, loadout: { primary: 'frost', secondary: 'fire', secondaryPower: 'fireball', picks: { frost: ['ice_lance'] } } });
     expect(s.version).toBe(SETTINGS_VERSION);
-    expect(s.loadout).toEqual({ primary: 'frost', picks: { frost: ['ice_wall'] } });
+    expect(s.loadout).toEqual({ primary: 'frost', picks: { frost: ['ice_lance'] } });
   });
 
   it('falls back to defaults on garbage', () => {

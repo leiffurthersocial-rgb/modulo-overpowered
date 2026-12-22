@@ -40,7 +40,7 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
   {
     id: 'crowd',
     name: 'Crowd',
-    hint: 'Pull them together (Vortex, Force Pull), then hit the knot with one big blast.',
+    hint: 'Pull them together (Vortex, Night Snare, Tornado), then hit the knot with one big blast.',
     items: grid('dummy', 4, 3, 1.8, 11),
   },
   {
@@ -107,19 +107,19 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
   {
     id: 'juggle',
     name: 'Juggle',
-    hint: 'Kinetic: Skyward Uppercut launches them weightless. Hit them in the air for Freefall, or swap to Fire and Phoenix Dive into the pile.',
+    hint: 'Kinetic: Skyward Uppercut launches them weightless. Hit them in the air for Freefall, or swap to Fire and burn them where they hang (Skyfire).',
     items: grid('dummy', 3, 1, 1.6, 4),
   },
   {
     id: 'dread_line',
     name: 'Dread line',
-    hint: 'Shadow: Reaper Wave fills the line with dread. Then punch one (Devour spreads it), burn them (Nightfire) or shock them (Blackout).',
+    hint: 'Shadow: Reaper Wave fills the line with dread, a second one reaps it. Or punch one (Devour spreads it), burn them (Nightfire) or shock them (Blackout).',
     items: grid('dummy', 5, 2, 1.8, 8),
   },
   {
     id: 'storm_drain_ice',
     name: 'Whiteout',
-    hint: 'Frost: Blizzard on the group until it freezes, then Thunderclap or Crowd Sling the frozen pile for a Shatter chain.',
+    hint: 'Frost: Avalanche into the group until it freezes, then Ground Slam the frozen pile for a Shatter chain.',
     items: [...ring('dummy', 7, 2.6, 12), { prop: 'dummy', at: [0, 0, 12] }],
   },
   {
@@ -149,7 +149,7 @@ const RAW: z.input<typeof ScenarioSchema>[] = [
   {
     id: 'fortress',
     name: 'Fortress',
-    hint: 'Earth: raise a Fissure ridge or a Rampart, climb it with Pillar Launch, and Earth Spike the pack from above.',
+    hint: 'Earth: raise a Fissure ridge or a Rampart, climb it with Pillar Launch, and drop a Boulder on the pack from above.',
     items: [...grid('dummy', 5, 1, 2.2, 20), ...grid('crate', 3, 1, 1.2, 15)],
   },
 ];

@@ -1,6 +1,6 @@
 # Modulo Overpowered
 
-A 3D superpower sandbox that runs in the browser. Nine elements, more than 70 powers, a city block built for parkour, and nothing to install. Made for **iPad (Safari, touch)** and **desktop (keyboard and mouse, or a gamepad)**.
+A 3D superpower sandbox that runs in the browser. Nine elements, 72 powers, a city block built for parkour, and nothing to install. Made for **iPad (Safari, touch)** and **desktop (keyboard and mouse, or a gamepad)**.
 
 ![Thunder Strike hitting a crowd of training dummies](docs/media/hero.jpg)
 
@@ -8,7 +8,7 @@ A 3D superpower sandbox that runs in the browser. Nine elements, more than 70 po
 
 ## What you can do
 
-* **Pick an element and switch any time.** Each one has its own basic attack, four equipped powers, a dash, a movement power and an ultimate. You can swap other powers of that element into the four slots.
+* **Pick an element and switch any time.** Each one has its own basic attack, four equipped powers, a dash, a movement power and an ultimate. You can reorder the four on the Powers screen.
 * **Combine elements.** Soak a crowd and shock it, freeze and shatter, set crates and barrels on fire, pull everyone together and drop a meteor.
 * **Move.** Wall-run, climb, mantle, slide, double jump, dash, fly. Four time trials with a ghost of your best run.
 * **Play with the city.** Throw cars, break crates, spawn prepared scenes, change gravity and speed in the Sandbox menu.

@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { attribute, uniform, uv, float, vec3, vec4, smoothstep, length, atan, sin, abs, pow, max, select, mix, Fn, fract, floor, materialOpacity, positionGeometry, positionWorld, cameraPosition, normalView, positionViewDirection, dot, clamp } from 'three/tsl';
 import { GpuParticles, SHAPE, type EmitParams } from './particles';
-import type { DecalId, VfxId, BeamStyle } from './presetIds';
+import type { DecalId, VfxId, BeamStyle, PROJECTILE_SHAPES } from './presetIds';
 import type { Zone } from '../systems/zones';
+import { ShapeField, shapeTime } from './shapes';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -487,7 +488,7 @@ class DecalRenderer {
 const MAX_SPIKES = 96;
 
 /**
- * Faceted ice crystals that erupt from the ground (Frost Nova, Ice Wall) and sink
+ * Faceted ice crystals that erupt from the ground (Frost Nova, Glacial Spire) and sink
  * back: lit, flat-shaded instanced cones, so frost reads as hard-edged geometry
  * rather than another particle haze. One draw call.
  */
@@ -590,6 +591,18 @@ class VoidOrbs {
   }
 }
 
+/** Look of a spike field: ice glows at its facet edges, rock is dull and solid, shadow is black with a violet rim. */
+interface SpikeLook {
+  color: string;
+  roughness: number;
+  opacity: number;
+  core: [number, number, number];
+  rim: [number, number, number];
+}
+const ICE_SPIKES: SpikeLook = { color: '#9fe4ff', roughness: 0.1, opacity: 0.78, core: [0.12, 0.42, 0.62], rim: [0.75, 1.5, 2] };
+const ROCK_SPIKES: SpikeLook = { color: '#6d5844', roughness: 0.95, opacity: 1, core: [0, 0, 0], rim: [0.05, 0.035, 0.02] };
+const SHADOW_SPIKES: SpikeLook = { color: '#0a0610', roughness: 0.6, opacity: 0.94, core: [0.01, 0, 0.02], rim: [1.1, 0.25, 2.1] };
+
 class CrystalSpikes {
   readonly mesh: THREE.InstancedMesh;
   private readonly pos = new Float32Array(MAX_SPIKES * 3);
@@ -600,17 +613,17 @@ class CrystalSpikes {
   private cursor = 0;
   private active = 0;
 
-  constructor() {
+  constructor(name: string, look: SpikeLook) {
     const geo = new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0);
-    const mat = new THREE.MeshStandardNodeMaterial({ color: '#9fe4ff', roughness: 0.1, metalness: 0, flatShading: true, transparent: true, opacity: 0.78 });
+    const mat = new THREE.MeshStandardNodeMaterial({ color: look.color, roughness: look.roughness, metalness: 0, flatShading: true, transparent: look.opacity < 1, opacity: look.opacity });
     // Faint cold core + a bright fresnel rim on the facet edges: glassy ice, not paper cones.
     const rim = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), float(2.5));
-    mat.emissiveNode = vec3(0.12, 0.42, 0.62).add(vec3(0.75, 1.5, 2.0).mul(rim));
+    mat.emissiveNode = vec3(...look.core).add(vec3(...look.rim).mul(rim));
     this.mesh = new THREE.InstancedMesh(geo, mat, MAX_SPIKES);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
-    this.mesh.name = 'vfx:crystals';
+    this.mesh.name = name;
     for (let i = 0; i < MAX_SPIKES; i++) this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
     this.mesh.visible = false;
   }
@@ -653,6 +666,19 @@ class CrystalSpikes {
       this.add(_p, dx, dz, rnd(0.25, 0.6), h * rnd(0.16, 0.24), h, life * rnd(0.85, 1.15));
       // A smaller shard leaning the other way beside most crystals.
       if (Math.random() < 0.6) this.add(_p, -dz, dx, rnd(0.4, 0.8), h * 0.12, h * 0.55, life * rnd(0.8, 1));
+    }
+  }
+
+  /** Spikes around a circle leaning over its middle, like closing fingers (stone cage, shadow claws). */
+  cage(center: THREE.Vector3, radius: number, count: number, height: number, life: number): void {
+    const phase = Math.random() * Math.PI;
+    for (let k = 0; k < count; k++) {
+      const th = phase + (k / count) * Math.PI * 2;
+      const dx = Math.cos(th);
+      const dz = Math.sin(th);
+      const h = height * rnd(0.8, 1.15);
+      _p.set(center.x + dx * radius, center.y, center.z + dz * radius);
+      this.add(_p, -dx, -dz, rnd(0.4, 0.62), h * 0.13, h, life * rnd(0.9, 1.1));
     }
   }
 
@@ -708,6 +734,8 @@ interface FlashLight {
   intensity: number;
 }
 
+type TrailShape = 'spark' | 'force' | (typeof PROJECTILE_SHAPES)[number];
+
 /**
  * All visual effects. Presets are keyed by the ids in presetIds.ts and give each
  * element its own shape language: fire billows and flickers (flame puffs, rising
@@ -723,7 +751,11 @@ export class VfxSystem {
   readonly debris: DebrisPool;
   private readonly beams: BeamRenderer;
   private readonly decals: DecalRenderer;
-  private readonly spikes: CrystalSpikes;
+  private readonly spikes = new CrystalSpikes('vfx:crystals', ICE_SPIKES);
+  private readonly rocks = new CrystalSpikes('vfx:rocks', ROCK_SPIKES);
+  private readonly claws = new CrystalSpikes('vfx:claws', SHADOW_SPIKES);
+  /** Waves, tornadoes, geysers and bubbles (placed again every frame). */
+  readonly shapes = new ShapeField();
   private readonly voids = new VoidOrbs();
   private readonly rings: Ring[] = [];
   private readonly lights: FlashLight[] = [];
@@ -751,9 +783,8 @@ export class VfxSystem {
     this.debris = new DebrisPool(240);
     this.beams = new BeamRenderer();
     this.decals = new DecalRenderer();
-    this.spikes = new CrystalSpikes();
     this.soft.add(this.glow.mesh, this.smoke.mesh);
-    scene.add(this.soft, this.debris.mesh, this.beams.mesh, this.decals.mesh, this.spikes.mesh, this.voids.group);
+    scene.add(this.soft, this.debris.mesh, this.beams.mesh, this.decals.mesh, this.spikes.mesh, this.rocks.mesh, this.claws.mesh, this.shapes.group, this.voids.group);
 
     const ringGeo = new THREE.RingGeometry(0.82, 1, 72).rotateX(-Math.PI / 2);
     // Soft-edged band: bright leading edge, feathered trailing edge (no hard white stripe edge-on).
@@ -942,6 +973,22 @@ export class VfxSystem {
       }
       this.put(this.smoke, to, rnd(-0.6, 0.6), rnd(0.2, 0.8), rnd(-0.6, 0.6), rnd(0.6, 1.0), 0.35, 1.1, 2, -0.3, SHAPE.soft, MIST_A, MIST_B, 0.22);
       this.put(this.glow, to, 0, 0, 0, 0.12, 0.6, 0.3, 0, 0, SHAPE.soft, ICE_A, ICE_B, 0.4);
+    } else if (style === 'water') {
+      // A whip: the lash bows out to one side and snaps straight at the tip, shedding drops.
+      const len = from.distanceTo(to);
+      _dir.copy(to).sub(from).normalize();
+      _a.crossVectors(_dir, Y).normalize().multiplyScalar(len * rnd(0.1, 0.16) * (Math.random() < 0.5 ? -1 : 1));
+      const SEG = 6;
+      for (let i = 0; i < SEG; i++) {
+        const t0 = i / SEG;
+        const t1 = (i + 1) / SEG;
+        _s0.copy(from).lerp(to, t0).addScaledVector(_a, Math.sin(t0 * Math.PI)).setY(from.y + (to.y - from.y) * t0 + Math.sin(t0 * Math.PI * 2) * 0.25);
+        _s1.copy(from).lerp(to, t1).addScaledVector(_a, Math.sin(t1 * Math.PI)).setY(from.y + (to.y - from.y) * t1 + Math.sin(t1 * Math.PI * 2) * 0.25);
+        const w = width * (1.5 - t0);
+        this.beams.add(_s0, _s1, 'force', _c.copy(WATER_B).multiplyScalar(1.3), w * 2.2, 0.26);
+        this.beams.add(_s0, _s1, 'force', _c.copy(WATER_A).multiplyScalar(0.9), w * 0.8, 0.2);
+        this.put(this.glow, _s1, _a.x * 2 + rnd(-1, 1), rnd(0, 2.5), _a.z * 2 + rnd(-1, 1), rnd(0.3, 0.55), 0.07, 0.03, 0.8, 14, SHAPE.soft, WATER_A, WATER_B, 0.8);
+      }
     } else {
       _c.multiplyScalar(1.4);
       this.beams.add(from, to, style, _c, width, 0.25);
@@ -1150,6 +1197,12 @@ export class VfxSystem {
         this.spikes.ring(_p, 0.6, 3, 12, 0.5, 1.3, 3);
         break;
       }
+      case 'snow_burst': {
+        // Powder: a fat, low white cloud with glinting flakes, no crystals.
+        this.burst(this.smoke, at, Math.round(10 + 4 * s), 5 * Math.sqrt(s), 1, 0.4 * Math.sqrt(s), 1.3 * Math.sqrt(s), 2.2, 0.6, SHAPE.soft, MIST_B, MIST_A, 0.4, 0.15);
+        this.burst(this.glow, at, Math.round(16 * s), 6 * Math.sqrt(s), 0.8, 0.09, 0.03, 1.5, 5, SHAPE.diamond, ICE_A, ICE_B, 0.8, 0.5);
+        break;
+      }
       // --- kinetic: ripples, dust, debris
       case 'dust':
         this.burst(this.smoke, at, 12 * s, 2.5 * s, 1, 0.4 * s, 1.4 * s, 3, -0.3, SHAPE.soft, DUST_A, DUST_B, 0.55, 0.5);
@@ -1201,6 +1254,48 @@ export class VfxSystem {
         this.burst(this.smoke, at, Math.round(12 + 8 * s), 3 + 2 * s, 1.6, 0.5 * Math.sqrt(s), 2.4 * Math.sqrt(s), 2, -0.2, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.7, 0.4);
         this.put(this.glow, at, 0, 0.3, 0, 0.14, 0.5 * s, 1.2 * s, 0, 0, SHAPE.soft, EARTH_A, EARTH_B, 0.35);
         this.ring(at, Math.max(1, s * 0.9), _c.copy(EARTH_A).multiplyScalar(0.5), 0.35);
+        break;
+      }
+      case 'rock_spikes':
+        // `s` is the radius: jagged stone bursting up and leaning outward.
+        this.debris.emit(at, Math.round(8 + 3 * s), 7, 0.24, DEBRIS_COLORS.rock, this.groundAt(at.x, at.y + 1, at.z));
+        this.burst(this.smoke, at, Math.round(8 + 2 * s), 1.5 + s, 1.5, 0.5, 2.2, 2, -0.2, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.65, 0.3);
+        _p.set(at.x, this.groundAt(at.x, at.y + 1, at.z), at.z);
+        this.rocks.ring(_p, s * 0.3, s, Math.round(8 + 1.6 * s), 0.6, 1.9, 2.6);
+        break;
+      case 'rock_cage': {
+        // `s` is the radius: stone fingers close over everything inside.
+        _p.set(at.x, this.groundAt(at.x, at.y + 1, at.z), at.z);
+        this.debris.emit(at, 14, 6, 0.22, DEBRIS_COLORS.rock, _p.y);
+        for (let i = 0; i < 16; i++) {
+          const th = (i / 16) * Math.PI * 2;
+          _a.set(at.x + Math.cos(th) * s, _p.y + 0.2, at.z + Math.sin(th) * s);
+          this.put(this.smoke, _a, rnd(-0.6, 0.6), rnd(0.6, 1.6), rnd(-0.6, 0.6), rnd(1, 1.6), 0.5, 1.9, 1.8, -0.2, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.6);
+        }
+        _s0.copy(_p);
+        this.rocks.cage(_s0, s, 12, 3.4, 3.6);
+        this.rocks.cage(_s0, s * 0.72, 7, 2, 3.5);
+        break;
+      }
+      case 'shadow_claws':
+        // `s` is the radius: black claws snap shut over the spot.
+        _s0.set(at.x, this.groundAt(at.x, at.y + 1, at.z), at.z);
+        this.claws.cage(_s0, s, 9, 2.6, 0.9);
+        this.burst(this.smoke, at, 8, 2, 0.9, 0.5, 1.8, 2, -0.5, SHAPE.soft, INK_A, INK_B, 0.8, 0.5);
+        break;
+      case 'water_stream': {
+        // One channel tick of the pressure jet: a tight, fast core and a skirt of spray.
+        const d0 = _a.copy(dir ?? _b.set(0, 0, -1));
+        const n = Math.round(20 * this.density) + 4;
+        for (let i = 0; i < n; i++) {
+          const r = this.randDir(0);
+          const core = i % 4 !== 0;
+          _b.copy(d0).addScaledVector(r, core ? 0.035 : 0.13).normalize();
+          const sp = rnd(28, 40);
+          _p.copy(at).addScaledVector(_b, rnd(0.3, 3));
+          if (core) this.put(this.glow, _p, _b.x * sp, _b.y * sp, _b.z * sp, rnd(0.28, 0.42), 0.15, 0.24, 0.6, 3, SHAPE.streak, WATER_B, WATER_B, 0.6);
+          else this.put(this.smoke, _p, _b.x * sp * 0.6, _b.y * sp * 0.6, _b.z * sp * 0.6, rnd(0.3, 0.5), 0.14, 0.8, 1.6, 4, SHAPE.soft, FOAM_A, FOAM_B, 0.4);
+        }
         break;
       }
       case 'water_splash': {
@@ -1517,7 +1612,48 @@ export class VfxSystem {
   }
 
   /** Projectile trails by shape. */
-  trail(at: THREE.Vector3, vel: THREE.Vector3, color: THREE.Color, radius: number, shape: 'orb' | 'fireball' | 'shard' | 'spark' | 'force'): void {
+  trail(at: THREE.Vector3, vel: THREE.Vector3, color: THREE.Color, radius: number, shape: TrailShape): void {
+    if (shape === 'meteor') {
+      // Burning rock: a thick fire wake and a long smoke column.
+      for (let i = 0; i < 3; i++) this.put(this.glow, at, rnd(-1.5, 1.5) - vel.x * 0.06, rnd(-1, 1.5) - vel.y * 0.06, rnd(-1.5, 1.5) - vel.z * 0.06, rnd(0.3, 0.5), radius * 1.2, radius * 2, 2, -4, SHAPE.flame, FIRE_A, FIRE_B, 0.75);
+      this.put(this.glow, at, rnd(-4, 4), rnd(0, 5), rnd(-4, 4), rnd(0.6, 1.1), 0.06, 0.02, 1, 3, SHAPE.streak, EMBER_A, EMBER_B);
+      if (Math.random() < 0.7) this.put(this.smoke, at, rnd(-0.5, 0.5), 0.6, rnd(-0.5, 0.5), rnd(1.4, 2.2), radius * 1.1, radius * 3, 0.8, -0.4, SHAPE.soft, SOOT_A, SOOT_B, 0.5);
+      return;
+    }
+    if (shape === 'boulder') {
+      if (Math.random() < 0.6) this.put(this.smoke, at, rnd(-0.6, 0.6), rnd(-0.2, 0.6), rnd(-0.6, 0.6), rnd(0.6, 1), radius * 0.7, radius * 2.2, 1.5, 0.3, SHAPE.soft, EARTH_DUST_A, EARTH_DUST_B, 0.45);
+      if (Math.random() < 0.12) this.debris.emit(at, 1, 2.5, 0.14, DEBRIS_COLORS.rock, this.groundAt(at.x, at.y + 0.5, at.z));
+      return;
+    }
+    if (shape === 'bubble') {
+      if (Math.random() < 0.7) this.put(this.glow, at, rnd(-1.2, 1.2), rnd(-0.5, 1.5), rnd(-1.2, 1.2), rnd(0.3, 0.6), 0.07, 0.03, 1, 7, SHAPE.soft, WATER_A, WATER_B, 0.8);
+      if (Math.random() < 0.35) this.put(this.smoke, at, -vel.x * 0.05, 0.3, -vel.z * 0.05, rnd(0.3, 0.6), radius * 0.6, radius * 1.8, 2, 0.6, SHAPE.soft, FOAM_A, FOAM_B, 0.35);
+      return;
+    }
+    if (shape === 'void' || shape === 'crescent') {
+      // Ink torn off by the speed, with violet sparks at its edge.
+      const w = shape === 'crescent' ? radius * 0.8 : radius * 0.3;
+      for (let i = 0; i < (shape === 'crescent' ? 3 : 1); i++) {
+        _p.set(at.x + rnd(-w, w), at.y + rnd(-0.15, 0.15), at.z + rnd(-w, w));
+        this.put(this.smoke, _p, -vel.x * 0.05, rnd(-0.2, 0.5), -vel.z * 0.05, rnd(0.35, 0.6), Math.min(0.5, radius * 1.1), 0.9, 2, -0.4, SHAPE.soft, INK_A, INK_B, 0.75);
+        this.put(this.glow, _p, rnd(-1.5, 1.5), rnd(-0.5, 1.5), rnd(-1.5, 1.5), rnd(0.2, 0.4), 0.09, 0.02, 2, 0, SHAPE.streak, SHADOW_A, SHADOW_B);
+      }
+      return;
+    }
+    if (shape === 'gust') {
+      // Nothing to see but the air it drags along: streaks winding around the path.
+      const a = Math.random() * Math.PI * 2;
+      _dir.copy(vel).normalize();
+      _a.crossVectors(_dir, Math.abs(_dir.y) > 0.9 ? Z : Y).normalize();
+      _b.crossVectors(_dir, _a);
+      for (let i = 0; i < 2; i++) {
+        const th = a + i * Math.PI;
+        _p.copy(at).addScaledVector(_a, Math.cos(th) * radius).addScaledVector(_b, Math.sin(th) * radius);
+        this.put(this.glow, _p, vel.x * 0.12, vel.y * 0.12, vel.z * 0.12, rnd(0.16, 0.3), 0.06, 0.02, 1, 0, SHAPE.streak, AIR_A, AIR_B, 0.75);
+      }
+      if (Math.random() < 0.3) this.put(this.smoke, at, 0, 0, 0, 0.35, radius * 0.6, radius * 2.2, 1, 0, SHAPE.soft, MIST_A, MIST_B, 0.2);
+      return;
+    }
     if (shape === 'spark') {
       // Jagged and instant: short-lived streaks thrown sideways off the path, plus a hot core.
       for (let i = 0; i < 3; i++) this.put(this.glow, at, rnd(-6, 6), rnd(-3, 6), rnd(-6, 6), rnd(0.12, 0.24), 0.09, 0.03, 0, 0, SHAPE.streak, VOLT_A, VOLT_B);
@@ -1640,6 +1776,91 @@ export class VfxSystem {
         if (Math.random() < dt * 2.5) this.ring(_a.set(z.center.x, z.center.y, z.center.z), z.radius, _c.copy(GRAV_B).multiplyScalar(0.8), 0.5);
         break;
       }
+      case 'wave':
+      case 'snow_wave': {
+        // A real wall of water (or powder) with spray torn off its lip.
+        const snow = fx.style === 'snow_wave';
+        const rise = Math.min(1, z.elapsed * 5) * Math.min(1, life * 5);
+        const w = fx.width ?? z.radius * 2;
+        const h = Math.min(5.4, 1.4 + w * 0.22) * rise;
+        const yaw = Math.atan2(z.dir.x, z.dir.z);
+        _p.copy(z.center);
+        (snow ? this.shapes.snow : this.shapes.water).place(_p, yaw, w, h, h * 0.85);
+        for (let i = this.emitCount(w * 9 * this.density * rise, dt); i > 0; i--) {
+          const side = rnd(-0.48, 0.48) * w;
+          _p.set(z.center.x + z.dir.z * side + z.dir.x * h * 0.4, z.center.y + h * rnd(0.75, 1), z.center.z - z.dir.x * side + z.dir.z * h * 0.4);
+          const v = fx.travel * rnd(0.7, 1.15);
+          if (snow) this.put(this.smoke, _p, z.dir.x * v, rnd(-0.5, 1.5), z.dir.z * v, rnd(0.6, 1), 0.5, 1.7, 1.4, 1, SHAPE.soft, MIST_B, MIST_A, 0.5);
+          else if (i % 2) this.put(this.glow, _p, z.dir.x * v, rnd(1, 4), z.dir.z * v, rnd(0.4, 0.8), 0.09, 0.04, 0.4, 13, SHAPE.soft, WATER_A, WATER_B, 0.85);
+          else this.put(this.smoke, _p, z.dir.x * v * 0.8, rnd(0, 1.5), z.dir.z * v * 0.8, rnd(0.4, 0.8), 0.35, 1.3, 1.5, 3, SHAPE.soft, FOAM_A, FOAM_B, 0.5);
+        }
+        // Foam boiling along the foot.
+        for (let i = this.emitCount(w * 4 * this.density, dt); i > 0; i--) {
+          const side = rnd(-0.5, 0.5) * w;
+          _p.set(z.center.x + z.dir.z * side + z.dir.x, z.center.y + 0.2, z.center.z - z.dir.x * side + z.dir.z);
+          this.put(this.smoke, _p, z.dir.x * fx.travel * 0.6, 0.6, z.dir.z * fx.travel * 0.6, rnd(0.5, 0.9), 0.5, 1.5, 1.5, 0, SHAPE.soft, snow ? MIST_B : FOAM_A, snow ? MIST_A : FOAM_B, 0.55);
+        }
+        break;
+      }
+      case 'tornado': {
+        const k = Math.min(1, z.elapsed * 3) * Math.min(1, life * 4);
+        const h = Math.max(5, z.radius * 1.9) * k;
+        _p.copy(z.center);
+        this.shapes.funnel.place(_p, 0, z.radius * 0.95 * k, h, z.radius * 0.95 * k);
+        // Dust and scraps climbing the outside of the funnel.
+        for (let i = this.emitCount((22 + z.radius * 5) * this.density, dt); i > 0; i--) {
+          const th = Math.random() * Math.PI * 2;
+          const v = Math.random();
+          const r = z.radius * (0.2 + 0.8 * Math.pow(v, 1.6)) * rnd(0.9, 1.15);
+          _p.set(z.center.x + Math.cos(th) * r, z.center.y + v * h, z.center.z + Math.sin(th) * r);
+          const sp = 7 + z.radius;
+          if (i % 3) this.put(this.glow, _p, Math.sin(th) * sp, rnd(1, 4), -Math.cos(th) * sp, rnd(0.25, 0.4), 0.07, 0.02, 0.5, 0, SHAPE.streak, AIR_A, AIR_B, 0.55);
+          else this.put(this.smoke, _p, Math.sin(th) * sp * 0.5, rnd(0.5, 2), -Math.cos(th) * sp * 0.5, rnd(0.5, 0.9), 0.4, 1.4, 1, -0.4, SHAPE.soft, DUST_A, DUST_B, 0.32);
+        }
+        break;
+      }
+      case 'geyser': {
+        const k = Math.min(1, z.elapsed * 6) * Math.min(1, life * 4);
+        const h = (5.5 + Math.sin(z.elapsed * 9) * 0.5) * k;
+        _p.copy(z.center);
+        this.shapes.column.place(_p, z.elapsed * 2, z.radius * 0.6, h, z.radius * 0.6);
+        for (let i = this.emitCount(60 * this.density, dt); i > 0; i--) {
+          _p.set(z.center.x + rnd(-0.5, 0.5), z.center.y + h * rnd(0.6, 0.95), z.center.z + rnd(-0.5, 0.5));
+          this.put(this.glow, _p, rnd(-4, 4), rnd(1, 5), rnd(-4, 4), rnd(0.5, 0.9), 0.09, 0.04, 0.5, 14, SHAPE.soft, WATER_A, WATER_B, 0.8);
+          if (i % 3 === 0) this.put(this.smoke, _p, rnd(-2, 2), rnd(0, 1.5), rnd(-2, 2), rnd(0.6, 1), 0.5, 1.8, 1.5, 2, SHAPE.soft, FOAM_A, FOAM_B, 0.4);
+        }
+        break;
+      }
+      case 'shadow_claws': {
+        // Black claws keep breaking out of a pool of ink, leaning toward the middle.
+        for (let i = this.emitCount(3 + z.radius * 2.4, dt); i > 0; i--) {
+          const th = Math.random() * Math.PI * 2;
+          const r = z.radius * rnd(0.45, 1);
+          const h = rnd(1.2, 2.8);
+          _s0.set(z.center.x + Math.cos(th) * r, z.center.y, z.center.z + Math.sin(th) * r);
+          this.claws.add(_s0, -Math.cos(th), -Math.sin(th), rnd(0.3, 0.75), h * 0.1, h, rnd(0.5, 0.9));
+        }
+        for (let i = this.emitCount(z.radius * 5 * this.density, dt); i > 0; i--) {
+          const th = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * z.radius;
+          _p.set(z.center.x + Math.cos(th) * r, z.center.y + 0.15, z.center.z + Math.sin(th) * r);
+          this.put(this.smoke, _p, -Math.cos(th) * 1.5, rnd(0.1, 0.5), -Math.sin(th) * 1.5, rnd(0.7, 1.2), 0.6, 1.7, 1, 0, SHAPE.soft, INK_A, INK_B, 0.75);
+          if (i % 3 === 0) this.put(this.glow, _p, 0, rnd(1.5, 4), 0, rnd(0.3, 0.6), 0.06, 0.02, 1, 0, SHAPE.streak, SHADOW_A, SHADOW_B);
+        }
+        break;
+      }
+      case 'darkness': {
+        // Light being pulled in: ink and violet streaks stream to the middle from the edge.
+        for (let i = this.emitCount(z.radius * 9 * this.density, dt); i > 0; i--) {
+          const th = Math.random() * Math.PI * 2;
+          const r = z.radius * rnd(0.6, 1);
+          const sp = r * 1.7;
+          _p.set(z.center.x + Math.cos(th) * r, z.center.y + rnd(0.1, 2.6), z.center.z + Math.sin(th) * r);
+          if (i % 2) this.put(this.smoke, _p, -Math.cos(th) * sp, 0, -Math.sin(th) * sp, 0.5, 0.9, 0.3, 0, 0, SHAPE.soft, INK_A, INK_B, 0.6);
+          else this.put(this.glow, _p, -Math.cos(th) * sp * 1.4 - Math.sin(th) * 3, 0, -Math.sin(th) * sp * 1.4 + Math.cos(th) * 3, 0.4, 0.09, 0.02, 0, 0, SHAPE.streak, SHADOW_A, SHADOW_B);
+        }
+        break;
+      }
       case 'storm': {
         // A dark cell hangs over the spot (soot-coloured puffs at cloud height) and arcs
         // crawl across the ground under it between strikes.
@@ -1679,7 +1900,7 @@ export class VfxSystem {
       case 'frost_field':
       case 'static_field':
         this.fieldMotes(z.center, z.radius, dt, fx.style === 'frost_field');
-        // Raised emitters (Tesla Coil) crackle from their top even with nothing in range.
+        // Raised emitters crackle from their top even with nothing in range.
         if (fx.arcHeight > 0 && Math.random() < dt * 7) {
           _a.set(z.center.x, z.center.y + fx.arcHeight, z.center.z);
           _b.copy(this.randDir(0)).multiplyScalar(rnd(0.8, 1.8)).add(_a);
@@ -1968,6 +2189,8 @@ export class VfxSystem {
   clear(): void {
     this.decals.clear();
     this.spikes.clear();
+    this.rocks.clear();
+    this.claws.clear();
   }
 
   update(simDt: number, realDt: number, camera: THREE.Camera, velocity: THREE.Vector3): void {
@@ -1978,6 +2201,10 @@ export class VfxSystem {
     this.beams.update(simDt, camPos);
     this.decals.update(simDt);
     this.spikes.update(simDt);
+    this.rocks.update(simDt);
+    this.claws.update(simDt);
+    this.shapes.commit();
+    shapeTime.value += simDt;
     this.voids.update(simDt);
     for (const r of this.rings) {
       if (r.t >= r.dur) continue;

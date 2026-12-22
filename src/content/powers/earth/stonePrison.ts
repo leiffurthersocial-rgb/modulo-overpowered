@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'stone_prison',
   name: 'Stone Prison',
-  description: 'Lock everything in the circle in stone. Rooted targets can’t move; a hard hit breaks them free for big damage.',
+  description: 'Stone fingers close over everything in the circle and hold it for 3.5 s. A hard hit cracks prisoners out for big damage.',
   category: 'earth',
   order: 2,
   input: 'aim_release',
@@ -16,7 +16,7 @@ export default {
     {
       on: 'activate',
       effects: [{ type: 'area_effect', origin: 'target', radius: 4, force: 0, upward: 0, damage: 10, falloff: 'none', applies: { status: 'rooted', magnitude: 1, duration: 3.5 } }],
-      feedback: { anim: 'stomp', shake: 0.35, hitStop: 0.05, vfx: { id: 'earth_burst', at: 'target', scale: 2.2 }, decal: { id: 'crack', at: 'target', radius: 4, life: 6 }, sfx: 'slam' },
+      feedback: { anim: 'stomp', shake: 0.35, hitStop: 0.05, vfx: { id: 'rock_cage', at: 'target', scale: 4 }, decal: { id: 'crack', at: 'target', radius: 4, life: 6 }, sfx: 'stone_cage' },
     },
   ],
   maxDuration: 1,

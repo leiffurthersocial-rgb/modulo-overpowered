@@ -15,7 +15,7 @@ export default {
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'projectile', speed: 60, radius: 0.3, gravity: 0, lifetime: 1 }],
+      effects: [{ type: 'projectile', speed: 60, radius: 0.4, lifetime: 1, shape: 'gust' }],
       feedback: { anim: 'cast', shake: 0.08, fovKick: -1.5, vfx: { id: 'wind_gust', at: 'hand', scale: 0.4 }, sfx: 'force_push' },
     },
     {
@@ -25,5 +25,5 @@ export default {
     },
   ],
   maxDuration: 1.2,
-  presentation: { icon: 'air_blast', anim: 'cast', trail: { shape: 'force', radius: 0.35 }, stats: { damage: '10', knockback: 'huge' } },
+  presentation: { icon: 'air_blast', anim: 'cast', stats: { damage: '10', knockback: 'huge' } },
 } satisfies PowerInput;

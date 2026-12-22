@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'sonic_dash',
   name: 'Sonic Dash',
-  description: 'Break the sound barrier for a split second. The shockwave you drag behind you bowls over everything you pass.',
+  description: 'Break the sound barrier for a split second. You bowl over everything you pass, and the sonic boom catches up with you where you stop.',
   category: 'kinetic',
   role: 'dash',
   order: 1,
@@ -26,7 +26,12 @@ export default {
       feedback: { shake: 0.3, hitStop: 0.05, vfx: { id: 'impact_ripple', at: 'contact', scale: 1 }, sfx: 'impact_heavy' },
     },
     { on: 'contact', once: true, effects: [{ type: 'time_scale', scale: 0.4, duration: 0.25 }] },
+    {
+      on: 'end',
+      effects: [{ type: 'area_effect', origin: 'self', radius: 5, force: 15, upward: 5, spin: 6, damage: 10 }],
+      feedback: { shake: 0.3, fovKick: -5, vfx: { id: 'shockwave', at: 'self', scale: 5 }, sfx: 'boost' },
+    },
   ],
-  maxDuration: 0.8,
-  presentation: { icon: 'force_push', anim: 'none', trail: { shape: 'force', radius: 0.45 }, stats: { damage: '14 per target' } },
+  maxDuration: 0.3,
+  presentation: { icon: 'force_push', anim: 'none', trail: { shape: 'force', radius: 0.45 }, stats: { damage: '14 per target + 10 boom' } },
 } satisfies PowerInput;

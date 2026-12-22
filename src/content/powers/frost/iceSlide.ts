@@ -1,5 +1,13 @@
 import type { PowerInput } from '../../../powers/schema';
 
+/** One more stretch of the ice road, laid where you are `delay` s into the slide. */
+const sheet = (delay: number) => ({
+  on: 'activate' as const,
+  delay,
+  effects: [{ type: 'zone' as const, origin: 'self' as const, radius: 2.4, duration: 4, tickInterval: 0.4, style: 'frost_field' as const, applies: { status: 'chilled' as const, magnitude: 0.35, duration: 2 } }],
+  feedback: { decal: { id: 'frost' as const, at: 'self' as const, radius: 2.6, life: 6 } },
+});
+
 /**
  * Movement: surf across the ground on a fresh sheet of ice. Bowls targets over and
  * leaves a frost field behind that chills anything walking through it.
@@ -7,7 +15,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'ice_slide',
   name: 'Ice Slide',
-  description: 'Surf across the ground on a sheet of ice, bowling over and chilling anything in your path. Leaves a frost trail.',
+  description: 'Surf 20 m across the ground on a road of ice you lay as you go. It bowls targets over, and chills whatever steps on it for 4 s.',
   category: 'frost',
   role: 'dash',
   order: 1,
@@ -29,6 +37,7 @@ export default {
       effects: [{ type: 'area_effect', origin: 'contact', radius: 2.4, force: 16, upward: 6, spin: 6, damage: 14, stun: 0.6, applies: { status: 'chilled', magnitude: 0.7, duration: 3.5 } }],
       feedback: { shake: 0.28, hitStop: 0.05, vfx: { id: 'ice_burst', at: 'contact', scale: 1 }, decal: { id: 'frost', at: 'contact', radius: 1.8, life: 6 }, sfx: 'frost_impact', rumble: { strong: 0.4, weak: 0.3, duration: 0.12 } },
     },
+    ...[0.15, 0.3, 0.45].map(sheet),
     { on: 'end', effects: [{ type: 'zone', origin: 'self', radius: 2.6, duration: 4, tickInterval: 0.4, style: 'frost_field', applies: { status: 'chilled', magnitude: 0.35, duration: 2 } }], feedback: { vfx: { id: 'ice_burst', at: 'self', scale: 0.7 }, decal: { id: 'frost', at: 'self', radius: 2.4, life: 6 } } },
   ],
   maxDuration: 1.2,

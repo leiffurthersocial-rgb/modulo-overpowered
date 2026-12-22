@@ -97,3 +97,10 @@ The iPad (High, 2388×1404) was limited by the graphics chip alone: 26 ms in the
 * Surface noise comes from one shared tiling texture (`noiseTexture.ts`) instead of up to six 3D Perlin calls per pixel. Room interiors are traced only on glass.
 * High: pixel ratio 1.75 and FXAA. Ultra: 2048 shadow maps and half-resolution AO. Bloom runs at a third of the resolution.
 * The particle pass sets its own transparent clear. Passes inherit the clear colour of whatever renders around them, and under SMAA that hid the whole scene.
+
+### ADR-025: Eight powers per element, no spares (2026-12-22)
+The owner asked to remove every power that isn't equipped by default and to improve the ones that stay. 18 spares are gone; each element has exactly 4 slotted powers, a basic attack, a dash, a movement power and an ultimate (72 in all, enforced by the schema test). The Powers screen reorders slots. Saved picks of removed powers are ignored on load, so no settings migration.
+* New engine pieces, all data-driven: travelling and wide zones, orbits (`swirl`), piercing, homing, single-body hits, recoil impulses, and shapes for boulders, meteors, bubbles, darkness, blades and gusts.
+* Waves, funnels, geysers and bubbles are instanced meshes placed every frame (`src/vfx/shapes.ts`): one draw call per kind, none when unused.
+* An orbit sets a velocity instead of adding impulses. Repeated tangential impulses flung targets out of a tornado within a second.
+* New status `bubbled` with the interaction Pop.

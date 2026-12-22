@@ -58,6 +58,7 @@ export function resolveDirection(dir: EffectOf<'impulse'>['direction'], svc: Abi
   if (dir === 'up') return out.set(0, 1, 0);
   if (dir === 'down') return out.set(0, -1, 0);
   if (dir === 'aim') return out.copy(svc.aim.dir).normalize();
+  if (dir === 'recoil') return out.copy(svc.aim.dir).normalize().negate();
   if (dir === 'move') {
     svc.input.moveDir(out);
     // In flight, dash along the camera pitch too.
@@ -130,6 +131,7 @@ function assistTarget(range: number, coneDeg: number, svc: AbilityServices): Ent
 
 const impulse: Executor<'impulse'> = (fx, inst, svc) => {
   const p = svc.player;
+  if (fx.airOnly && p.grounded) return;
   const target = fx.assist && fx.sustain > 0 ? assistTarget(fx.assist.range, fx.assist.coneDeg, svc) : -1;
   if (target !== -1 && fx.assist) {
     const t = svc.world.transform.get(target)!;
@@ -152,6 +154,12 @@ const impulse: Executor<'impulse'> = (fx, inst, svc) => {
     p.velocity.copy(_v);
     p.grounded = false;
   } else {
+    if (fx.maxSpeed !== undefined) {
+      const len = _v.length();
+      const along = len > 1e-4 ? p.velocity.dot(_v) / len : 0;
+      if (along >= fx.maxSpeed) return;
+      _v.multiplyScalar(Math.min(1, (fx.maxSpeed - along) / Math.max(len, 1e-4)));
+    }
     p.velocity.add(_v);
     p.grounded = false;
   }
@@ -190,7 +198,10 @@ const areaEffect: Executor<'area_effect'> = (fx, inst, svc, rt) => {
   const cone = fx.shape === 'cone';
   const cosHalf = Math.cos(((fx.coneDeg / 2) * Math.PI) / 180);
   if (cone) _d.copy(svc.aim.dir).normalize();
-  const n = svc.physics.overlapSphere(_o.x, _o.y, _o.z, radius, GROUPS.queryBodies, _hits);
+  let n = 0;
+  if (fx.single) {
+    if (inst.impactEntity !== -1) _hits[n++] = inst.impactEntity;
+  } else n = svc.physics.overlapSphere(_o.x, _o.y, _o.z, radius, GROUPS.queryBodies, _hits);
   // Copy targets first: combat reactions may run their own queries.
   const hits = inst.areaHits;
   hits.length = 0;

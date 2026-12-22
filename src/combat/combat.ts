@@ -338,6 +338,27 @@ export class CombatSystem {
     }
   }
 
+  /**
+   * Steers a body into an orbit of `radius` around a center that itself moves at (`cx`, `cz`) m/s.
+   * With a `height` it is also carried up there, each body on its own level.
+   * Unlike push() it never adds up: a caught body keeps circling instead of being flung out.
+   */
+  orbit(e: Entity, center: THREE.Vector3, radius: number, speed: number, cx: number, cz: number, height?: number): void {
+    const b = this.world.body.get(e);
+    const t = this.world.transform.get(e);
+    if (!b || !t) return;
+    const dx = t.pos.x - center.x;
+    const dz = t.pos.z - center.z;
+    const d = Math.max(0.3, Math.hypot(dx, dz));
+    const inward = Math.max(-speed, Math.min(speed, (radius - d) * 2.5));
+    const v = b.body.linvel();
+    const k = 0.35 * Math.min(1, Math.sqrt(150 / b.mass)) * b.mass;
+    b.body.applyImpulse(
+      { x: ((dx * inward + dz * speed) / d + cx - v.x) * k, y: height === undefined ? 0 : (Math.max(-5, Math.min(5, (center.y + height * (0.6 + (e % 5) * 0.2) - t.pos.y) * 2)) - v.y) * k, z: ((dz * inward - dx * speed) / d + cz - v.z) * k },
+      true,
+    );
+  }
+
   /** Damages / knocks back the player (explosions, own Thunder Strike). */
   hitPlayer(amount: number, origin: THREE.Vector3, force: number, upward: number): void {
     const p = this.player;

@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'boulder_roll',
   name: 'Boulder Roll',
-  description: 'Roll forward as a boulder, bowling over everything in your path.',
+  description: 'Curl up and roll like a boulder: slower than other dashes, but nothing stops you, nothing hurts you, and everything in your path goes flying.',
   category: 'earth',
   role: 'dash',
   order: 1,
@@ -15,10 +15,10 @@ export default {
     {
       on: 'activate',
       effects: [
-        { type: 'impulse', direction: 'move', strength: 32, mode: 'set', sustain: 0.32, gravity: true, contactRadius: 1.7 },
-        { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 0.3 },
+        { type: 'impulse', direction: 'move', strength: 27, mode: 'set', sustain: 0.55, gravity: true, contactRadius: 1.7 },
+        { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 0.55 },
       ],
-      feedback: { anim: 'slide_start', shake: 0.15, fovKick: 8, vfx: { id: 'earth_burst', at: 'self', scale: 0.5 }, sfx: 'leap' },
+      feedback: { anim: 'roll', animDuration: 0.55, shake: 0.2, fovKick: 8, vfx: { id: 'earth_burst', at: 'self', scale: 0.5 }, sfx: 'boulder_roll' },
     },
     {
       on: 'contact',
@@ -27,5 +27,5 @@ export default {
     },
   ],
   maxDuration: 0.8,
-  presentation: { icon: 'boulder_roll', anim: 'none', trail: { shape: 'force', radius: 0.5 }, stats: { damage: '14 + stagger' } },
+  presentation: { icon: 'boulder_roll', anim: 'none', trail: { shape: 'boulder', radius: 0.7 }, stats: { damage: '14 + stagger' } },
 } satisfies PowerInput;

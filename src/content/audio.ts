@@ -125,6 +125,7 @@ const RAW: Record<string, unknown> = {
   },
   ult_ready: { bus: 'ui', layers: [syn('sine', 440, 880, 0.35, 0.14), syn('triangle', 1318, 1318, 0.5, 0.1, 0.18)], maxVoices: 1 },
   // ---------------------------------------------------------------- water: splash, slosh, bubbles
+  'water:force_windup': { layers: [s('splash_small', 0.4, [0.6, 0.7]), syn('noise', 300, 1100, 0.3, 0.14)] },
   'water:swing': { layers: [s('splash_small', 0.4, [0.95, 1.15]), s('swish', 0.3, [0.8, 0.9])], maxVoices: 3 },
   'water:hit': { layers: [s('splash_small', 0.55), s('impactPunch_medium', 0.35)], maxVoices: 4, minGap: 0.03 },
   'water:frost_cast': { layers: [s('splash_mid', 0.45, [1.0, 1.15]), s('bubble', 0.35)] },
@@ -163,6 +164,20 @@ const RAW: Record<string, unknown> = {
   'shadow:implosion': { layers: [s('shadow_growl', 0.7, [0.5, 0.6]), s('boom_deep', 0.8, [0.75, 0.9], 0.03)], maxVoices: 3, duck: 0.35, reverb: 0.35 },
   'shadow:zero_g': { layers: [s('shadow_growl', 0.45, [0.9, 1.0]), syn('noise', 1400, 200, 0.5, 0.16)], reverb: 0.35 },
   'shadow:force_push': { layers: [s('blade', 0.45, [0.6, 0.7]), s('shadow_growl', 0.6, [0.55, 0.65]), s('swish', 0.6, [0.4, 0.5])], duck: 0.35, reverb: 0.3 },
+  // ---------------------------------------------------------------- signature sounds of single powers
+  meteor_fall: { layers: [s('fire_whoosh', 0.7, [0.45, 0.55]), syn('noise', 2200, 260, 1, 0.2)], maxVoices: 2 },
+  avalanche: { layers: [s('impactSoft_heavy', 0.7, [0.5, 0.6]), s('boom_deep', 0.6, [0.7, 0.8]), syn('noise', 900, 260, 1.5, 0.3), s('freeze', 0.35, [0.8, 0.9])], maxVoices: 2, duck: 0.35, reverb: 0.25 },
+  wave_roll: { layers: [s('splash_big', 0.9, [0.55, 0.65]), syn('noise', 420, 1500, 1.4, 0.24), s('boom_deep', 0.5, [0.7, 0.8]), s('splash_mid', 0.5, [0.7, 0.8], 0.5)], maxVoices: 3, duck: 0.35, reverb: 0.22 },
+  geyser: { layers: [s('splash_big', 0.8, [1.0, 1.15]), syn('noise', 600, 3200, 0.7, 0.24)], maxVoices: 2 },
+  whip: { layers: [s('swish_light', 0.6, [0.8, 1.0]), s('splash_small', 0.4, [1.1, 1.3], 0.08)], maxVoices: 3 },
+  bubble_cast: { layers: [s('bubble', 0.6, [0.6, 0.75]), s('splash_small', 0.3, [0.8, 0.9])] },
+  bubble_pop: { layers: [s('bubble', 0.7, [0.9, 1.1]), s('splash_mid', 0.5, [1.0, 1.2]), syn('sine', 260, 720, 0.18, 0.14)] },
+  shadow_cast: { layers: [s('shadow_growl', 0.45, [1.2, 1.4]), s('swish', 0.45, [0.6, 0.7])], maxVoices: 4, reverb: 0.25 },
+  scythe: { layers: [s('blade', 0.7, [0.45, 0.55]), s('swish', 0.7, [0.4, 0.5]), s('shadow_growl', 0.45, [0.6, 0.7])], maxVoices: 2, duck: 0.25, reverb: 0.3 },
+  claws: { layers: [s('shadow_growl', 0.7, [0.45, 0.55]), s('blade', 0.4, [0.55, 0.65], 0.06), syn('sine', 70, 38, 0.9, 0.3)], maxVoices: 2, reverb: 0.35 },
+  stone_cage: { layers: [s('rock_break', 0.9, [0.7, 0.8]), s('boulder', 0.7, [0.7, 0.8], 0.05), s('impactMining', 0.6, [0.55, 0.65], 0.12)], maxVoices: 2, duck: 0.3, reverb: 0.2 },
+  boulder_roll: { layers: [s('boulder', 0.7, [0.85, 1.0]), s('rock_fall', 0.5, [0.7, 0.8])], maxVoices: 2 },
+  tornado: { layers: [s('air_burst', 0.8, [0.45, 0.55]), syn('noise', 260, 1700, 1.8, 0.24)], maxVoices: 2, reverb: 0.2 },
   // ---------------------------------------------------------------- UI
   ui_click: { bus: 'ui', layers: [s('click', 0.5)], maxVoices: 2 },
   ui_select: { bus: 'ui', layers: [s('select', 0.5)], maxVoices: 2 },

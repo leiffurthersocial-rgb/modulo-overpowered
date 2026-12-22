@@ -27,6 +27,8 @@ export default {
           tickInterval: 0.1,
           force: -1.6,
           upward: 0.9,
+          swirl: 6,
+          swirlRadius: 0.3,
           damage: 1,
           style: 'gravity_well',
         },

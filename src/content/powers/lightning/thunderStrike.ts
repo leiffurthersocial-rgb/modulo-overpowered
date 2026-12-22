@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'thunder_strike',
   name: 'Thunder Strike',
-  description: 'Mark a spot on the ground; a moment later lightning strikes it, stunning everything there.',
+  description: 'Mark a spot; a moment later lightning strikes it and stuns everything there. The charge stays in the ground for 2.6 s and keeps arcing.',
   category: 'lightning',
   order: 3,
   input: 'aim_release',
@@ -32,6 +32,7 @@ export default {
           applies: { status: 'shocked', duration: 2 },
           affectsPlayer: true,
         },
+        { type: 'zone', origin: 'target', radius: 4, duration: 2.6, tickInterval: 0.5, damage: 4, arcHeight: 1.6, applies: { status: 'shocked', duration: 0.6 }, style: 'static_field' },
       ],
       feedback: {
         shake: 0.7,

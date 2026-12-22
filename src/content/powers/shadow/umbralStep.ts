@@ -24,5 +24,5 @@ export default {
     { on: 'hit', feedback: { shake: 0.2, hitStop: 0.04, sfx: 'implosion' } },
   ],
   maxDuration: 0.4,
-  presentation: { icon: 'cat_shadow', anim: 'none', stats: { damage: 'deep dread', range: '18 m' } },
+  presentation: { icon: 'cat_shadow', anim: 'none', trail: { shape: 'void', radius: 0.4 }, stats: { damage: 'deep dread', range: '18 m' } },
 } satisfies PowerInput;

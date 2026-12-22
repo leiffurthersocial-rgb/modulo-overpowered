@@ -1,10 +1,13 @@
 import type { PowerInput } from '../../../powers/schema';
 
-/** Sweep a crescent of darkness in front of you that cuts through a whole crowd. */
+/**
+ * A scythe of darkness flies out and reaps the whole line. Dread is what it feeds on: anyone
+ * already in dread takes more than double and is hurled away (Night Snare sets that up).
+ */
 export default {
   id: 'reaper_wave',
   name: 'Reaper Wave',
-  description: 'Sweep a crescent of darkness through everything in front of you. Targets in dread are hurled away.',
+  description: 'Send a scythe of darkness flying through up to 12 targets. Anyone already in dread takes more than double damage and is hurled away.',
   category: 'shadow',
   order: 3,
   input: 'tap',
@@ -15,10 +18,18 @@ export default {
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'area_effect', origin: 'self', shape: 'cone', coneDeg: 75, radius: 10, force: 15, upward: 4, damage: 26, falloff: 'none', applies: { status: 'dread', magnitude: 1, duration: 3 } }],
-      feedback: { anim: 'shove', shake: 0.35, hitStop: 0.06, vfx: { id: 'force_wave', at: 'self', scale: 1.4 }, sfx: 'force_push' },
+      effects: [{ type: 'projectile', speed: 34, radius: 1.7, lifetime: 0.75, pierce: 12, shape: 'crescent' }],
+      feedback: { anim: 'hook', shake: 0.25, fovKick: 4, vfx: { id: 'shadow_burst', at: 'hand', scale: 0.6 }, sfx: 'scythe', rumble: { strong: 0.3, weak: 0.5, duration: 0.12 } },
+    },
+    {
+      on: 'impact',
+      effects: [
+        { type: 'area_effect', origin: 'impact', single: true, radius: 3, falloff: 'none', requiresStatus: 'dread', consumesStatus: true, pushFrom: 'caster', force: 26, upward: 9, spin: 10, damage: 30 },
+        { type: 'area_effect', origin: 'impact', single: true, radius: 3, falloff: 'none', pushFrom: 'caster', force: 5, upward: 3, damage: 22, applies: { status: 'dread', magnitude: 1, duration: 3 } },
+      ],
+      feedback: { shake: 0.16, hitStop: 0.03, vfx: { id: 'shadow_burst', at: 'impact', scale: 0.7 }, sfx: 'hit' },
     },
   ],
   maxDuration: 1,
-  presentation: { icon: 'gravity_lash', anim: 'push', stats: { damage: '22 + dread', range: '10 m' } },
+  presentation: { icon: 'cleave', anim: 'none', stats: { damage: '22, 52 with dread', range: '25 m' } },
 } satisfies PowerInput;

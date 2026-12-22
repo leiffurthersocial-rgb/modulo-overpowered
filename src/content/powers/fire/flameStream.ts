@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'flame_stream',
   name: 'Flame Stream',
-  description: 'Hold to pour a cone of fire. Drains energy while channeling.',
+  description: 'Hold to pour out a cone of fire. Aim it at the ground in mid-air and ride it like a jet.',
   category: 'fire',
   order: 2,
   input: 'hold_channel',
@@ -30,6 +30,8 @@ export default {
           damage: 3.2,
           applies: { status: 'burning', magnitude: 0.25, duration: 3 },
         },
+        // Recoil: aim down in the air and the stream holds you up like a jet.
+        { type: 'impulse', direction: 'recoil', strength: 3.2, mode: 'add', airOnly: true, maxSpeed: 6 },
       ],
       feedback: { vfx: { id: 'flame_cone', at: 'hand' }, shake: 0.04 },
     },

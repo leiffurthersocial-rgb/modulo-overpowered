@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'crush',
   name: 'Crush',
-  description: 'Multiply gravity on a spot: everything there is slammed into the ground. Floating targets fall from height and take the full hit.',
+  description: 'Multiply gravity on a spot: everything there slams into the ground and is pinned under the weight for 1.4 s. Floating targets fall from height and take the full hit.',
   category: 'telekinesis',
   order: 4,
   input: 'aim_release',
@@ -27,6 +27,8 @@ export default {
           damage: 30,
           applies: { status: 'staggered', duration: 1 },
         },
+        // The weight stays on for a moment: nothing gets up from under it.
+        { type: 'zone', origin: 'target', radius: 4.5, duration: 1.4, tickInterval: 0.1, upward: -5, damage: 1.5 },
       ],
       feedback: {
         anim: 'stomp',
@@ -42,5 +44,5 @@ export default {
     },
   ],
   maxDuration: 1,
-  presentation: { icon: 'crush', anim: 'cast', stats: { damage: '30', radius: '4.5 m' } },
+  presentation: { icon: 'crush', anim: 'cast', stats: { damage: '30 + 15/s', radius: '4.5 m' } },
 } satisfies PowerInput;

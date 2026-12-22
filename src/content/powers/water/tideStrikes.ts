@@ -3,8 +3,8 @@ import type { PowerInput } from '../../../powers/schema';
 const lash = (step: number, range: number, damage: number, pull: number) => ({
   on: 'activate' as const,
   step,
-  effects: [{ type: 'beam' as const, range, style: 'force' as const, width: 0.18 + step * 0.05, damage, stun: 0.25, applies: { status: 'wet' as const, magnitude: 1, duration: 4 } }],
-  feedback: { anim: (['hook', 'cross', 'throw'] as const)[step], vfx: { id: 'water_splash' as const, at: 'hand' as const, scale: 0.35 }, sfx: 'swing' as const },
+  effects: [{ type: 'beam' as const, range, style: 'water' as const, width: 0.18 + step * 0.05, damage, stun: 0.25, applies: { status: 'wet' as const, magnitude: 1, duration: 4 } }],
+  feedback: { anim: (['hook', 'cross', 'throw'] as const)[step], vfx: { id: 'water_splash' as const, at: 'hand' as const, scale: 0.35 }, sfx: 'whip' as const },
   pull,
 });
 

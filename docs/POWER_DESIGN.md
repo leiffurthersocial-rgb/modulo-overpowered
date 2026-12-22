@@ -41,7 +41,7 @@ That is what the five categories are built around:
 | Lightning | Instant, precise, chains through crowds | Arc Bolt chains, Thunder Strike, Volt Lance | Skybolt / Static Dash |
 | Frost | Control, then shatter | Frost Nova freezes, kinetic hits shatter | Avalanche / Ice Slide |
 | Kinetic | Raw strength and speed | Grab & Throw, Ground Slam | Flight / Sonic Dash |
-| Telekinesis | The world is your ammo | Launch (34 m pull, fire like a shell), Maelstrom | Levitate / Psi Dash |
+| Telekinesis | The world is your ammo | Launch (34 m pull, fire like a shell), Crowd Sling | Levitate / Psi Dash |
 
 Everyone also has: a 3-hit basic combo, a double jump with a flip, wall-run, wall-jump, climb and mantle.
 

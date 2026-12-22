@@ -15,7 +15,7 @@ const pulse = (delay: number) => ({
 export default {
   id: 'eternal_night',
   name: 'Eternal Night',
-  description: 'Domain: night falls for 8 s. Everything near you drowns in dread again and again, while you move as an untouchable, doubled-speed shade.',
+  description: 'Domain: night falls for 8 s. Claws tear out of the ground around you and drown everyone in dread, while you move as an untouchable, doubled-speed shade.',
   category: 'shadow',
   role: 'ultimate',
   order: 1,
@@ -35,6 +35,7 @@ export default {
         { type: 'status_effect', target: 'self', status: 'haste', duration: 8 },
         { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 8 },
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 8 },
+        { type: 'zone', origin: 'self', radius: 12, duration: 8, tickInterval: 0.5, force: -1.5, damage: 2, applies: { status: 'dread', magnitude: 0.5, duration: 2 }, style: 'shadow_claws', follow: true },
         { type: 'area_effect', origin: 'self', radius: 22, force: 14, upward: 6, damage: 25, applies: { status: 'dread', magnitude: 2, duration: 6 } },
       ],
       feedback: {

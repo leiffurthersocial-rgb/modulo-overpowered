@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'arc_bolt',
   name: 'Arc Bolt',
-  description: 'An instant bolt of lightning that chains to up to 3 nearby targets.',
+  description: 'An instant bolt of lightning that chains to up to 4 nearby targets, and much further through water.',
   category: 'lightning',
   order: 1,
   input: 'tap',
@@ -19,7 +19,7 @@ export default {
     },
     {
       on: 'impact',
-      effects: [{ type: 'chain', jumps: 3, radius: 7, falloff: 0.75, damage: 14, applies: { status: 'shocked', duration: 0.8 } }],
+      effects: [{ type: 'chain', jumps: 4, radius: 8, falloff: 0.75, damage: 14, applies: { status: 'shocked', duration: 0.8 } }],
       feedback: {
         shake: 0.18,
         hitStop: 0.03,
@@ -30,5 +30,5 @@ export default {
     },
   ],
   maxDuration: 1,
-  presentation: { icon: 'arc_bolt', anim: 'cast', stats: { damage: '18, chains ×3' } },
+  presentation: { icon: 'arc_bolt', anim: 'cast', stats: { damage: '18, chains ×4' } },
 } satisfies PowerInput;

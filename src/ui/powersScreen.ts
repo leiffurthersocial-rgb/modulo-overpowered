@@ -128,11 +128,11 @@ export function powersScreen(game: Game, s: PowersScreenState, redraw: () => voi
       <dl class="ps-stats">${stats.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>
       ${sel.role === 'active'
         ? html`<div class="ps-equip">
-            <span class="ps-equip-label">Equip to</span>
+            <span class="ps-equip-label">Slot</span>
             <div class="ps-equip-row">
               ${Array.from({ length: PRIMARY_SLOTS }, (_, i) => html`<button class=${slotOf === i ? 'on' : ''} @click=${() => equip(i)} aria-label="Equip to slot ${i + 1}">${i + 1}</button>`)}
             </div>
-            <span class="ps-hint">${sel.category === l.primary.id ? 'Equipping swaps it with the power in that slot.' : `Equipping switches you to ${cat.name}.`}</span>
+            <span class="ps-hint">${sel.category === l.primary.id ? 'Swaps places with the power in that slot.' : `Equipping switches you to ${cat.name}.`}</span>
           </div>`
         : html`<p class="ps-hint">${sel.role === 'movement' || sel.role === 'dash' ? 'Always equipped while this category is active.' : 'Your basic attack while this category is active.'}</p>`}
     </section>

@@ -7,7 +7,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'overdrive',
   name: 'Overdrive',
-  description: 'Supercharge your body for 5 s: run twice as fast, wall-run twice as fast and shock everything you brush past.',
+  description: 'Supercharge your body for 5 s: run and wall-run twice as fast while arcs leap from you to everything within 4.5 m.',
   category: 'lightning',
   order: 4,
   input: 'tap',
@@ -20,7 +20,7 @@ export default {
       effects: [
         { type: 'status_effect', target: 'self', status: 'haste', duration: 5 },
         { type: 'status_effect', target: 'self', status: 'afterimage', duration: 5 },
-        { type: 'zone', origin: 'self', radius: 2.2, duration: 5, tickInterval: 0.2, follow: true, damage: 4, stun: 0.3, applies: { status: 'shocked', duration: 0.8 }, style: 'none' },
+        { type: 'zone', origin: 'self', radius: 4.5, duration: 5, tickInterval: 0.25, follow: true, arcHeight: 1.1, damage: 4, stun: 0.3, applies: { status: 'shocked', duration: 0.8 }, style: 'static_field' },
       ],
       feedback: { anim: 'cast', shake: 0.3, fovKick: 10, flash: 0.12, vfx: { id: 'spark_burst', at: 'self', scale: 2 }, sfx: 'lightning_charge' },
     },

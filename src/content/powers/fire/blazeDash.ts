@@ -1,10 +1,16 @@
 import type { PowerInput } from '../../../powers/schema';
 
+const fireStep = (delay: number) => ({
+  on: 'activate' as const,
+  delay,
+  effects: [{ type: 'zone' as const, origin: 'self' as const, radius: 1.6, duration: 2.5, tickInterval: 0.5, damage: 3, style: 'fire_ground' as const, applies: { status: 'burning' as const, magnitude: 0.4, duration: 2 } }],
+});
+
 /** Dash: burst forward as a streak of fire, leaving a burning trail and igniting what you pass. */
 export default {
   id: 'blaze_dash',
   name: 'Blaze Dash',
-  description: 'Burst forward as a streak of flame. Everything you pass through catches fire and the ground behind you burns.',
+  description: 'Dash in a blaze and draw a line of fire across the street. Anything you touch catches fire, and so does whoever crosses the line.',
   category: 'fire',
   role: 'dash',
   order: 1,
@@ -26,6 +32,8 @@ export default {
       effects: [{ type: 'area_effect', origin: 'contact', radius: 2, force: 13, upward: 5, spin: 6, damage: 12, applies: { status: 'burning', magnitude: 0.7, duration: 3 } }],
       feedback: { shake: 0.25, hitStop: 0.04, vfx: { id: 'fire_burst', at: 'contact', scale: 0.6 }, sfx: 'fire_impact' },
     },
+    // The line of fire: one patch every few metres of the dash.
+    ...[0.08, 0.16].map(fireStep),
     { on: 'end', effects: [{ type: 'zone', origin: 'self', radius: 1.8, duration: 2.5, tickInterval: 0.5, damage: 3, style: 'fire_ground', applies: { status: 'burning', magnitude: 0.4, duration: 2 } }] },
   ],
   maxDuration: 0.8,

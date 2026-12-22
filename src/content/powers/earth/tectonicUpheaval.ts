@@ -46,6 +46,7 @@ export default {
         rumble: { strong: 1, weak: 1, duration: 0.8 },
       },
     },
+    { on: 'activate', delay: 0.08, feedback: { vfx: { id: 'rock_spikes', at: 'self', scale: 12 } } },
     ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(pillar),
   ],
   maxDuration: 1.2,

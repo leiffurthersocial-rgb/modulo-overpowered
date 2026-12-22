@@ -15,7 +15,7 @@ const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
  * Direction: named, or a vector in the aim-yaw frame (x = right, y = up, z = forward).
  * 'aim' includes camera pitch; 'move' uses stick/WASD direction (forward if idle).
  */
-export const DirectionSchema = z.union([z.enum(['aim', 'move', 'up', 'down', 'forward']), vec3]);
+export const DirectionSchema = z.union([z.enum(['aim', 'move', 'up', 'down', 'forward', 'recoil']), vec3]);
 
 export const TRIGGERS = [
   'windup', // button accepted, cast time starts (anticipation)
@@ -66,6 +66,10 @@ export const ImpulseSchema = z.object({
   sustain: z.number().nonnegative().default(0),
   /** Gravity while sustained. */
   gravity: z.boolean().default(true),
+  /** Only while airborne (channel recoil that holds you up, but never drags you along the ground). */
+  airOnly: z.boolean().default(false),
+  /** 'add' mode: stop adding once you already move this fast along the direction (m/s). */
+  maxSpeed: z.number().positive().optional(),
   /** While sustained, overlapping bodies within this radius fire 'contact'. */
   contactRadius: z.number().nonnegative().default(0),
   /**
@@ -86,6 +90,10 @@ export const ProjectileSchema = z.object({
   /** Volley: projectiles fired at once, fanned by spreadDeg. */
   count: z.number().int().positive().default(1),
   spreadDeg: z.number().nonnegative().default(0),
+  /** Bodies it flies through before stopping; every one fires 'impact'. Walls always stop it. */
+  pierce: z.number().int().nonnegative().default(0),
+  /** Steers toward the nearest dummy or enemy ahead, in degrees per second (0 = flies straight). */
+  homing: z.number().nonnegative().default(0),
   /** Visual shape (src/vfx/presetIds.ts). */
   shape: z.enum(PROJECTILE_SHAPES).default('orb'),
   color: hex.optional(),
@@ -100,7 +108,7 @@ export const ProjectileSchema = z.object({
 export const AreaEffectSchema = z.object({
   type: z.literal('area_effect'),
   origin: OriginSchema,
-  /** 'cone' fans out along the aim from the origin (flamethrower, force push). */
+  /** 'cone' fans out along the aim from the origin (flamethrower, shockwave punch). */
   shape: z.enum(['sphere', 'cone']).default('sphere'),
   coneDeg: z.number().positive().max(180).default(60),
   radius: z.number().positive(),
@@ -115,6 +123,8 @@ export const AreaEffectSchema = z.object({
   spin: z.number().nonnegative().default(4),
   /** Also push the player (explosions), scaled by their knockback resistance. */
   affectsPlayer: z.boolean().default(false),
+  /** Only hits the body that caused the last 'impact' (piercing projectiles: no splash). */
+  single: z.boolean().default(false),
   /** Only hits targets that currently carry this status (detonators like Combustion). */
   requiresStatus: z.string().optional(),
   /** Removes `requiresStatus` from each target it hits. */
@@ -199,10 +209,23 @@ export const ZoneSchema = z.object({
   /** Per tick, outward velocity change; negative pulls toward the center (gravity well). */
   force: z.number().default(0),
   upward: z.number().default(0),
+  /** Orbit speed (m/s): steers bodies into a circle around the center (whirlpools, tornadoes). */
+  swirl: z.number().nonnegative().default(0),
+  /** Orbit radius as a fraction of the zone radius. */
+  swirlRadius: z.number().positive().max(1).default(0.5),
+  /** Orbiting bodies are carried at about this height (m); leave out to keep them on the ground. */
+  swirlHeight: z.number().positive().optional(),
+  /**
+   * Rolls away along the flattened aim at this speed (m/s), following the ground and stopping
+   * at walls. The activation's 'target' point travels with it, so later stages can hit there.
+   */
+  travel: z.number().nonnegative().default(0),
+  /** Travelling lanes (waves): a front this wide (m) and 2 × radius deep. `force` then carries things along. */
+  width: z.number().positive().optional(),
   style: z.enum(ZONE_STYLES).default('none'),
   /** The zone moves with the caster (auras: Overdrive's static field). */
   follow: z.boolean().default(false),
-  /** Draw an arc from this height (m) above the zone center to every target a tick hits (tesla coil); 0 = none. */
+  /** Draw an arc from this height (m) above the zone center to every target a tick hits (static fields); 0 = none. */
   arcHeight: z.number().nonnegative().default(0),
   ...hitFields,
 });
@@ -369,7 +392,7 @@ export const PowerDefSchema = z
     description: z.string(),
     category: z.string(),
     /**
-     * active: one of the category's 3 slotted powers (or slot 4 for another category).
+     * active: one of the category's exactly 4 slotted powers.
      * movement: the category's movement power (dedicated button).
      * basic: the category's basic attack (always available, free).
      */
@@ -425,7 +448,7 @@ export const PowerDefSchema = z
       stats: z.record(z.string(), z.string()).optional(),
       /** Particle trail on the caster while the power is active (movement and dash shape language). */
       trail: z
-        .object({ shape: z.enum(['fireball', 'shard', 'spark', 'force', 'orb']), radius: z.number().positive().default(0.35) })
+        .object({ shape: z.enum(['fireball', 'shard', 'spark', 'force', 'orb', 'boulder', 'bubble', 'void', 'gust']), radius: z.number().positive().default(0.35) })
         .optional(),
     }),
   })
@@ -436,8 +459,10 @@ export const PowerDefSchema = z
   .refine(
     (p) =>
       p.input === 'aim_release' ||
+      // A travelling zone keeps the target point up to date for later stages.
+      p.stages.some((s) => s.effects.some((fx) => fx.type === 'zone' && fx.travel > 0 && fx.origin !== 'target')) ||
       p.stages.every((s) => s.effects.every((fx) => !('origin' in fx && fx.origin === 'target') && !(fx.type === 'projectile' && fx.launch === 'sky'))),
-    { message: "origin 'target' and sky projectiles need an aim_release power (only it keeps a target point)" },
+    { message: "origin 'target' and sky projectiles need an aim_release power or a travelling zone (only they keep a target point)" },
   );
 export type PowerDef = z.infer<typeof PowerDefSchema>;
 export type PowerInput = z.input<typeof PowerDefSchema>;

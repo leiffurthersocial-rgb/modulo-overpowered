@@ -3,7 +3,7 @@ import type { PowerInput } from '../../../powers/schema';
 const grasp = (delay: number) => ({
   on: 'activate' as const,
   delay,
-  feedback: { vfx: { id: 'shadow_burst' as const, at: 'target' as const, scale: 1.6 } },
+  feedback: { vfx: { id: 'shadow_claws' as const, at: 'target' as const, scale: 2.4 } },
 });
 
 /**
@@ -14,7 +14,7 @@ const grasp = (delay: number) => ({
 export default {
   id: 'night_snare',
   name: 'Night Snare',
-  description: 'Open a pool of darkness. Hands drag everyone in it to the centre and fill them with dread. Follow with Reaper Wave to hurl the whole pack.',
+  description: 'Open a pool of darkness. Claws drag everyone in it to the centre and fill them with dread. Follow with Reaper Wave to hurl the whole pack.',
   category: 'shadow',
   order: 2,
   input: 'aim_release',
@@ -27,9 +27,9 @@ export default {
       on: 'activate',
       effects: [
         { type: 'area_effect', origin: 'target', radius: 5, force: 0, upward: 0, damage: 8, applies: { status: 'dread', magnitude: 1, duration: 4 } },
-        { type: 'zone', origin: 'target', radius: 5, duration: 3, tickInterval: 0.2, force: -3.2, damage: 2, applies: { status: 'staggered', duration: 0.4 }, style: 'none' },
+        { type: 'zone', origin: 'target', radius: 5, duration: 3, tickInterval: 0.2, force: -3.2, damage: 2, applies: { status: 'staggered', duration: 0.4 }, style: 'shadow_claws' },
       ],
-      feedback: { anim: 'cast', shake: 0.2, vfx: { id: 'shadow_burst', at: 'target', scale: 2.4 }, decal: { id: 'char', at: 'target', radius: 5, life: 4 }, sfx: 'singularity' },
+      feedback: { anim: 'cast', shake: 0.2, vfx: { id: 'shadow_burst', at: 'target', scale: 2.4 }, decal: { id: 'char', at: 'target', radius: 5, life: 4 }, sfx: 'claws' },
     },
     grasp(0.75),
     grasp(1.5),

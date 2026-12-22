@@ -24,11 +24,11 @@ export default {
         { type: 'impulse', direction: [0, 1, 0], strength: 16, mode: 'set' },
         { type: 'status_effect', target: 'self', status: 'gliding', duration: 7 },
         { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 6 },
-        { type: 'zone', origin: 'self', radius: 15, duration: 6, tickInterval: 0.2, force: -5, upward: 4.5, damage: 3, applies: { status: 'staggered', duration: 0.5 }, style: 'none', follow: true },
+        { type: 'zone', origin: 'self', radius: 15, duration: 6, tickInterval: 0.1, force: 0, swirl: 14, swirlRadius: 0.45, swirlHeight: 4, damage: 1.5, applies: { status: 'staggered', duration: 0.5 }, style: 'tornado', follow: true },
       ],
-      feedback: { anim: 'leap', shake: 0.4, vfx: { id: 'wind_gust', at: 'self', scale: 4 }, grade: { tint: '#cfeee6', dark: 0.45, desat: 0.65, duration: 6, fadeIn: 0.4, fadeOut: 1 } },
+      feedback: { anim: 'leap', shake: 0.4, vfx: { id: 'wind_gust', at: 'self', scale: 4 }, grade: { tint: '#dff3ec', dark: 0.16, desat: 0.3, duration: 6, fadeIn: 0.4, fadeOut: 1 } },
     },
-    ...[0.6, 1.2, 1.8, 2.4, 3, 3.6, 4.2, 4.8, 5.4].map((delay) => ({ on: 'activate' as const, delay, feedback: { vfx: { id: 'wind_gust' as const, at: 'self' as const, scale: 3.5 }, shake: 0.1 } })),
+    ...[1.2, 2.4, 3.6, 4.8].map((delay) => ({ on: 'activate' as const, delay, feedback: { vfx: { id: 'wind_gust' as const, at: 'self' as const, scale: 3 }, shake: 0.12 } })),
     {
       on: 'activate',
       delay: 6,
@@ -38,5 +38,5 @@ export default {
     { on: 'activate', delay: 6, feedback: { vfx: { id: 'wind_gust', at: 'self', scale: 6 } } },
   ],
   maxDuration: 6.3,
-  presentation: { icon: 'cat_air', anim: 'none', stats: { duration: '6 s', damage: '3/tick + 45 blast' } },
+  presentation: { icon: 'cat_air', anim: 'none', stats: { duration: '6 s', damage: '15/s + 45 blast' } },
 } satisfies PowerInput;

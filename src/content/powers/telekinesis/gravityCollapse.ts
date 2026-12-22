@@ -20,7 +20,7 @@ export default {
   stages: [
     {
       on: 'activate',
-      effects: [{ type: 'zone', origin: 'target', radius: 16, duration: 3, tickInterval: 0.15, force: -11, upward: 3.2, damage: 4, applies: { status: 'weightless', magnitude: 1, duration: 0.6 }, style: 'gravity_well' }],
+      effects: [{ type: 'zone', origin: 'target', radius: 16, duration: 3, tickInterval: 0.15, force: -11, upward: 3.2, swirl: 9, swirlRadius: 0.2, damage: 4, applies: { status: 'weightless', magnitude: 1, duration: 0.6 }, style: 'gravity_well' }],
       feedback: { anim: 'cast', shake: 0.5, sfx: 'singularity', vfx: { id: 'implosion', at: 'target', scale: 3 }, grade: { tint: '#8a6cff', dark: 0.55, desat: 0.4, duration: 3.2, fadeIn: 0.3, fadeOut: 0.8 } },
     },
     {

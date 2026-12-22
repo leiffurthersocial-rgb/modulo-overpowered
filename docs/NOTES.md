@@ -32,7 +32,6 @@ the checklist; this file holds the "why" and the ideas.
 - **Too many powers felt like copies with different visuals** (wind especially). Each category needs a fantasy only it delivers (docs/POWER_DESIGN.md). Done in the last pass:
   - Fissure (terrain that stays)
   - Flood (soak an area)
-  - Pressure Drop (implode, then explode)
   - Night Snare (pin in place)
   - Shadow Form (phase through walls)
   - held glide for Air

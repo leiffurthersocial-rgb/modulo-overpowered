@@ -7,7 +7,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'flood',
   name: 'Flood',
-  description: 'Flood the street for 10 s. Everything in the water stays soaked: freeze it all with Frost, or electrify it with Lightning.',
+  description: 'Flood the street for 10 s. The water turns like a whirlpool, dragging everything around in it and keeping it soaked: freeze it all with Frost, or electrify it with Lightning.',
   category: 'water',
   order: 4,
   input: 'aim_release',
@@ -20,7 +20,7 @@ export default {
       on: 'activate',
       effects: [
         { type: 'area_effect', origin: 'target', radius: 8, force: 6, upward: 2, damage: 4, applies: { status: 'wet', magnitude: 1, duration: 3 } },
-        { type: 'zone', origin: 'target', radius: 8, duration: 10, tickInterval: 0.5, force: 0, damage: 0, applies: { status: 'wet', magnitude: 1, duration: 1.5 }, style: 'flood' },
+        { type: 'zone', origin: 'target', radius: 8, duration: 10, tickInterval: 0.2, force: 0, swirl: 3.5, damage: 0, applies: { status: 'wet', magnitude: 1, duration: 1.5 }, style: 'flood' },
       ],
       feedback: { anim: 'cast', shake: 0.25, vfx: { id: 'water_splash', at: 'target', scale: 3 }, decal: { id: 'wet', at: 'target', radius: 8.5, life: 10 }, sfx: 'frost_nova' },
     },

@@ -28,5 +28,5 @@ export default {
     },
   ],
   maxDuration: 0.7,
-  presentation: { icon: 'cat_air', anim: 'none', trail: { shape: 'force', radius: 0.4 }, stats: { damage: '8' } },
+  presentation: { icon: 'cat_air', anim: 'none', trail: { shape: 'gust', radius: 0.4 }, stats: { damage: '8' } },
 } satisfies PowerInput;

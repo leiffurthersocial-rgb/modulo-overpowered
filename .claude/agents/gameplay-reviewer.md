@@ -33,6 +33,6 @@ Judge:
 Do not edit files. Output:
 - A score table (1–10, using the bar) for: each category, movement, combos, the sandbox as a whole.
 - Findings ranked high / medium / low. Each finding: the power or system (file:line), what is wrong for the
-  player, and a specific change with numbers (e.g. "Maelstrom delay 0.85 → 0.6 s, hurl force 38 → 46").
+  player, and a specific change with numbers (e.g. "Crowd Sling delay 0.85 → 0.6 s, hurl force 38 → 46").
 - For every score under 8: the 2–3 changes that would make it an 8.
 No general praise.

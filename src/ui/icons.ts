@@ -24,7 +24,6 @@ const ICONS: Record<string, SVGTemplateResult> = {
   fissure: svg`<path d="M3 28 H29"/><path d="M5 28 V22 H9 V28 M11 28 V17 H15 V28 M17 28 V12 H21 V28 M23 28 V7 H27 V28"/>`,
   boulder_roll: svg`<circle cx="18" cy="16" r="9"/><path d="M13 11 L18 16 L15 22 M18 16 L25 14"/><path d="M3 12 H7 M2 17 H6 M3 22 H7"/>`,
   pillar_launch: svg`<rect x="11" y="16" width="10" height="13"/><path d="M16 12 V3 M12 7 L16 3 L20 7"/><circle cx="16" cy="13" r="1.6"/>`,
-  earth_spike: svg`<path d="M3 28 H29"/><path d="M9 28 L16 5 L23 28"/><path d="M12.5 18 L16 20 L19.5 17"/><path d="M5 23 l3 -3 M27 23 l-3 -3"/>`,
   rampart: svg`<path d="M4 28 V12 H8 V9 H12 V12 H20 V9 H24 V12 H28 V28 Z"/><path d="M4 20 H28 M12 20 V28 M20 12 V20"/>`,
   stone_prison: svg`<path d="M6 28 V10 L10 6 M26 28 V10 L22 6 M12 28 V5 M20 28 V5 M16 28 V4"/><path d="M3 28 H29"/>`,
   riptide: svg`<path d="M3 20 c4-6 8-6 12 0 s8 6 12 0"/><path d="M20 9 L28 14 L20 19"/><path d="M4 26 h8 M16 26 h8"/>`,
@@ -34,7 +33,6 @@ const ICONS: Record<string, SVGTemplateResult> = {
   tornado: svg`<path d="M4 6 H28 M7 11 H25 M10 16 H22 M12 21 H20 M14 26 H18"/><path d="M15 29 h2"/>`,
   updraft: svg`<path d="M4 29 H28"/><path d="M10 25 c-3-5 3-7 0-12 s3-7 0-10 M22 25 c3-5-3-7 0-12 s-3-7 0-10"/><path d="M13 8 L16 4 L19 8 M16 4 V22"/>`,
   thousand_cuts: svg`<path d="M5 9 L27 23 M7 25 L25 6 M4 17 L28 14 M14 4 L19 28"/>`,
-  pressure_drop: svg`<circle cx="16" cy="16" r="3"/><path d="M16 4 V9 M16 23 V28 M4 16 H9 M23 16 H28"/><path d="M13 7 L16 10 L19 7 M13 25 L16 22 L19 25 M7 13 L10 16 L7 19 M25 13 L22 16 L25 19"/>`,
   night_snare: svg`<ellipse cx="16" cy="25" rx="12" ry="4"/><path d="M9 24 c-1-5 1-9 3-12 M16 23 V8 M23 24 c1-5-1-9-3-12"/><path d="M10 12 l2 0 l0 -2 M14 8 l2 -2 l2 2 M22 12 l-2 0 l0 -2"/>`,
   cleave: svg`<path d="M5 27 L27 5"/><path d="M4 18 L14 28" opacity="0.7"/><path d="M18 4 L28 14" opacity="0.7"/><path d="M9 9 c2-1 4-1 5 0"/>`,
   overdrive: svg`<circle cx="16" cy="16" r="11"/><path d="M17 7 L11 17 H16 L14 25 L21 14 H16 Z"/>`,
@@ -48,7 +46,6 @@ const ICONS: Record<string, SVGTemplateResult> = {
   // ---- fire powers
   fireball: svg`<circle cx="20" cy="13" r="6.5"/><path d="M14.5 17 L5 26 M13 13 L4 17 M17.5 19 L12 28"/>`,
   flame_stream: svg`<path d="M4 16 L28 7 M4 16 L28 25"/><path d="M14 16 c3-3 6-2 8-5 M15 17.5 c3 2 7 1 9 4"/>`,
-  inferno_ring: svg`<ellipse cx="16" cy="21" rx="12" ry="5"/><path d="M8 19 c-1-4 2-5 1-9 3 2 3 5 2 8 M16 16 c-1-5 2-7 1-12 3 3 4 7 2 11 M24 19 c1-4-2-5-1-9 -3 2-3 5-2 8"/>`,
   // ---- lightning powers
   arc_bolt: svg`<circle cx="5" cy="23" r="2.5"/><circle cx="27" cy="9" r="2.5"/><path d="M7.5 22 L13 14 L17 19 L24.5 10"/><path d="M27 12 L25 20 L29 24"/>`,
   thunder_strike: svg`<path d="M8 12 a5 5 0 0 1 2-8 a6 6 0 0 1 11 0 a4.5 4.5 0 0 1 3 8 Z"/><path d="M17 13 L12 21 H18 L14 28"/><path d="M6 29 H26"/>`,
@@ -85,14 +82,9 @@ const ICONS: Record<string, SVGTemplateResult> = {
   swap: svg`<path d="M6 11 H24 L19 6 M26 21 H8 L13 26"/>`,
   close: svg`<path d="M8 8 L24 24 M24 8 L8 24"/>`,
   meteor: svg`<circle cx="21" cy="20" r="5.5"/><path d="M17 16 L5 4 M21 14.5 L13 3 M15.5 20 L4 12"/><path d="M8 29 H30"/>`,
-  storm_cell: svg`<path d="M7 13 a5 5 0 0 1 2-8 a6 6 0 0 1 11 0 a4.5 4.5 0 0 1 4 8 Z"/><path d="M11 15 L8 21 H12 L10 26 M20 15 L17 21 H21 L19 26"/><path d="M5 29 H27"/>`,
-  cryo_beam: svg`<path d="M4 16 H28"/><path d="M4 12.5 H20 M4 19.5 H20"/><path d="M26 10 V22 M21.8 12.5 L30.2 19.5 M21.8 19.5 L30.2 12.5"/>`,
   barrage: svg`<circle cx="9" cy="16" r="2.5"/><circle cx="17" cy="10" r="2"/><circle cx="17" cy="22" r="2"/><circle cx="25" cy="16" r="2.5"/><path d="M3 16 H5 M11 10 H14 M11 22 H14 M19 16 H21"/>`,
-  graviton_grenade: svg`<circle cx="16" cy="18" r="6"/><path d="M5 18 a11 4 0 0 0 22 0" transform="rotate(-15 16 18)"/><path d="M16 4 V8 M10 6 L12 9 M22 6 L20 9"/>`,
   combustion: svg`<path d="M16 29c-4 0-6.5-3-6.5-6.5 0-3.5 3-5 3.5-8.5 2 1.5 3 3.5 3 5 1-1.5 1-3 0-5 3.5 2 6.5 5 6.5 8.5 0 3.5-2.5 6.5-6.5 6.5z"/><path d="M5 8 L9 11 M16 3 V7 M27 8 L23 11 M3 17 H6 M26 17 H29"/>`,
-  tesla_coil: svg`<circle cx="16" cy="7" r="3.5"/><path d="M16 10.5 V27 M11 27 H21 M12.5 15 H19.5 M13 20 H19"/><path d="M4 5 L7 8 L5 10 L9 13 M28 5 L25 8 L27 10 L23 13"/>`,
   glacial_spire: svg`<path d="M11 29 V10 L16 3 L21 10 V29"/><path d="M16 3 V29 M4 29 H28"/><path d="M5 22 L11 18 M27 22 L21 18"/>`,
-  force_pull: svg`<path d="M27 9 V23"/><path d="M21 8 C17 12 17 20 21 24 M15 6 C10 11 10 21 15 26 M9 4 C3 10 3 22 9 28"/>`,
   gravity_lash: svg`<circle cx="25" cy="8" r="3.5"/><path d="M5 26 C9 20 12 22 14 17 C16 12 19 14 22 10.5"/><path d="M6 13 a5 2.4 0 0 0 10 0" transform="rotate(-30 11 13)"/>`,
   generic: svg`<circle cx="16" cy="16" r="9"/>`,
 };

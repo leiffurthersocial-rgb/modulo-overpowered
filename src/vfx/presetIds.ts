@@ -29,6 +29,7 @@ export const VFX_IDS = [
   'shatter',
   'steam',
   'ice_wall',
+  'snow_burst',
   // kinetic
   'force_wave',
   'impact_ripple',
@@ -36,9 +37,13 @@ export const VFX_IDS = [
   'gravity_pulse',
   // shadow
   'shadow_burst',
+  'shadow_claws',
   // earth, water, air
   'earth_burst',
+  'rock_spikes',
+  'rock_cage',
   'water_splash',
+  'water_stream',
   'wind_gust',
   'wind_slash',
   'wind_dismantle',
@@ -53,9 +58,9 @@ export const DECAL_IDS = ['scorch', 'frost', 'char', 'crack', 'dent', 'wet'] as 
 export type DecalId = (typeof DECAL_IDS)[number];
 
 /** Beam / chain visual styles. */
-export const BEAM_STYLES = ['lightning', 'flame', 'frost', 'force'] as const;
+export const BEAM_STYLES = ['lightning', 'flame', 'frost', 'force', 'water'] as const;
 /** Projectile visual shapes. */
-export const PROJECTILE_SHAPES = ['orb', 'fireball', 'shard'] as const;
+export const PROJECTILE_SHAPES = ['orb', 'fireball', 'shard', 'meteor', 'boulder', 'bubble', 'void', 'crescent', 'gust'] as const;
 /** Lingering zone visuals. */
-export const ZONE_STYLES = ['fire_ground', 'fire_ring', 'frost_field', 'static_field', 'storm', 'gravity_well', 'flood', 'none'] as const;
+export const ZONE_STYLES = ['fire_ground', 'fire_ring', 'frost_field', 'static_field', 'storm', 'gravity_well', 'flood', 'wave', 'snow_wave', 'tornado', 'geyser', 'shadow_claws', 'darkness', 'none'] as const;
 export type BeamStyle = (typeof BEAM_STYLES)[number];

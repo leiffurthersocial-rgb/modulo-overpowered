@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'fireball',
   name: 'Fireball',
-  description: 'Tap to hurl a fireball. Hold to grow it, then release for a far bigger explosion.',
+  description: 'Tap to hurl a fireball. Hold to grow it, then release for a far bigger explosion that leaves the ground burning.',
   category: 'fire',
   order: 1,
   input: 'hold_charge',
@@ -37,6 +37,7 @@ export default {
           damageChargeScale: 2.6,
           applies: { status: 'burning', magnitude: 1, duration: 4 },
         },
+        { type: 'zone', origin: 'impact', radius: 1.2, radiusChargeScale: 2.6, duration: 1.8, tickInterval: 0.45, damage: 3, applies: { status: 'burning', magnitude: 0.4, duration: 2 }, style: 'fire_ground' },
       ],
       feedback: {
         shake: 0.3,

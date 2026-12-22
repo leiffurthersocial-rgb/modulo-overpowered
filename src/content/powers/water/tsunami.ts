@@ -1,49 +1,56 @@
 import type { PowerInput } from '../../../powers/schema';
 
-const wave = (delay: number, force: number) => ({
+/** One of the three walls, each wider and faster than the last. */
+const wave = (n: number) => ({
   on: 'activate' as const,
-  delay,
-  effects: [{ type: 'area_effect' as const, origin: 'self' as const, shape: 'cone' as const, coneDeg: 110, radius: 30, force, upward: 7, spin: 6, damage: 20, falloff: 'none' as const, applies: { status: 'wet' as const, magnitude: 1, duration: 8 } }],
-  feedback: { shake: 0.5, vfx: { id: 'water_splash' as const, at: 'target' as const, scale: 4 }, sfx: 'force_push' as const },
+  delay: n * 0.55,
+  effects: [
+    {
+      type: 'zone' as const,
+      origin: 'self' as const,
+      radius: 2,
+      width: 16 + n * 4,
+      travel: 17 + n * 2,
+      duration: 2,
+      tickInterval: 0.1,
+      force: 5 + n,
+      upward: 1.1,
+      damage: 5,
+      stun: 0.4,
+      applies: { status: 'wet' as const, magnitude: 1, duration: 8 },
+      style: 'wave' as const,
+    },
+  ],
+  feedback: { anim: 'shove', shake: 0.45 + n * 0.15, sfx: 'wave_roll' as const, rumble: { strong: 0.6, weak: 0.6, duration: 0.5 } },
 });
-
-/**
- * Ultimate: you raise your arms and the sea answers. Three walls of water roll out in front of
- * you, washing everything 30 m away, and leave the street flooded for 12 s, ready for a
- * Frost freeze or a Lightning storm.
- */
+/** Ultimate: the sea comes in. Three walls of water, each bigger, then the street stays under. */
 export default {
   id: 'tsunami',
   name: 'Tsunami',
-  description: 'Aim where it lands: three walls of water roll out in front of you and wash everything away, then the street stays flooded for 12 s.',
+  description: 'Bring in the sea: three walls of water, up to 24 m wide, roll away from you one after another and take everything with them. The street around you stays flooded for 10 s.',
   category: 'water',
   role: 'ultimate',
   order: 1,
-  input: 'aim_release',
+  input: 'tap',
   energyCost: 0,
   cooldown: 1,
+  castTime: 0.35,
   recovery: 0.4,
-  aim: { range: 30, radius: 13, shape: 'circle' },
   stages: [
+    { on: 'windup', feedback: { anim: 'cast_enter', sfx: 'force_windup', vfx: { id: 'water_splash', at: 'self', scale: 2 }, grade: { tint: '#cfe2ff', dark: 0.12, desat: 0.1, duration: 3.4, fadeIn: 0.3, fadeOut: 1.2 } } },
     {
       on: 'activate',
       effects: [
-        { type: 'time_scale', scale: 0.4, duration: 0.4 },
-        { type: 'zone', origin: 'target', radius: 13, duration: 12, tickInterval: 0.5, damage: 0, applies: { status: 'wet', magnitude: 1, duration: 2 }, style: 'flood' },
+        { type: 'time_scale', scale: 0.4, duration: 0.5 },
+        { type: 'status_effect', target: 'self', status: 'invulnerable', duration: 2.5 },
+        { type: 'zone', origin: 'self', radius: 12, duration: 10, tickInterval: 0.5, damage: 0, applies: { status: 'wet', magnitude: 1, duration: 2 }, style: 'flood' },
       ],
-      feedback: {
-        anim: 'shove',
-        shake: 0.6,
-        flash: 0.15,
-        decal: { id: 'wet', at: 'target', radius: 14, life: 12 },
-        grade: { tint: '#4f8dff', dark: 0.35, desat: 0.25, duration: 2.4, fadeIn: 0.2, fadeOut: 1.2 },
-        rumble: { strong: 0.8, weak: 0.8, duration: 0.6 },
-      },
+      feedback: { flash: 0.15, decal: { id: 'wet', at: 'self', radius: 13, life: 10 } },
     },
-    wave(0, 30),
-    wave(0.45, 34),
-    wave(0.9, 40),
+    wave(0),
+    wave(1),
+    wave(2),
   ],
-  maxDuration: 1.3,
-  presentation: { icon: 'cat_water', anim: 'none', stats: { damage: '3 × 20 + wet', reach: '30 m', flood: '12 s' } },
+  maxDuration: 3.4,
+  presentation: { icon: 'cat_water', anim: 'none', stats: { damage: '3 waves, 50/s each', reach: '40 m', flood: '10 s' } },
 } satisfies PowerInput;

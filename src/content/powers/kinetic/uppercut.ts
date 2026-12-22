@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'skyward_uppercut',
   name: 'Skyward Uppercut',
-  description: 'Uppercut everything in front of you into the sky. Follow up while they hang in the air.',
+  description: 'Uppercut everything in front of you into the sky and go up with it. Time slows at the top, so hit them again before they fall.',
   category: 'kinetic',
   order: 3,
   input: 'tap',
@@ -17,7 +17,7 @@ export default {
       on: 'activate',
       effects: [
         { type: 'area_effect', origin: 'self', shape: 'cone', coneDeg: 70, radius: 4.5, force: 2, upward: 14, damage: 24, spin: 4, falloff: 'none', applies: { status: 'weightless', magnitude: 1, duration: 1.6 } },
-        { type: 'impulse', direction: [0, 1, 0], strength: 9, mode: 'add' },
+        { type: 'impulse', direction: [0, 1, 0.12], strength: 15, mode: 'set' },
       ],
       feedback: {
         anim: 'hook',
@@ -29,7 +29,9 @@ export default {
         rumble: { strong: 0.7, weak: 0.4, duration: 0.15 },
       },
     },
+    // Connecting slows the moment you hang in the air together: time for one more hit.
+    { on: 'hit', delay: 0.22, effects: [{ type: 'time_scale', scale: 0.4, duration: 0.6 }] },
   ],
   maxDuration: 1,
-  presentation: { icon: 'force_push', anim: 'push', stats: { damage: '24', launch: '17 m/s up' } },
+  presentation: { icon: 'uplift', anim: 'push', stats: { damage: '24', launch: '17 m/s up' } },
 } satisfies PowerInput;

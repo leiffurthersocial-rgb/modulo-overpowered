@@ -4,7 +4,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'eclipse',
   name: 'Eclipse',
-  description: 'Hold to pull the light out of the area around you, then release a wave of darkness.',
+  description: 'Hold to drain the light and drag everything around you closer, then release the dark in one blast.',
   category: 'shadow',
   order: 4,
   input: 'hold_charge',
@@ -16,8 +16,8 @@ export default {
     {
       on: 'charge_start',
       // The light drains inward while you hold: everything around you is dragged closer.
-      effects: [{ type: 'zone', origin: 'self', radius: 9, duration: 1.2, tickInterval: 0.2, force: -4, damage: 0, style: 'none' }],
-      feedback: { anim: 'cast', sfx: 'gravity_windup', vfx: { id: 'shadow_burst', at: 'self', scale: 1.2 } },
+      effects: [{ type: 'zone', origin: 'self', radius: 9, duration: 1.2, tickInterval: 0.2, force: -4, damage: 0, follow: true, style: 'darkness' }],
+      feedback: { anim: 'cast_enter', grade: { tint: '#3a2468', dark: 0.5, desat: 0.5, duration: 1.4, fadeIn: 0.8, fadeOut: 0.5 }, sfx: 'gravity_windup', vfx: { id: 'shadow_burst', at: 'self', scale: 1.2 } },
     },
     {
       on: 'activate',

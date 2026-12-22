@@ -106,6 +106,18 @@ const RAW = [
     knockbackTaken: 1.35,
   },
   {
+    id: 'bubbled',
+    tint: '#b6dcff',
+    name: 'Bubbled',
+    description: 'Trapped in a bubble, floating helplessly. A physical hit pops it for heavy damage.',
+    element: 'water',
+    icon: 'weightless',
+    color: '#7cc4ff',
+    stun: true,
+    gravityScale: 0.02,
+    knockbackTaken: 1.3,
+  },
+  {
     id: 'wet',
     tint: '#9cc4ee',
     name: 'Wet',

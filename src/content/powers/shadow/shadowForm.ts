@@ -33,5 +33,5 @@ export default {
     },
   ],
   maxDuration: 2.55,
-  presentation: { icon: 'cat_shadow', anim: 'none', trail: { shape: 'force', radius: 0.5 }, stats: { duration: '2.5 s' } },
+  presentation: { icon: 'cat_shadow', anim: 'none', trail: { shape: 'void', radius: 0.5 }, stats: { duration: '2.5 s' } },
 } satisfies PowerInput;

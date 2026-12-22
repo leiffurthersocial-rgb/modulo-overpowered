@@ -244,30 +244,6 @@ const RAW: unknown[] = [
     friction: 0.9,
     tags: ['metal'],
   },
-  {
-    // Summoned by Ice Wall. Counts as frozen (kinetic hits shatter it, fire thaws it).
-    id: 'ice_wall',
-    label: 'Ice wall',
-    collider: { shape: 'box', size: [6, 3.6, 1] },
-    mass: 1,
-    parts: [
-      { geometry: 'box', size: [6, 3.6, 1], material: 'ice' },
-      { geometry: 'box', size: [1.6, 1.3, 1.1], material: 'ice', offset: [-2, 1.6, 0.05], rotation: [0, 0, 18] },
-      { geometry: 'box', size: [1.3, 1.1, 1.15], material: 'ice', offset: [2.1, 1.65, -0.05], rotation: [0, 0, -24] },
-      { geometry: 'box', size: [0.9, 1.1, 1.05], material: 'ice', offset: [0.2, 1.8, 0], rotation: [0, 0, 40] },
-      // Jagged shards along the top edge: a frozen wave, not a slab.
-      { geometry: 'cone', size: [0.42, 1.9, 0], material: 'ice', offset: [-2.7, 2.5, 0.1], rotation: [0, 0, 14] },
-      { geometry: 'cone', size: [0.36, 1.4, 0], material: 'ice', offset: [-1.1, 2.4, -0.15], rotation: [8, 0, -10] },
-      { geometry: 'cone', size: [0.5, 2.3, 0], material: 'ice', offset: [0.9, 2.7, 0.1], rotation: [-6, 0, 8] },
-      { geometry: 'cone', size: [0.34, 1.5, 0], material: 'ice', offset: [2.8, 2.4, 0], rotation: [0, 0, -16] },
-    ],
-    capacity: 8,
-    grabbable: false,
-    body: 'fixed',
-    spawnable: false,
-    tags: ['frozen', 'ice'],
-    breakable: { hp: 90, debris: 'ice' },
-  },
   // ── Destructible street furniture (was static decor): smash it, throw it, burn it. ──
   {
     id: 'bench',
@@ -410,25 +386,6 @@ const RAW: unknown[] = [
     spawnable: false,
     tags: ['frozen', 'ice'],
     breakable: { hp: 120, debris: 'ice' },
-  },
-  {
-    // Tesla Coil: a fixed metal pylon; its zone arcs from the top ball to nearby targets.
-    id: 'tesla_coil',
-    label: 'Tesla coil',
-    collider: { shape: 'cylinder', size: [0.45, 2.6] },
-    mass: 1,
-    parts: [
-      { geometry: 'cylinder', size: [0.7, 0.3, 0], material: 'dummyBase', offset: [0, -1.15, 0] },
-      { geometry: 'cylinder', size: [0.2, 2.2, 0], material: 'propMetal', offset: [0, 0, 0] },
-      { geometry: 'cylinder', size: [0.42, 0.12, 0], material: 'decorMetal', offset: [0, 0.2, 0] },
-      { geometry: 'cylinder', size: [0.36, 0.12, 0], material: 'decorMetal', offset: [0, 0.6, 0] },
-      { geometry: 'sphere', size: [0.45, 0, 0], material: 'teslaGlow', offset: [0, 1.35, 0] },
-    ],
-    capacity: 4,
-    grabbable: false,
-    body: 'fixed',
-    spawnable: false,
-    tags: ['metal'],
   },
 ];
 
