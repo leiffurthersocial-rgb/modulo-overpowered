@@ -244,7 +244,6 @@ export class Game {
     this.scene.background = new THREE.Color('#a9c4dd');
     this.scene.fog = new THREE.Fog('#b8cde0', 160, 520);
     this.setupLights();
-    this.post = new PostFX(this.renderer, this.scene, this.camera);
 
     const models = new ModelLibrary();
     if (manifest?.models) await models.load(manifest.models, this.opts.baseUrl, 6000);
@@ -264,6 +263,7 @@ export class Game {
     this.scene.add(this.rig.root);
     this.afterimages = new Afterimages(this.scene, this.rig.root);
     this.vfx = new VfxSystem(this.scene);
+    this.post = new PostFX(this.renderer, this.scene, this.camera, this.vfx.soft);
     this.trialRings = new TrialRings(this.scene, this.trial);
     this.vfx.groundAt = (x, y, z) => (physics.raycast(x, y + 0.5, z, 0, -1, 0, 30, GROUPS.queryStatic, _ray) ? _ray.y : y - 30);
 
@@ -367,7 +367,12 @@ export class Game {
       old.shadow.map?.dispose();
       old.dispose();
     }
-    this.csm?.dispose();
+    if (this.csm) {
+      // CSMShadowNode.dispose forgets the shadow map of each cascade.
+      const parts = this.csm as unknown as { _shadowNodes?: { dispose(): void }[] };
+      for (const n of parts._shadowNodes ?? []) n.dispose();
+      this.csm.dispose();
+    }
     this.csm = null;
     if (csm) {
       this.csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 260, mode: 'practical', lightMargin: 140 });

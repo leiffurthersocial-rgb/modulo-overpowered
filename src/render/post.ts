@@ -3,10 +3,13 @@ import {
   dot,
   float,
   Fn,
+  If,
   length,
   mix,
   pass,
+  positionGeometry,
   renderOutput,
+  rtt,
   screenUV,
   smoothstep,
   uniform,
@@ -22,6 +25,11 @@ import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
 import type { TierConfig } from './quality';
 
+/** Resolution of soft particles: they are blurry anyway, and fights stack dozens per pixel. */
+const SOFT_SCALE = 0.5;
+const AO_SAMPLES = 6;
+const BLOOM_SCALE = 0.33;
+
 export interface PostOptions {
   motionBlur: boolean;
 }
@@ -29,13 +37,13 @@ export interface PostOptions {
 /**
  * The post pipeline (TSL, so it runs on WebGPU and the WebGL2 fallback).
  *
- *   scene (color + depth; GTAO reconstructs normals from depth)
- *     → GTAO (high+; multiplies the lit color, cheap single-pass variant)
+ *   scene (color + depth) and soft particles (half resolution, tested against that depth)
+ *     → GTAO (high+; from depth, darkens the scene but not the particles)
+ *     → composite, with radial motion blur on dashes and big impacts
  *     → bloom (medium+; threshold tuned so only emissive VFX and the sun glint bloom)
- *     → radial motion blur (dash / big impacts, if enabled)
  *     → AgX tone mapping + sRGB (renderOutput)
  *     → grade (saturation, contrast, warm lift) + vignette
- *     → FXAA (medium) / SMAA (high+)
+ *     → FXAA (medium, high) / SMAA (ultra)
  *
  * Low tier renders straight to the screen (renderer tone mapping only).
  */
@@ -49,75 +57,126 @@ export class PostFX {
   readonly gradeMix = uniform(0);
   readonly gradeTint = uniform(new THREE.Color(1, 1, 1));
   readonly gradeDesat = uniform(0);
+  private readonly clearColor = new THREE.Color();
   private key = '';
+  private readonly softScene = new THREE.Scene();
+  private readonly depthCopy = new THREE.NodeMaterial();
+  /** Every node of the current pipeline that owns render targets. */
+  private owned: { dispose(): void }[] = [];
 
   constructor(
     private readonly renderer: THREE.WebGPURenderer,
     private readonly scene: THREE.Scene,
     private readonly camera: THREE.Camera,
-  ) {}
+    /** Soft particles; drawn into their own half-resolution target while post is on. */
+    private readonly soft: THREE.Object3D,
+  ) {
+    this.softScene.matrixWorldAutoUpdate = true;
+    // Copies the scene's depth first, so buildings hide the particles behind them.
+    const depth = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.depthCopy);
+    depth.frustumCulled = false;
+    depth.renderOrder = -1;
+    this.softScene.add(depth);
+    this.depthCopy.vertexNode = vec4(positionGeometry.xy, 0, 1);
+    this.depthCopy.depthFunc = THREE.AlwaysDepth;
+    this.depthCopy.colorWrite = false;
+  }
 
   /** (Re)builds the pipeline when the tier or relevant settings change. */
   configure(c: TierConfig, opts: PostOptions): void {
-    const key = `${c.post}|${c.ao}|${c.aa}|${c.bloom}|${opts.motionBlur}`;
+    // MSAA only helps when drawing straight to the screen. With post effects the edges are
+    // smoothed there, and 4 samples per pixel in HDR cost hundreds of MB at iPad resolution.
+    (this.renderer as unknown as { _samples: number })._samples = c.post === 'none' ? 4 : 0;
+    const key = `${c.post}|${c.ao}|${c.aa}|${c.bloom}|${c.flare}|${opts.motionBlur}`;
     if (key === this.key) return;
+    this.dispose();
     this.key = key;
-    this.pipeline?.dispose();
-    this.pipeline = null;
-    if (c.post === 'none') return;
+    if (c.post === 'none') {
+      this.scene.add(this.soft);
+      return;
+    }
+    this.softScene.add(this.soft);
+    this.softScene.fog = this.scene.fog;
+    this.softScene.fogNode = this.scene.fogNode;
 
     const pipeline = new THREE.RenderPipeline(this.renderer);
     pipeline.outputColorTransform = false;
-    const scenePass = pass(this.scene, this.camera);
+    const scenePass = this.own(pass(this.scene, this.camera, { samples: 0 }));
     const sceneTex = scenePass.getTextureNode('output');
-    let col = sceneTex as unknown as THREE.Node<'vec4'>;
+    const depthTex = scenePass.getTextureNode('depth');
+    this.depthCopy.depthNode = depthTex.sample(screenUV).r;
+    this.depthCopy.needsUpdate = true;
+    const softPass = this.own(pass(this.softScene, this.camera, { samples: 0 }));
+    softPass.setResolutionScale(SOFT_SCALE);
+    // This layer must start fully transparent. A pass clears with whatever colour the passes
+    // around it left set, and under SMAA that was opaque black, which hid the whole scene.
+    const draw = softPass.updateBefore.bind(softPass);
+    softPass.updateBefore = (frame) => {
+      const r = this.renderer;
+      r.getClearColor(this.clearColor);
+      const alpha = r.getClearAlpha();
+      r.setClearColor(0x000000, 0);
+      const done = draw(frame);
+      r.setClearColor(this.clearColor, alpha);
+      return done;
+    };
+    const softTex = softPass.getTextureNode('output');
 
-    if (opts.motionBlur) {
-      const amount = this.blur;
-      col = Fn(() => {
-        // 6 taps toward the screen center: a zoom blur that sells speed (dash, slam).
-        // Zero cost in look when idle (all taps coincide), small fixed cost in bandwidth.
-        const dir = screenUV.sub(0.5).mul(amount.mul(0.06));
-        const acc = vec4(0).toVar();
-        for (let i = 0; i < 6; i++) acc.addAssign(sceneTex.sample(screenUV.sub(dir.mul(i / 5))));
-        return acc.div(6);
-      })() as unknown as THREE.Node<'vec4'>;
-    }
-
+    let aoTex: THREE.TextureNode | null = null;
     if (c.ao > 0) {
-      // GTAO rebuilds normals from depth. A normals MRT would also catch transparent effect
-      // quads (particles write no depth but would stamp their normals) and GTAO would draw
-      // them as noisy rectangles; depth-only also saves a render target.
-      const depthTex = scenePass.getTextureNode('depth');
+      // GTAO rebuilds normals from depth, which saves a render target.
       // The typings require a normal node, but GTAONode accepts null (it reconstructs from depth).
-      const aoPass = ao(depthTex, null as unknown as THREE.Node, this.camera);
+      const aoPass = this.own(ao(depthTex, null as unknown as THREE.Node, this.camera));
       aoPass.resolutionScale = c.ao;
-      aoPass.samples.value = c.ao >= 1 ? 16 : 10;
+      aoPass.samples.value = AO_SAMPLES;
       aoPass.radius.value = 0.6;
       aoPass.distanceExponent.value = 1.4;
       aoPass.thickness.value = 1.2;
-      const aoTerm = aoPass.getTextureNode().sample(screenUV).r;
-      col = vec4(col.rgb.mul(mix(float(1), aoTerm, this.aoStrength)), col.a) as unknown as THREE.Node<'vec4'>;
+      aoTex = aoPass.getTextureNode() as unknown as THREE.TextureNode;
     }
+    /** The lit scene with occlusion, and the (premultiplied) particles over it. */
+    const lit = (at: THREE.Node<'vec2'>): THREE.Node<'vec4'> => {
+      const base = sceneTex.sample(at);
+      const rgb = aoTex ? base.rgb.mul(mix(float(1), aoTex.sample(at).r, this.aoStrength)) : base.rgb;
+      const p = softTex.sample(at);
+      return vec4(rgb.mul(float(1).sub(p.a.clamp(0, 1))).add(p.rgb), base.a) as unknown as THREE.Node<'vec4'>;
+    };
+    const composite = Fn(() => {
+      const out = lit(screenUV as unknown as THREE.Node<'vec2'>).toVar();
+      if (opts.motionBlur) {
+        // Taps toward the screen centre: a zoom blur that sells speed (dash, slam). Skipped
+        // entirely while nothing moves fast.
+        If(this.blur.greaterThan(0.002), () => {
+          const dir = screenUV.sub(0.5).mul(this.blur.mul(0.06));
+          for (let i = 1; i < 6; i++) out.addAssign(lit(screenUV.sub(dir.mul(i / 5)) as unknown as THREE.Node<'vec2'>));
+          out.divAssign(6);
+        });
+      }
+      return out;
+    })() as unknown as THREE.Node<'vec4'>;
+    // One full-resolution copy: bloom, lens flare and the final grade all read it.
+    const comp = this.own(rtt(composite));
+    let col = vec4(comp) as unknown as THREE.Node<'vec4'>;
 
     if (c.bloom) {
       // Threshold above the lit scene so concrete in the sun doesn't glow; emissive VFX are > 1.5.
-      const b = bloom(col, 1, 0.3, 1.5);
+      const b = this.own(bloom(col, 1, 0.3, 1.5));
+      b.setResolutionScale(BLOOM_SCALE);
       b.strength = this.bloomStrength as unknown as typeof b.strength;
       col = col.add(b) as unknown as THREE.Node<'vec4'>;
-      if (c.aa === 'smaa') {
+      if (c.flare) {
         // High+: pseudo lens flare (three.js LensflareNode, after the official webgpu example):
         // warm ghosts and a halo from whatever blooms (the sun glint, explosions), softened by
         // a Gaussian blur at quarter resolution.
-        const flare = lensflare(b, {
+        const flare = this.own(lensflare((b as unknown as { getTextureNode(): THREE.TextureNode }).getTextureNode(), {
           ghostTint: vec3(1, 0.78, 0.55),
           threshold: float(0.55),
           ghostSamples: float(4),
           ghostSpacing: float(0.22),
           ghostAttenuationFactor: float(28),
           downSampleRatio: 4,
-        });
-        const soft = gaussianBlur(flare, float(8));
+        }));
+        const soft = this.own(gaussianBlur(flare.getTextureNode(), float(8)));
         col = col.add(vec4(soft.rgb.mul(0.45), 0)) as unknown as THREE.Node<'vec4'>;
       }
     }
@@ -147,8 +206,11 @@ export class PostFX {
     })();
 
     let out: THREE.Node = graded;
-    if (c.aa === 'smaa') out = smaa(graded);
-    else if (c.aa === 'fxaa') out = fxaa(graded);
+    if (c.aa !== 'none') {
+      // Tone mapped colour fits in 8 bits; the default half floats double the bandwidth.
+      const display8 = this.own(rtt(graded, null, null, { type: THREE.UnsignedByteType }));
+      out = c.aa === 'smaa' ? this.own(smaa(display8)) : fxaa(display8);
+    }
     pipeline.outputNode = out;
     this.pipeline = pipeline;
   }
@@ -159,7 +221,15 @@ export class PostFX {
     return true;
   }
 
+  private own<T extends object>(node: T): T {
+    this.owned.push(node as unknown as { dispose(): void });
+    return node;
+  }
+
+  /** `RenderPipeline.dispose` frees none of its nodes' textures: without this every quality change leaks them. */
   dispose(): void {
+    for (const n of this.owned) n.dispose();
+    this.owned = [];
     this.pipeline?.dispose();
     this.pipeline = null;
     this.key = '';

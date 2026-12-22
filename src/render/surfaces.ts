@@ -4,6 +4,8 @@ import {
   cameraPosition,
   color,
   float,
+  Fn,
+  If,
   floor,
   fract,
   fwidth,
@@ -12,7 +14,6 @@ import {
   max,
   min,
   mix,
-  mx_noise_float,
   normalWorld,
   positionWorld,
   select,
@@ -23,13 +24,14 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { MaterialDef } from '../content/schema';
+import { surfaceNoise, type SurfaceNoise } from './noiseTexture';
 
 /**
  * Procedural "premium greybox" surfaces (ADR-016), written in TSL so they compile
  * to WGSL and GLSL. Everything is in world space: static level meshes are merged in
  * world space and props are instanced, so tiles keep their size on any box.
  *
- * Cost: one noise call + a handful of ALU per pixel; no extra texture fetches.
+ * Cost: two fetches from a shared noise texture plus some ALU per pixel.
  */
 
 type F = Node<'float'>;
@@ -75,10 +77,9 @@ function jointMask(local: V2, size: V2, w: number): F {
 }
 
 /** Low-frequency grime: breaks up tiling and flatness at the scale of metres. */
-function grimeNoise(amount: number): F {
+function grimeNoise(n: SurfaceNoise, amount: number): F {
   if (amount <= 0) return float(1) as F;
-  const n = mx_noise_float(positionWorld.mul(0.11)).mul(0.6).add(mx_noise_float(positionWorld.mul(0.43)).mul(0.4));
-  return float(1).add(n.mul(amount)) as F;
+  return float(1).add(n.grime.mul(0.6).add(n.fineGrime.mul(0.4)).mul(amount)) as F;
 }
 
 /** Darkening toward the ground on vertical faces (contact AO). */
@@ -93,12 +94,9 @@ export function contactAONode(height: number): F {
  * Puddles: a low-frequency noise threshold on up faces. The water is a mirror (roughness
  * ~0.04) over a darkened surface, with a damp, darker rim; joints (`fill`) go first.
  */
-function puddles(wet: number, col: V3, rough: F, fill: F): SurfaceNodes {
+function puddles(noise: SurfaceNoise, up: F, wet: number, col: V3, rough: F, fill: F): SurfaceNodes {
   if (wet <= 0) return { color: col, roughness: rough };
-  const [, up] = planarCoord();
-  const n = mx_noise_float(vec3(positionWorld.x.mul(0.05), float(0), positionWorld.z.mul(0.07)))
-    .add(mx_noise_float(positionWorld.mul(0.31)).mul(0.25))
-    .add(fill.mul(0.12));
+  const n = noise.pool.add(noise.finePool.mul(0.25)).add(fill.mul(0.12));
   const t = 0.36 - wet * 1.3;
   const pool = smoothstep(t, t + 0.05, n).mul(up) as F;
   const damp = smoothstep(t - 0.14, t, n).mul(up) as F;
@@ -111,15 +109,18 @@ function puddles(wet: number, col: V3, rough: F, fill: F): SurfaceNodes {
 
 /** Scanned set (map × tint) plus world-space drift, so a 4 m tile never reads as a pattern. */
 function scan(s: Extract<NonNullable<MaterialDef['style']>, { type: 'scan' }>): SurfaceNodes {
-  const macro = mx_noise_float(positionWorld.mul(0.045));
+  const [coord, up] = planarCoord();
+  const n = surfaceNoise(coord);
+  const macro = n.macro;
   const drift = vec3(macro.mul(0.9), macro, macro.mul(1.1)).mul(s.grime).add(1);
-  const col = materialColor.rgb.mul(s.gain).mul(grimeNoise(s.grime)).mul(drift) as V3;
+  const col = materialColor.rgb.mul(s.gain).mul(grimeNoise(n, s.grime)).mul(drift) as V3;
   const rough = materialRoughness.add(macro.mul(0.12)).clamp(0.05, 1) as F;
-  return puddles(s.wet, col, rough, float(0) as F);
+  return puddles(n, up, s.wet, col, rough, float(0) as F);
 }
 
 function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, { type: 'slabs' }>): SurfaceNodes {
-  const [coord] = planarCoord();
+  const [coord, up] = planarCoord();
+  const n = surfaceNoise(coord);
   const size = vec2(s.cell[0], s.cell[1]);
   let c = coord.div(size);
   if (s.stagger) c = vec2(c.x.add(floor(c.y).mul(0.5)), c.y);
@@ -130,10 +131,10 @@ function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, {
   let base: V3 = color(def.color).mul(tone) as V3;
   if (s.accent) base = mix(base, color(s.accent).mul(tone), h.greaterThan(1 - s.accentChance).select(float(1), float(0))) as V3;
   const j = jointMask(local, size, s.joint);
-  const grime = grimeNoise(s.grime);
+  const grime = grimeNoise(n, s.grime);
   // Macro drift (~30 m): slightly warmer / cooler patches so large areas never read as one
   // repeated tile, scaled with the grime amount.
-  const macro = mx_noise_float(positionWorld.mul(0.035));
+  const macro = n.macro;
   const drift = vec3(macro.mul(0.07), macro.mul(0.035), macro.mul(-0.02)).mul(s.grime * 8).add(1);
   base = base.mul(drift) as V3;
   if (s.joint > 0) {
@@ -148,9 +149,9 @@ function slabs(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, {
   const joint = mix(j, float(cover), smoothstep(0.25, 0.7, px));
   const col = mix(base.mul(grime), color(s.jointColor), joint) as V3;
   // Polished / scuffed patches: low-frequency roughness drift, plus per-slab variation.
-  const polish = mx_noise_float(positionWorld.mul(0.09)).mul(0.16);
+  const polish = n.polish.mul(0.16);
   const rough = mix(float(def.roughness).add(h.sub(0.5).mul(0.12)).add(polish), float(1), j).clamp(0.04, 1) as F;
-  const w = puddles(s.wet, col, rough, j);
+  const w = puddles(n, up, s.wet, col, rough, j);
   return { color: w.color, roughness: w.roughness, smooth: w.smooth };
 }
 
@@ -186,7 +187,7 @@ function facade(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, 
   // Slab line at each floor + a darker plinth band at the ground floor.
   const slabLine = float(1).sub(smoothstep(float(0.035).sub(fwv), float(0.035).add(fwv), fv)).mul(aboveBase).mul(0.18);
   const plinth = float(1).sub(aboveBase).mul(0.12);
-  const grime = grimeNoise(s.grime);
+  const grime = grimeNoise(surfaceNoise(coord), s.grime);
   const base = s.scan ? materialColor.rgb.mul(s.gain) : color(def.color);
   const wall = base.mul(grime).mul(float(1).sub(slabLine).sub(plinth));
   const roofCol = color(s.roof ?? def.color).mul(grime).mul(0.82);
@@ -245,12 +246,20 @@ function facade(def: MaterialDef, s: Extract<NonNullable<MaterialDef['style']>, 
   // Lamp colour varies from tungsten to daylight tubes, so windows don't all glow orange.
   const lampTint = mix(color(s.lit), vec3(0.86, 0.94, 1), hash2(cell.add(vec2(19.0, 7.0))).mul(0.85)) as V3;
   const open = glazing.mul(float(1).sub(max(frame, blind)));
-  const emissive = room
+  const rooms = room
     .mul(mix(vec3(0.05, 0.055, 0.065), lampTint.mul(1.3), lights.clamp(0, 1)))
     .add(lampTint.mul(lamp).mul(lights).mul(2))
     .mul(open)
     .add(color(s.lit).mul(blind).mul(lit).mul(0.35))
     .mul(lintel) as V3;
+  // Rooms are traced only where there is glass: most of a wall isn't.
+  const emissive = Fn(() => {
+    const out = vec3(0).toVar();
+    If(glazing.greaterThan(0.003), () => {
+      out.assign(rooms);
+    });
+    return out;
+  })() as unknown as V3;
   return { color: col, roughness: rough, metalness: mix(float(def.metalness), float(0), glazing) as F, emissive, smooth: glazing };
 }
 

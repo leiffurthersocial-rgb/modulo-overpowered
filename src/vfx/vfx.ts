@@ -716,6 +716,8 @@ interface FlashLight {
  * kinetic is ripples and dust (rings, dust clouds, debris).
  */
 export class VfxSystem {
+  /** Soft-edged particles: the post pipeline draws these at half resolution (PostFX). */
+  readonly soft = new THREE.Group();
   readonly glow: GpuParticles;
   readonly smoke: GpuParticles;
   readonly debris: DebrisPool;
@@ -750,7 +752,8 @@ export class VfxSystem {
     this.beams = new BeamRenderer();
     this.decals = new DecalRenderer();
     this.spikes = new CrystalSpikes();
-    scene.add(this.glow.mesh, this.smoke.mesh, this.debris.mesh, this.beams.mesh, this.decals.mesh, this.spikes.mesh, this.voids.group);
+    this.soft.add(this.glow.mesh, this.smoke.mesh);
+    scene.add(this.soft, this.debris.mesh, this.beams.mesh, this.decals.mesh, this.spikes.mesh, this.voids.group);
 
     const ringGeo = new THREE.RingGeometry(0.82, 1, 72).rotateX(-Math.PI / 2);
     // Soft-edged band: bright leading edge, feathered trailing edge (no hard white stripe edge-on).

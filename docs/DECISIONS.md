@@ -88,3 +88,12 @@ Replaces the GPU timing of ADR-021. One `onSubmittedWorkDone` round trip include
 
 ### ADR-023: One FPS goal that both limits and adjusts (2026-12-21)
 Settings → Display has a goal of 30, 60, 120 or no limit. The frame limiter holds it as a ceiling; `QualityGovernor` (replaces DynamicResolution) climbs a ladder of resolution steps and, when quality is Auto, quality levels until frames meet it. It goes no higher than High on its own, never aims above the display's refresh rate, and puts the graphics back when lowering them gains nothing (Low Power Mode, busy processor). A quality level the player picked is never changed, only its resolution. The performance test switches both off.
+
+### ADR-024: Pixel cost pass from the first full iPad report (2026-12-22)
+The iPad (High, 2388×1404) was limited by the graphics chip alone: 26 ms in the freight yard, 40-109 ms in fights, and the browser dropped the device at Ultra. Changes:
+* No MSAA while post effects are on: it doubled the FXAA/SMAA work and needed four HDR samples per pixel. Low (no post) keeps 4×.
+* `PostFX.dispose` frees every node it owns, and `makeSun` frees each cascade's shadow map. Neither happened before, so every quality change leaked; two rounds through all levels held 1.2 GB even at 480×300.
+* Soft particles (`VfxSystem.soft`) draw at half resolution against the scene depth, compute only their own shape, and vanish when they would cover the whole view.
+* Surface noise comes from one shared tiling texture (`noiseTexture.ts`) instead of up to six 3D Perlin calls per pixel. Room interiors are traced only on glass.
+* High: pixel ratio 1.75 and FXAA. Ultra: 2048 shadow maps and half-resolution AO. Bloom runs at a third of the resolution.
+* The particle pass sets its own transparent clear. Passes inherit the clear colour of whatever renders around them, and under SMAA that hid the whole scene.

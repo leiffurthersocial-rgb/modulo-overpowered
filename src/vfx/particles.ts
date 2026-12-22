@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform, positionGeometry, uv, float, vec2, vec3, vec4, exp, mix, smoothstep, length, cross, normalize, select, abs, max, min, sin, pow, Fn } from 'three/tsl';
+import { attribute, uniform, positionGeometry, uv, float, vec2, vec3, vec4, exp, mix, smoothstep, length, cross, normalize, select, abs, max, min, sin, pow, Fn, If, step, varying } from 'three/tsl';
 
 /** Particle shapes (fragment masks): element visual language comes from shape, not just color. */
 export const SHAPE = {
@@ -104,7 +104,13 @@ export class GpuParticles {
     const grav = PAR.w;
     const pos = P0.xyz.add(V0.xyz.mul(k)).add(vec3(0, grav.mul(-0.5).mul(age).mul(age), 0));
     const vel = V0.xyz.mul(exp(drag.negate().mul(age))).add(vec3(0, grav.negate().mul(age), 0));
-    const size = mix(PAR.x, PAR.y, t).mul(alive);
+    const fullSize = mix(PAR.x, PAR.y, t);
+    // Fade particles right in front of the lens, and those so big for their distance that they
+    // would paint over the whole view (standing inside your own Supernova). Once invisible they
+    // shrink to nothing, so the most expensive ones aren't drawn at all.
+    const camDist = length(pos.sub(this.uCam));
+    const camFade = varying(smoothstep(float(0.6), float(2.6), camDist).mul(smoothstep(float(0.5), float(1.6), camDist.div(max(fullSize, 0.01)))));
+    const size = fullSize.mul(alive).mul(step(0.01, camFade));
     const shape = CA.w;
     const isStreak = shape.greaterThan(1.5).and(shape.lessThan(2.5));
     // Streaks align with their screen-projected velocity; everything else faces the camera.
@@ -139,31 +145,39 @@ export class GpuParticles {
     mat.positionNode = world;
     mat.colorNode = Fn(() => {
       const c = uv().sub(0.5);
-      const r = length(c).mul(2);
-      const soft = pow(smoothstep(float(1), float(0), r), float(1.6));
-      const d = abs(c.x).add(abs(c.y)).mul(2);
-      const diamond = float(1).sub(smoothstep(float(0.86), float(1), d)).mul(float(1.25).sub(d.mul(0.6)));
-      const streak = float(1).sub(smoothstep(float(0), float(0.5), abs(c.x))).mul(float(1).sub(smoothstep(float(0.25), float(0.5), abs(c.y))));
-      // Flames flicker: a fast per-particle wobble breaks up the round silhouette.
-      const seed = P0.x.add(P0.z).mul(13.1);
-      const wob = sin(c.x.mul(9).add(this.uTime.mul(23)).add(seed)).mul(0.18).add(sin(c.y.mul(7).sub(this.uTime.mul(17)).add(seed)).mul(0.12));
-      // Flame: a teardrop (wide base, licking tip) with flicker; hot core, cooler rim.
-      const fy = c.y.add(0.12);
-      const tear = length(vec2(c.x.mul(float(1).add(fy.mul(1.6)).max(0.35)), fy.mul(0.78))).mul(2);
-      const flameBody = pow(smoothstep(float(1), float(0.08), tear.add(wob)), float(1.35));
-      // Erosion: scrolling two-octave noise eats the flame from the rim as it ages,
-      // so tongues break into wisps instead of shrinking as clean teardrops.
-      const nx = c.x.mul(7.3).add(seed);
-      const ny = c.y.mul(6.1).sub(this.uTime.mul(6.5));
-      const n1 = sin(nx.add(sin(ny.mul(1.7)).mul(1.3))).mul(sin(ny.add(seed.mul(0.7)))).mul(0.5).add(0.5);
-      const n2 = sin(nx.mul(2.3).sub(ny.mul(1.9)).add(seed)).mul(sin(ny.mul(2.7).add(nx))).mul(0.5).add(0.5);
-      const noise = n1.mul(0.65).add(n2.mul(0.35));
-      const erode = t.mul(0.75).add(0.05);
-      const flame = flameBody.mul(smoothstep(erode, erode.add(0.28), noise.mul(0.55).add(flameBody.mul(0.6))));
-      const mask = select(shape.lessThan(0.5), soft, select(shape.lessThan(1.5), diamond, select(shape.lessThan(2.5), streak, flame)));
+      const mask = float(0).toVar();
+      // Real branches: big overlapping particles are what fights spend their GPU time on, and
+      // evaluating all four shapes for every pixel cost several times the one that is used.
+      If(shape.lessThan(0.5), () => {
+        const r = length(c).mul(2);
+        mask.assign(pow(smoothstep(float(1), float(0), r), float(1.6)));
+      })
+        .ElseIf(shape.lessThan(1.5), () => {
+          const d = abs(c.x).add(abs(c.y)).mul(2);
+          mask.assign(float(1).sub(smoothstep(float(0.86), float(1), d)).mul(float(1.25).sub(d.mul(0.6))));
+        })
+        .ElseIf(shape.lessThan(2.5), () => {
+          mask.assign(float(1).sub(smoothstep(float(0), float(0.5), abs(c.x))).mul(float(1).sub(smoothstep(float(0.25), float(0.5), abs(c.y)))));
+        })
+        .Else(() => {
+          // Flames flicker: a fast per-particle wobble breaks up the round silhouette.
+          const seed = P0.x.add(P0.z).mul(13.1);
+          const wob = sin(c.x.mul(9).add(this.uTime.mul(23)).add(seed)).mul(0.18).add(sin(c.y.mul(7).sub(this.uTime.mul(17)).add(seed)).mul(0.12));
+          // Flame: a teardrop (wide base, licking tip) with flicker; hot core, cooler rim.
+          const fy = c.y.add(0.12);
+          const tear = length(vec2(c.x.mul(float(1).add(fy.mul(1.6)).max(0.35)), fy.mul(0.78))).mul(2);
+          const flameBody = pow(smoothstep(float(1), float(0.08), tear.add(wob)), float(1.35));
+          // Erosion: scrolling two-octave noise eats the flame from the rim as it ages,
+          // so tongues break into wisps instead of shrinking as clean teardrops.
+          const nx = c.x.mul(7.3).add(seed);
+          const ny = c.y.mul(6.1).sub(this.uTime.mul(6.5));
+          const n1 = sin(nx.add(sin(ny.mul(1.7)).mul(1.3))).mul(sin(ny.add(seed.mul(0.7)))).mul(0.5).add(0.5);
+          const n2 = sin(nx.mul(2.3).sub(ny.mul(1.9)).add(seed)).mul(sin(ny.mul(2.7).add(nx))).mul(0.5).add(0.5);
+          const noise = n1.mul(0.65).add(n2.mul(0.35));
+          const erode = t.mul(0.75).add(0.05);
+          mask.assign(flameBody.mul(smoothstep(erode, erode.add(0.28), noise.mul(0.55).add(flameBody.mul(0.6)))));
+        });
       const fade = smoothstep(float(0), float(0.08), t).mul(float(1).sub(t));
-      // Fade particles that sit right in front of the lens instead of letting them fill the screen.
-      const camFade = smoothstep(float(0.6), float(2.6), length(pos.sub(this.uCam)));
       const isFlame = shape.greaterThan(2.5);
       const heat = select(isFlame, mask.mul(mask).mul(float(1).sub(t.mul(0.7))), float(1).sub(t));
       const col = select(isFlame, mix(CB.xyz, CA.xyz, heat), mix(CA.xyz, CB.xyz, t));

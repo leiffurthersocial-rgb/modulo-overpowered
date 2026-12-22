@@ -23,6 +23,8 @@ export interface TierConfig {
   /** GTAO resolution scale; 0 = off. */
   ao: number;
   aa: 'none' | 'fxaa' | 'smaa';
+  /** Pseudo lens flare from whatever blooms. */
+  flare: boolean;
   /** Shadow distance (half-size of the follow shadow frustum, m). */
   shadowExtent: number;
   /** Cascaded shadow maps (whole-scene shadows). */
@@ -31,10 +33,10 @@ export interface TierConfig {
 
 /** Data table: what each tier scales. */
 export const TIERS: Record<QualityTier, TierConfig> = {
-  low: { pixelRatio: 1, renderScale: 0.8, shadows: false, shadowMapSize: 1024, shadowRadius: 1, bloom: false, particlesGlow: 1024, particlesDust: 320, anisotropy: 1, windLines: false , vfxLights: 0, vfxDensity: 0.45, post: 'none', ao: 0, aa: 'none', shadowExtent: 40, csm: false },
-  medium: { pixelRatio: 1.5, renderScale: 1, shadows: true, shadowMapSize: 1024, shadowRadius: 2, bloom: true, particlesGlow: 2048, particlesDust: 768, anisotropy: 4, windLines: true , vfxLights: 1, vfxDensity: 0.7, post: 'full', ao: 0, aa: 'fxaa', shadowExtent: 45, csm: false },
-  high: { pixelRatio: 2, renderScale: 1, shadows: true, shadowMapSize: 1536, shadowRadius: 3, bloom: true, particlesGlow: 3072, particlesDust: 1152, anisotropy: 8, windLines: true , vfxLights: 2, vfxDensity: 1, post: 'full', ao: 0.5, aa: 'smaa', shadowExtent: 60, csm: true },
-  ultra: { pixelRatio: 2, renderScale: 1, shadows: true, shadowMapSize: 4096, shadowRadius: 4, bloom: true, particlesGlow: 4096, particlesDust: 1536, anisotropy: 16, windLines: true , vfxLights: 3, vfxDensity: 1, post: 'full', ao: 1, aa: 'smaa', shadowExtent: 75, csm: true },
+  low: { pixelRatio: 1, renderScale: 0.8, shadows: false, shadowMapSize: 1024, shadowRadius: 1, bloom: false, particlesGlow: 1024, particlesDust: 320, anisotropy: 1, windLines: false , vfxLights: 0, vfxDensity: 0.45, post: 'none', ao: 0, aa: 'none', flare: false, shadowExtent: 40, csm: false },
+  medium: { pixelRatio: 1.5, renderScale: 1, shadows: true, shadowMapSize: 1024, shadowRadius: 2, bloom: true, particlesGlow: 2048, particlesDust: 768, anisotropy: 4, windLines: true , vfxLights: 1, vfxDensity: 0.7, post: 'full', ao: 0, aa: 'fxaa', flare: false, shadowExtent: 45, csm: false },
+  high: { pixelRatio: 1.75, renderScale: 1, shadows: true, shadowMapSize: 1536, shadowRadius: 3, bloom: true, particlesGlow: 3072, particlesDust: 1152, anisotropy: 4, windLines: true , vfxLights: 2, vfxDensity: 1, post: 'full', ao: 0.5, aa: 'fxaa', flare: true, shadowExtent: 60, csm: true },
+  ultra: { pixelRatio: 2, renderScale: 1, shadows: true, shadowMapSize: 2048, shadowRadius: 4, bloom: true, particlesGlow: 4096, particlesDust: 1536, anisotropy: 8, windLines: true , vfxLights: 3, vfxDensity: 1, post: 'full', ao: 0.5, aa: 'smaa', flare: true, shadowExtent: 75, csm: true },
 };
 
 export interface DeviceInfo {

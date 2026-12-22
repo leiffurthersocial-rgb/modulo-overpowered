@@ -191,5 +191,7 @@ Disagreement noted: the reviewer reads lingering decals/burning ground as a leak
 - [x] Parkour and movement: slide, momentum, landing roll and dip, four timed routes
 - [x] Same wall again: every wall kick re-arms the climb, the mantle and the double jump; facades can be caught in a fast fall
 - [x] FPS goal (30/60/120/no limit) that adjusts resolution and level; performance test rebuilt and run on the iPad WebKit profile
+- [x] Pixel cost pass from the iPad report (ADR-024): no double anti-aliasing, leak fixes, half-resolution particles, cheaper walls
+- [ ] Rerun `?perftest` on the iPad and compare with the first report (High: yard 25.7 ms, combat 40.3 ms, Ultra lost the device)
 - [ ] Movement leftovers: ledge hang, wall-run to wall-run transfers
 - [ ] Reviewer round on the new map and movement (visual, gameplay, code)
