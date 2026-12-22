@@ -7,7 +7,7 @@ import type { PowerInput } from '../../../powers/schema';
 export default {
   id: 'launch',
   name: 'Launch',
-  description: 'Tear the object you aim at loose from across the street and float it at your shoulder. Tap again to fire it at the crosshair like a shell..',
+  description: 'Tear the object you aim at loose from across the street and float it at your shoulder. Tap again to fire it at the crosshair like a shell.',
   category: 'telekinesis',
   order: 1,
   input: 'tap',
